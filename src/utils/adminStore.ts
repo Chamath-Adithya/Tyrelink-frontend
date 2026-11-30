@@ -170,14 +170,18 @@ export async function saveSingleProduct(
   product: Product,
   isNew: boolean
 ): Promise<{ success: boolean; product?: Product; error?: string }> {
-  const payload = {
+  const stampedProduct: Product = {
     ...product,
-    size: product.specs?.['Size'] || (product as any).size || '',
+    updatedAt: new Date().toISOString(),
+  };
+  const payload = {
+    ...stampedProduct,
+    size: stampedProduct.specs?.['Size'] || (stampedProduct as any).size || '',
   };
 
   const apiRes = isNew
     ? await createAdminProduct(payload)
-    : await updateAdminProduct(product.id, payload);
+    : await updateAdminProduct(stampedProduct.id, payload);
 
   const savedProduct = apiRes.product || product;
   const allProducts = getLiveProducts();

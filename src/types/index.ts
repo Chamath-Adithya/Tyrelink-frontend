@@ -33,6 +33,7 @@ export interface Product {
   id: string;
   slug: string;
   title: string;
+  updatedAt?: string;
   sinhalaTitle?: string;
   brand: string;
   category: ProductCategory;

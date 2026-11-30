@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Zap, ShoppingBag, Check, ShieldCheck, Truck, MessageCircle, Minus, Plus } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Zap, ShoppingBag, Check, ShieldCheck, Truck, MessageCircle, Minus, Plus, Clock, AlertTriangle } from 'lucide-react';
 import { addToCart, openCheckoutModal } from '../utils/cartStore';
+import { getLiveProducts, ADMIN_EVENT_PRODUCTS } from '../utils/adminStore';
 import type { Product } from '../types';
 
 interface ProductPurchaseActionsProps {
@@ -8,11 +9,36 @@ interface ProductPurchaseActionsProps {
 }
 
 export default function ProductPurchaseActions({ product }: ProductPurchaseActionsProps) {
+  const [liveProduct, setLiveProduct] = useState<Product>(product);
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(1);
 
-  const available = product.inStock && product.stockCount !== 0;
-  const maxLimit = Math.min(product.maxOrderQuantity || 3, product.stockCount ?? 999);
+  useEffect(() => {
+    const sync = () => {
+      const found = getLiveProducts().find((p) => p.id === product.id || p.slug === product.slug);
+      if (found) setLiveProduct(found);
+    };
+    sync();
+    const onUpdate = (e: Event) => {
+      const list = (e as CustomEvent<Product[]>)?.detail;
+      if (Array.isArray(list)) {
+        const found = list.find((p) => p.id === product.id || p.slug === product.slug);
+        if (found) setLiveProduct(found);
+      }
+    };
+    window.addEventListener(ADMIN_EVENT_PRODUCTS, onUpdate);
+    return () => window.removeEventListener(ADMIN_EVENT_PRODUCTS, onUpdate);
+  }, [product.id, product.slug]);
+
+  const lastUpdatedText = (() => {
+    const raw = liveProduct.updatedAt || '2026-11-30T00:00:00Z';
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return 'Nov 30, 2026';
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  })();
+
+  const available = liveProduct.inStock && liveProduct.stockCount !== 0;
+  const maxLimit = Math.min(liveProduct.maxOrderQuantity || 3, liveProduct.stockCount ?? 999);
 
   const handleOrderNow = () => {
     if (!available) return;
@@ -52,6 +78,26 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
   return (
     <div className="space-y-3.5">
       {!available && <p role="status">Currently unavailable. Ask our team about the next batch.</p>}
+      {/* Bilingual Price, Stock & Last Updated Verification Notice */}
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/80 border border-amber-200/90 space-y-2 text-left">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>Price & Stock Notice · මිල සහ තොග දැනුම්දීම</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-200 text-[10px] font-bold text-slate-700">
+            <Clock className="w-3 h-3 text-amber-600" />
+            <span>Updated: {lastUpdatedText}</span>
+          </span>
+        </div>
+        <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed font-medium">
+          Prices, stock availability, and discounts may change without prior notice. Please contact us via WhatsApp before ordering to confirm current details — we are not liable for price changes after ordering without prior confirmation.
+        </p>
+        <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed font-medium border-t border-amber-200/60 pt-1.5">
+          මෙම නිෂ්පාදනයේ මිල ගණන්, තොග (Stock) සහ වට්ටම් වෙනස් විය හැකි බැවින් කරුණාකර ඇණවුම් කිරීමට පෙර WhatsApp හරහා අපව සම්බන්ධ කරගෙන නවතම විස්තර දැනගන්න. පෙර විමසීමකින් තොරව ඇණවුම් කිරීමෙන් පසු මිල ගණන් වෙනස් වුවහොත් අප වගකියනු නොලැබේ.
+        </p>
+      </div>
+
       {/* WhatsApp Product Fitment & Assistance Banner */}
       <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-3 border border-slate-800 shadow-md">
         <div className="flex items-center gap-3 text-left w-full sm:w-auto">
