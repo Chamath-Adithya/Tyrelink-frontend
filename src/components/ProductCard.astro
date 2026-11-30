@@ -65,6 +65,11 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
         </span>
       )}
     </div>
+    {tyreSize && (
+      <span class="absolute bottom-1.5 left-1.5 z-10 pointer-events-none px-1.5 py-0.5 rounded-md bg-slate-900/85 text-white text-[9px] font-mono font-bold shadow-xs">
+        {tyreSize}
+      </span>
+    )}
 
     <!-- Wishlist Micro-Button -->
     <button 
@@ -84,8 +89,8 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
   <!-- Right Side: Product Details, Pricing & Actions -->
   <div class="flex-1 flex flex-col justify-between min-w-0 py-0.5">
     <div>
-      <!-- Product Brand, Category & Size Strip -->
-      <div class="flex items-center gap-1.5 mb-2 flex-wrap pr-12">
+      <!-- Product Brand & Category Strip -->
+      <div class="flex items-center gap-1.5 mb-2 flex-nowrap pr-12">
         <span class="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
           {brandMeta?.image ? (
             <img src={brandMeta.image} alt={product.brand} class="h-5 w-full object-contain" loading="lazy" />
@@ -100,9 +105,6 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
             <span class="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
           )}
         </span>
-        {tyreSize && (
-          <span class="inline-flex items-center h-7 text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 rounded-lg border border-slate-200 truncate">{tyreSize}</span>
-        )}
       </div>
 
       <!-- Product Title -->

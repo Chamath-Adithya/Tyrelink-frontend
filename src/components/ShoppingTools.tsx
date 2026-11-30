@@ -743,6 +743,11 @@ export default function ShoppingTools() {
                     loading="lazy"
                     className="w-full h-full max-h-[112px] object-contain group-hover:scale-105 transition-transform duration-300"
                   />
+                  {tyreSize && (
+                    <span className="absolute bottom-1.5 left-1.5 z-10 pointer-events-none px-1.5 py-0.5 rounded-md bg-slate-900/85 text-white text-[9px] font-mono font-bold shadow-xs">
+                      {tyreSize}
+                    </span>
+                  )}
                   <button
                     type="button"
                     aria-label={`${isSaved ? 'Unsave' : 'Save'} ${p.title}`}
@@ -768,7 +773,7 @@ export default function ShoppingTools() {
 
                 <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
                   <div>
-                    <div className="flex items-center gap-1.5 mb-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 mb-2 flex-nowrap">
                       <span
                         className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0"
                         title={p.brand}
@@ -803,11 +808,6 @@ export default function ShoppingTools() {
                           </span>
                         )}
                       </span>
-                      {tyreSize && (
-                        <span className="inline-flex items-center h-7 text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 rounded-lg border border-slate-200 truncate">
-                          {tyreSize}
-                        </span>
-                      )}
                     </div>
 
                     <a
