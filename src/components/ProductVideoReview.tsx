@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { request } from '../services/apiClient';
-import { Play } from 'lucide-react';
-import { getLiveProducts, ADMIN_EVENT_PRODUCTS } from '../utils/adminStore';
+import { Play, Pencil, Plus, Trash2, Save, X, Video } from 'lucide-react';
+import {
+  getLiveProducts,
+  ADMIN_EVENT_PRODUCTS,
+  getAdminSession,
+  subscribeAdmin,
+  saveSingleProduct,
+  extractYouTubeId,
+} from '../utils/adminStore';
 
 interface ProductVideoReviewProps {
   productId?: string;
@@ -19,6 +26,20 @@ export default function ProductVideoReview({
   const [activeYoutubeId, setActiveYoutubeId] = useState<string | null>(initialYoutubeId || null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [isAdminEdit, setIsAdminEdit] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [videoInput, setVideoInput] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const s = getAdminSession();
+      setIsAdminEdit(Boolean(s && s.editMode));
+    };
+    syncAuth();
+    const unsub = subscribeAdmin((s) => setIsAdminEdit(Boolean(s && s.editMode)));
+    return () => unsub();
+  }, []);
 
   // Sync with live products store (localStorage & live updates from ProductEditorModal)
   useEffect(() => {
@@ -47,34 +68,145 @@ export default function ProductVideoReview({
     return () => window.removeEventListener(ADMIN_EVENT_PRODUCTS, handleUpdate);
   }, [productId]);
 
-  useEffect(()=>{setIsPlaying(false);setImgError(false)},[activeYoutubeId]);
-  useEffect(()=>{let active=true;if(productId)request<{youtubeReviewId?:string}>(`/v1/products/${encodeURIComponent(productId)}`).then(p=>{if(active && p.youtubeReviewId !== undefined)setActiveYoutubeId(p.youtubeReviewId || null)}).catch(()=>{});return()=>{active=false}},[productId]);
+  useEffect(() => {
+    setIsPlaying(false);
+    setImgError(false);
+  }, [activeYoutubeId]);
+
+  useEffect(() => {
+    let active = true;
+    if (productId) {
+      request<{ youtubeReviewId?: string }>(`/v1/products/${encodeURIComponent(productId)}`)
+        .then((p) => {
+          if (active && p.youtubeReviewId !== undefined) setActiveYoutubeId(p.youtubeReviewId || null);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [productId]);
+
+  async function saveVideo(newRaw: string) {
+    if (!productId) return;
+    const clean = newRaw.trim() ? extractYouTubeId(newRaw.trim()) : '';
+    setSaving(true);
+    const target = getLiveProducts().find((p) => p.id === productId || p.slug === productId);
+    if (target) {
+      await saveSingleProduct({ ...target, youtubeReviewId: clean }, false);
+    }
+    setActiveYoutubeId(clean || null);
+    setSaving(false);
+    setEditing(false);
+  }
+
   const raw = activeYoutubeId?.trim() || sampleYoutubeId || '';
   const isSample = !activeYoutubeId || activeYoutubeId === 'kLktn4tgFp4';
-  const cleanId = /^[A-Za-z0-9_-]{11}$/.test(raw) ? raw : raw.match(/(?:v=|youtu.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/)?.[1] || '';
-  if (!/^[A-Za-z0-9_-]{11}$/.test(cleanId)) return null;
+  const cleanId = /^[A-Za-z0-9_-]{11}$/.test(raw)
+    ? raw
+    : raw.match(/(?:v=|youtu.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/)?.[1] || '';
+  const hasValidVideo = /^[A-Za-z0-9_-]{11}$/.test(cleanId);
 
+  if (!hasValidVideo && !editing) {
+    if (!isAdminEdit) return null;
+    return (
+      <div className="my-4 p-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-between gap-3">
+        <span className="text-xs text-slate-600 font-medium flex items-center gap-2">
+          <Video className="w-4 h-4 text-red-500" />
+          <span>No YouTube video added for this product (hidden from customers).</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setVideoInput('');
+            setEditing(true);
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Video</span>
+        </button>
+      </div>
+    );
+  }
 
   // High-Res WebP thumbnail with fallback for low networks
   const primaryThumb = `https://i.ytimg.com/vi_webp/${cleanId}/maxresdefault.webp`;
   const fallbackThumb = `https://i.ytimg.com/vi/${cleanId}/hqdefault.jpg`;
-
   const embedUrl = `https://www.youtube-nocookie.com/embed/${cleanId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
 
   return (
     <div className="pt-3 sm:pt-5 w-full space-y-2.5">
-      <div className="flex items-center justify-between px-1">
+      <div className="flex items-center justify-between px-1 gap-2">
         <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 font-display uppercase tracking-wider">
           <span className="w-2 h-2 rounded-full bg-[#ed1c24] animate-pulse"></span>
           {isSample ? (cleanId === 'kLktn4tgFp4' ? 'Meet TyreLink · Sample video' : 'Tyre buying guide · Sample video') : 'A closer look'}
         </span>
-        <span className="text-[11px] font-medium text-slate-400">{isSample ? "General guide" : "Product video"}</span>
+        <div className="flex items-center gap-2">
+          {isAdminEdit && !editing && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoInput(activeYoutubeId || '');
+                  setEditing(true);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold cursor-pointer"
+                title="Edit Video"
+              >
+                <Pencil className="w-3 h-3" />
+                <span>Edit Video</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm('Remove this product video?')) saveVideo('');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600/15 hover:bg-red-600/25 text-red-600 text-[11px] font-bold cursor-pointer"
+                title="Remove Video"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Delete</span>
+              </button>
+            </>
+          )}
+          {!isAdminEdit && (
+            <span className="text-[11px] font-medium text-slate-400">{isSample ? 'General guide' : 'Product video'}</span>
+          )}
+        </div>
       </div>
 
-      {/* Main Responsive 16:9 Video Stage */}
-      <div 
-        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-950 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.12),0_2px_10px_-2px_rgba(0,0,0,0.06)] border border-slate-800 group select-none"
-      >
+      {editing && (
+        <div className="p-4 rounded-2xl bg-slate-950 text-white border border-slate-800 flex flex-wrap items-center gap-2.5">
+          <input
+            type="text"
+            value={videoInput}
+            onChange={(e) => setVideoInput(e.target.value)}
+            placeholder="Paste YouTube URL or 11-char ID (e.g. https://youtu.be/...)"
+            className="flex-1 min-w-[220px] h-9 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+          />
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => saveVideo(videoInput)}
+            className="inline-flex items-center gap-1 px-3.5 h-9 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{saving ? 'Saving...' : 'Save'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing(false)}
+            className="inline-flex items-center gap-1 px-3 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Cancel</span>
+          </button>
+        </div>
+      )}
+
+      {hasValidVideo && (
+        <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-950 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.12),0_2px_10px_-2px_rgba(0,0,0,0.06)] border border-slate-800 group select-none">
         {isPlaying ? (
           /* Active YouTube Responsive Iframe */
           <iframe
@@ -115,6 +247,7 @@ export default function ProductVideoReview({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Edit3, Trash2, CheckCircle2, XCircle, Video, AlertTriangle, SlidersHorizontal } from 'lucide-react';
+import ProductInlineEditor from './ProductInlineEditor';
 import type { Product } from '../../types';
 import {
   getAdminSession,
@@ -59,7 +60,7 @@ export default function ProductAdminBar({ product: initialProduct }: ProductAdmi
   }, [initialProduct.id, initialProduct.slug]);
 
   if (!isAdmin || !isEditMode) {
-    return null;
+    return <ProductInlineEditor product={currentProduct} onProductUpdated={setCurrentProduct} />;
   }
 
   const handleEditClick = () => {
@@ -118,6 +119,7 @@ export default function ProductAdminBar({ product: initialProduct }: ProductAdmi
 
   return (
     <>
+      <ProductInlineEditor product={currentProduct} onProductUpdated={setCurrentProduct} />
       {/* Top Floating Merchant Control Dock on Product Page */}
       <div className="w-full mb-6 p-4 sm:p-5 rounded-xl bg-slate-950/95 border-2 border-amber-500/50 shadow-[0_16px_40px_rgba(227,27,35,0.15)] text-white backdrop-blur-2xl transition-all animate-in fade-in slide-in-from-top-2 duration-300">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
