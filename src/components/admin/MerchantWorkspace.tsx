@@ -1405,9 +1405,10 @@ export default function MerchantWorkspace() {
                 </label>
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-300 flex items-center gap-1">
+                    <span className="font-bold text-slate-300 flex items-center gap-1.5 flex-wrap">
                       <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
                       <span>Brand Logo Image *</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30">2:1 Wide (320×160)</span>
                     </span>
                     <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
                       <Upload className="w-3 h-3" />
@@ -1422,10 +1423,17 @@ export default function MerchantWorkspace() {
                           if (!file) return;
                           setUploadingTaxImg('brand');
                           try {
-                            const res = await compressProductImageFile(file);
+                            const res = await compressProductImageFile(file, {
+                              targetWidth: 320,
+                              targetHeight: 160,
+                              minAspectRatio: 1.25,
+                              maxAspectRatio: 4.5,
+                              aspectLabel: '2:1 Wide Logo (e.g. 320×160)',
+                              maxBytes: 40 * 1024,
+                            });
                             setBrandForm((prev) => ({ ...prev, image: res.dataUrl }));
-                          } catch {
-                            notify('Could not process image file.', 'err');
+                          } catch (err: any) {
+                            notify(err?.message || 'Could not process image file.', 'err');
                           } finally {
                             setUploadingTaxImg(null);
                           }
@@ -1546,9 +1554,10 @@ export default function MerchantWorkspace() {
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-300 flex items-center gap-1">
+                    <span className="font-bold text-slate-300 flex items-center gap-1.5 flex-wrap">
                       <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
                       <span>Category Image *</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/30">1:1 Square (256×256)</span>
                     </span>
                     <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
                       <Upload className="w-3 h-3" />
@@ -1563,10 +1572,17 @@ export default function MerchantWorkspace() {
                           if (!file) return;
                           setUploadingTaxImg('category');
                           try {
-                            const res = await compressProductImageFile(file);
+                            const res = await compressProductImageFile(file, {
+                              targetWidth: 256,
+                              targetHeight: 256,
+                              minAspectRatio: 0.75,
+                              maxAspectRatio: 1.35,
+                              aspectLabel: '1:1 Square (e.g. 256×256)',
+                              maxBytes: 40 * 1024,
+                            });
                             setCatForm((prev) => ({ ...prev, image: res.dataUrl }));
-                          } catch {
-                            notify('Could not process image file.', 'err');
+                          } catch (err: any) {
+                            notify(err?.message || 'Could not process image file.', 'err');
                           } finally {
                             setUploadingTaxImg(null);
                           }
@@ -1706,9 +1722,10 @@ export default function MerchantWorkspace() {
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-300 flex items-center gap-1">
+                  <span className="font-bold text-slate-300 flex items-center gap-1.5 flex-wrap">
                     <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
                     <span>Logo / Icon Image (Optional)</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">5:2 Badge (250×100)</span>
                   </span>
                   <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
                     <Upload className="w-3 h-3" />
@@ -1723,10 +1740,17 @@ export default function MerchantWorkspace() {
                         if (!file) return;
                         setUploadingTaxImg('payment');
                         try {
-                          const res = await compressProductImageFile(file);
+                          const res = await compressProductImageFile(file, {
+                            targetWidth: 250,
+                            targetHeight: 100,
+                            minAspectRatio: 1.35,
+                            maxAspectRatio: 4.5,
+                            aspectLabel: '5:2 Horizontal Badge (e.g. 250×100)',
+                            maxBytes: 30 * 1024,
+                          });
                           setPaymentForm((prev) => ({ ...prev, image: res.dataUrl }));
-                        } catch {
-                          notify('Could not process image file.', 'err');
+                        } catch (err: any) {
+                          notify(err?.message || 'Could not process image file.', 'err');
                         } finally {
                           setUploadingTaxImg(null);
                         }

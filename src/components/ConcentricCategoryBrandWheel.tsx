@@ -349,7 +349,7 @@ export default function ConcentricCategoryBrandWheel() {
                     <img
                       src={cat.image || '/hero-tyre.png'}
                       alt={cat.name}
-                      className="w-20 h-12 object-contain"
+                      className="w-14 h-14 object-contain"
                       loading="lazy"
                     />
                   </div>
