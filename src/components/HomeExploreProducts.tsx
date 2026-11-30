@@ -147,7 +147,10 @@ export default function HomeExploreProducts() {
 
         {/* Category Filter Tabs with smooth edge-to-edge mobile swipe */}
         <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 sm:mb-8 no-scrollbar scroll-smooth -mx-4 px-4 sm:mx-0 sm:px-0">
-          {CATEGORY_TABS.map((tab) => {
+          {[
+            { id: 'all', label: 'Shop tyres & tools', image: '' },
+            ...categoriesList.map((c) => ({ id: c.id, label: c.name, image: c.image || '' })),
+          ].map((tab) => {
             const isActive = activeCategory === tab.id;
             const count = categoryCounts[tab.id] ?? 0;
             return (
@@ -160,6 +163,9 @@ export default function HomeExploreProducts() {
                       : 'bg-white text-slate-700 hover:text-brand-600 hover:bg-brand-50/50 border border-slate-200/80'
                   }`}
               >
+                {tab.image && (
+                  <img src={tab.image} alt={tab.label} className="w-5 h-5 rounded-md object-contain bg-white p-0.5 shrink-0" loading="lazy" />
+                )}
                 <span>{tab.label}</span>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
                   }`}>

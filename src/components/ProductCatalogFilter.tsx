@@ -771,15 +771,18 @@ export default function ProductCatalogFilter({
             >
               Shop tyres & tools ({products.length})
             </button>
-            {categoriesData.map((cat) => (
+            {categoriesList.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${selectedCategory === cat.id
+                className={`inline-flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${selectedCategory === cat.id
                     ? 'bg-brand-500 text-white shadow-glow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
                   }`}
               >
+                {cat.image && (
+                  <img src={cat.image} alt={cat.name} className="w-5 h-5 rounded-md object-contain bg-white p-0.5 shrink-0" loading="lazy" />
+                )}
                 <span>{cat.name}</span>
               </button>
             ))}
@@ -788,7 +791,28 @@ export default function ProductCatalogFilter({
 
         <details className="catalog-brands" open>
           <summary>Shop by brand <span>{selectedBrands.length ? `${selectedBrands.length} selected` : 'All brands'}</span></summary>
-          <div aria-label="Filter by brand"><button type="button" aria-pressed={!selectedBrands.length} onClick={()=>setSelectedBrands([])}>All brands</button>{allBrandsWithCounts.map(([brand,count])=><button type="button" key={brand} aria-pressed={selectedBrands.includes(brand)} onClick={()=>toggleBrand(brand)}>{brand} <small>{count}</small></button>)}</div>
+          <div aria-label="Filter by brand">
+            <button type="button" aria-pressed={!selectedBrands.length} onClick={()=>setSelectedBrands([])}>All brands</button>
+            {allBrandsWithCounts.map(([brand, count]) => {
+              const brandMeta = findBrandMeta(brandsList, brand);
+              return (
+                <button
+                  type="button"
+                  key={brand}
+                  aria-pressed={selectedBrands.includes(brand)}
+                  onClick={() => toggleBrand(brand)}
+                  title={brand}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  {brandMeta?.image && (
+                    <img src={brandMeta.image} alt={brand} className="h-4 w-auto max-w-[44px] object-contain bg-white px-1 py-0.5 rounded shrink-0" loading="lazy" />
+                  )}
+                  <span>{brand}</span>
+                  <small>{count}</small>
+                </button>
+              );
+            })}
+          </div>
           <a href="/tools">Not sure? Find your tyre size or compare products ↗</a>
         </details>
 
