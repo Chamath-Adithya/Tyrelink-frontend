@@ -1041,7 +1041,7 @@ export default function ProductEditorModal({
                   <span>Product FAQs (“Before You Choose”)</span>
                 </label>
                 <p className="text-[11px] text-slate-500">
-                  Leave empty to use smart category defaults, or add custom Q&amp;A rows for this product.
+                  Add custom Q&amp;A rows for this product. If left empty, the FAQ section stays hidden on the product page.
                 </p>
               </div>
               <button

@@ -44,14 +44,13 @@ export function getDefaultProductFaqs(product: Pick<Product, 'title' | 'category
 
 export function resolveProductFaqs(product: Pick<Product, 'title' | 'category' | 'faqs'>): ProductFAQ[] {
   if (Array.isArray(product.faqs) && product.faqs.length > 0) {
-    const valid = product.faqs
+    return product.faqs
       .map((f) => ({
         question: String(f?.question || '').trim(),
         answer: String(f?.answer || '').trim(),
       }))
       .filter((f) => f.question.length > 0 && f.answer.length > 0);
-    if (valid.length > 0) return valid;
   }
-  return getDefaultProductFaqs(product);
+  return [];
 }
 

@@ -359,10 +359,9 @@ export default function ProductExperience({ product }: { product: Product }) {
   }
 
   const displayedOrderSubtitle = liveProduct.orderNotesSubtitle?.trim() || getDefaultOrderSubtitle(liveProduct);
-  const displayedOrderNotes: OrderNoteItem[] =
-    Array.isArray(liveProduct.orderNotes) && liveProduct.orderNotes.length > 0
-      ? liveProduct.orderNotes
-      : getDefaultOrderNotes(liveProduct, rates);
+  const displayedOrderNotes: OrderNoteItem[] = Array.isArray(liveProduct.orderNotes)
+    ? liveProduct.orderNotes.filter((n) => n?.title?.trim() && n?.body?.trim())
+    : [];
 
   function openOrderNotesEditor() {
     setSubtitleDraft(displayedOrderSubtitle);
@@ -444,6 +443,7 @@ export default function ProductExperience({ product }: { product: Product }) {
         <a href="/tools#recent">Recently viewed ↗</a>
       </nav>
 
+      {(displayedOrderNotes.length > 0 || editingOrderNotes) ? (
       <section className="experience-delivery" aria-labelledby="delivery-heading">
         <div>
           <span className="experience-eyebrow">BEFORE YOU ORDER</span>
@@ -598,6 +598,26 @@ export default function ProductExperience({ product }: { product: Product }) {
           )}
         </div>
       </section>
+      ) : isAdmin ? (
+        <div className="my-6 p-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-between gap-3">
+          <span className="text-xs text-slate-600 font-medium">
+            No “Before You Order” notes added for this product (hidden from customers).
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSubtitleDraft(getDefaultOrderSubtitle(liveProduct));
+              setNoteDrafts([{ title: '', body: '', ctaLabel: 'Ask on WhatsApp' }]);
+              setNotesMsg(null);
+              setEditingOrderNotes(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Notes
+          </button>
+        </div>
+      ) : null}
 
       {/* Production-Grade Customer Reviews Section */}
       <section className="experience-reviews" aria-labelledby="product-reviews-title">
@@ -840,8 +860,6 @@ export default function ProductExperience({ product }: { product: Product }) {
             <p className="text-sm font-bold text-[#18191b]">
               {reviewState === 'loading'
                 ? 'Loading customer reviews...'
-                : reviewState === 'offline'
-                ? 'Reviews service is currently connecting.'
                 : filterMode === 'photos'
                 ? 'No photo reviews posted yet.'
                 : `No reviews published for ${product.title} yet.`}

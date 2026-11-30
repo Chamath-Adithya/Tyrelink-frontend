@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Edit3, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import type { Product, ProductFAQ } from '../types';
 import { fetchProductById } from '../services/productService';
-import { getAdminSession, subscribeAdmin, saveSingleProduct } from '../utils/adminStore';
+import { getAdminSession, subscribeAdmin, saveSingleProduct, getLiveProducts } from '../utils/adminStore';
 import { getDefaultProductFaqs, resolveProductFaqs } from '../utils/productFaq';
 
 interface ProductFaqSectionProps {
@@ -11,10 +11,15 @@ interface ProductFaqSectionProps {
 }
 
 export default function ProductFaqSection({ product: initialProduct, defaultFaqs }: ProductFaqSectionProps) {
-  const [liveProduct, setLiveProduct] = useState<Product>(initialProduct);
-  const [faqs, setFaqs] = useState<ProductFAQ[]>(
-    initialProduct.faqs?.length ? initialProduct.faqs : defaultFaqs
-  );
+  const [liveProduct, setLiveProduct] = useState<Product>(() => {
+    const cached = getLiveProducts().find((p) => p.id === initialProduct.id || p.slug === initialProduct.slug);
+    return cached || initialProduct;
+  });
+  const [faqs, setFaqs] = useState<ProductFAQ[]>(() => {
+    const cached = getLiveProducts().find((p) => p.id === initialProduct.id || p.slug === initialProduct.slug);
+    const source = cached || initialProduct;
+    return resolveProductFaqs(source).length > 0 ? resolveProductFaqs(source) : defaultFaqs;
+  });
   const [isAdmin, setIsAdmin] = useState(false);
   const [editing, setEditing] = useState(false);
   const [drafts, setDrafts] = useState<ProductFAQ[]>([]);
@@ -100,6 +105,29 @@ export default function ProductFaqSection({ product: initialProduct, defaultFaqs
     setStatusMsg({ text: 'FAQs updated and saved live.', ok: true });
     window.dispatchEvent(new CustomEvent('tyrelink:product-saved', { detail: { product: savedProduct } }));
     setTimeout(() => setStatusMsg(null), 3500);
+  }
+
+  if (faqs.length === 0 && !editing) {
+    if (!isAdmin) return null;
+    return (
+      <div className="my-6 p-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-between gap-3">
+        <span className="text-xs text-slate-600 font-medium">
+          No FAQs added for this product (hidden from customers).
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setDrafts([{ question: '', answer: '' }]);
+            setStatusMsg(null);
+            setEditing(true);
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Add FAQs
+        </button>
+      </div>
+    );
   }
 
   return (
