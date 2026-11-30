@@ -14,13 +14,14 @@
         <video 
           id="cinema-player"
           class="cinema-video"
+          autoplay
           loop
           muted
           playsinline
-          preload="none"
-          poster="/videos/tyrelink-cinematic-poster.webp"
+          preload="auto"
+          poster="/videos/tyrelink-showcase-v2-poster.webp"
         >
-          <source src="/videos/tyrelink-cinematic.mp4" type="video/mp4" />
+          <source src="/videos/tyrelink-showcase-v2.mp4" type="video/mp4" />
         </video>
 
         <!-- Soft Blur & Scrim Overlay for Slide-Over Transition -->
@@ -51,7 +52,7 @@
       pending = 0;
       const vh = window.innerHeight;
       const mobile = window.innerWidth < 768;
-      const progress = motion.matches ? 0 : clamp(-section!.getBoundingClientRect().top / (vh * .7));
+      const progress = clamp(-section!.getBoundingClientRect().top / (vh * .7));
       const ease = progress * progress * (3 - 2 * progress);
       const startWidth = mobile ? window.innerWidth - 32 : Math.min(window.innerWidth * .76, 1100);
       const startHeight = Math.min(vh * (mobile ? .42 : .56), 620);
@@ -60,7 +61,7 @@
       frame!.style.height = `${startHeight + (vh - startHeight) * ease}px`;
       frame!.style.maxHeight = '100vh';
       frame!.style.borderRadius = `${24 * (1 - ease)}px`;
-      const overlap = motion.matches || !next ? 0 : clamp((vh - next.getBoundingClientRect().top) / vh);
+      const overlap = !next ? 0 : clamp((vh - next.getBoundingClientRect().top) / vh);
       video!.style.filter = `blur(${overlap * 14}px)`;
       if (scrim) scrim.style.opacity = String(overlap * .55);
     }
@@ -69,11 +70,9 @@
     window.addEventListener('resize', schedule, {passive: true});
     motion.addEventListener('change', schedule);
     update();
-    const conn = (navigator as any).connection;
-    const lowBandwidth = Boolean(conn?.saveData || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g');
     let inView = false;
     const syncPlayback = () => {
-      if (inView && !document.hidden && !motion.matches && !lowBandwidth) video!.play().catch(() => {});
+      if (inView && !document.hidden) video!.play().catch(() => {});
       else video!.pause();
     };
     const visibility = new IntersectionObserver(([entry]) => {
