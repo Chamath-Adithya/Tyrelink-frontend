@@ -19,9 +19,9 @@
           muted
           playsinline
           preload="auto"
-          poster="/videos/tyrelink-showcase-v2-poster.webp"
+          poster="/videos/tyrelink-showcase-v3-poster.webp"
         >
-          <source src="/videos/tyrelink-showcase-v2.mp4" type="video/mp4" />
+          <source src="/videos/tyrelink-showcase-v3.mp4" type="video/mp4" />
         </video>
 
         <!-- Soft Blur & Scrim Overlay for Slide-Over Transition -->
@@ -52,7 +52,7 @@
       pending = 0;
       const vh = window.innerHeight;
       const mobile = window.innerWidth < 768;
-      const progress = clamp(-section!.getBoundingClientRect().top / (vh * .7));
+      const progress = clamp((vh * 0.35 - section!.getBoundingClientRect().top) / (vh * 0.75));
       const ease = progress * progress * (3 - 2 * progress);
       const startWidth = mobile ? window.innerWidth - 32 : Math.min(window.innerWidth * .76, 1100);
       const startHeight = Math.min(vh * (mobile ? .42 : .56), 620);
@@ -61,6 +61,7 @@
       frame!.style.height = `${startHeight + (vh - startHeight) * ease}px`;
       frame!.style.maxHeight = '100vh';
       frame!.style.borderRadius = `${24 * (1 - ease)}px`;
+      section!.style.backgroundColor = `rgba(11, 11, 13, ${(ease * 0.96).toFixed(3)})`;
       const overlap = !next ? 0 : clamp((vh - next.getBoundingClientRect().top) / vh);
       video!.style.filter = `blur(${overlap * 14}px)`;
       if (scrim) scrim.style.opacity = String(overlap * .55);
@@ -95,8 +96,9 @@
      ========================================================================== */
   .cinema-section {
     position: relative;
-    height: 180vh; /* Scroll track distance for smooth expansion */
+    height: 210vh; /* Scroll track distance for smooth expansion */
     background: transparent;
+    transition: background-color 150ms linear;
     z-index: 15;
   }
 
