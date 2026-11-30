@@ -11,7 +11,8 @@ function createPencilButton(label: string, onClick: () => void): HTMLButtonEleme
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className =
-    'tl-inline-edit-btn inline-flex items-center gap-1 ml-2 px-2 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold shadow-sm transition-colors cursor-pointer align-middle';
+    'tl-inline-edit-btn inline-flex items-center gap-1 ml-2 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold tracking-normal leading-none font-sans whitespace-nowrap shadow-sm transition-colors cursor-pointer align-middle';
+  btn.style.letterSpacing = '0.01em';
   btn.title = label;
   btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>${label}</span>`;
   btn.addEventListener('click', (e) => {
@@ -98,7 +99,7 @@ export default function ProductInlineEditor({
       priceWrap.innerHTML = `<strong>Rs. ${Number(liveProduct.price).toLocaleString('en-US')}</strong>${origHtml}`;
     }
 
-    const mainImg = document.querySelector<HTMLImageElement>('.pd-gallery-wrap img');
+    const mainImg = document.querySelector<HTMLImageElement>('#gallery-main-stage img');
     if (mainImg && liveProduct.featuredImage) {
       mainImg.src = liveProduct.featuredImage;
     }
