@@ -1557,7 +1557,7 @@ export default function MerchantWorkspace() {
                     <span className="font-bold text-slate-300 flex items-center gap-1.5 flex-wrap">
                       <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
                       <span>Category Image *</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/30">1:1 Square (256×256)</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/30">2:1 Wide (320×160)</span>
                     </span>
                     <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
                       <Upload className="w-3 h-3" />
@@ -1573,11 +1573,11 @@ export default function MerchantWorkspace() {
                           setUploadingTaxImg('category');
                           try {
                             const res = await compressProductImageFile(file, {
-                              targetWidth: 256,
-                              targetHeight: 256,
-                              minAspectRatio: 0.75,
-                              maxAspectRatio: 1.35,
-                              aspectLabel: '1:1 Square (e.g. 256×256)',
+                              targetWidth: 320,
+                              targetHeight: 160,
+                              minAspectRatio: 1.25,
+                              maxAspectRatio: 4.5,
+                              aspectLabel: '2:1 Wide (e.g. 320×160)',
                               maxBytes: 40 * 1024,
                             });
                             setCatForm((prev) => ({ ...prev, image: res.dataUrl }));

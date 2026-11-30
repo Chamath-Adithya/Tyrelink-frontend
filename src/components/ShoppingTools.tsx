@@ -787,14 +787,14 @@ export default function ShoppingTools() {
                         )}
                       </span>
                       <span
-                        className="inline-flex items-center justify-center h-7 w-8 px-1.5 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0"
+                        className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0"
                         title={catLabel}
                       >
                         {catMeta?.image ? (
                           <img
                             src={catMeta.image}
                             alt={catLabel}
-                            className="w-5 h-5 object-contain"
+                            className="h-5 w-full object-contain"
                             loading="lazy"
                           />
                         ) : (

@@ -360,9 +360,9 @@ export default function ProductCarousel({
                                   <span className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
                                 )}
                               </span>
-                              <span className="inline-flex items-center justify-center h-7 w-8 px-1.5 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+                              <span className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
                                 {catMeta?.image ? (
-                                  <img src={catMeta.image} alt={catLabel} className="w-5 h-5 object-contain" loading="lazy" />
+                                  <img src={catMeta.image} alt={catLabel} className="h-5 w-full object-contain" loading="lazy" />
                                 ) : (
                                   <span className="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
                                 )}
