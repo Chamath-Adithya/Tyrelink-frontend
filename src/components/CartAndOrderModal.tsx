@@ -23,6 +23,12 @@ import confetti from 'canvas-confetti';
 import { submitOrderLead } from '../services/leadService';
 import { getFlatDeliveryRate } from '../services/customerService';
 import {
+  getLivePaymentMethods,
+  isPaymentMethodEnabled,
+  subscribePaymentMethods,
+} from '../utils/adminStore';
+import type { PaymentMethodInfo } from '../types';
+import {
   getCart,
   updateCartQuantity,
   removeFromCart,
@@ -33,9 +39,20 @@ import {
   type CheckoutPayload
 } from '../utils/cartStore';
 
-type PaymentMethod = 'Cash on Delivery (COD)' | 'Koko (3 Installments)' | 'Payzy Digital' | 'Online / Bank Transfer';
+type PaymentMethod = string;
 
 export default function CartAndOrderModal() {
+  const [livePaymentMethods, setLivePaymentMethods] = useState<PaymentMethodInfo[]>([]);
+  useEffect(() => {
+    setLivePaymentMethods(getLivePaymentMethods());
+    return subscribePaymentMethods(setLivePaymentMethods);
+  }, []);
+  const codEnabled = livePaymentMethods.length === 0 || isPaymentMethodEnabled(livePaymentMethods, 'cod');
+  const kokoEnabled = livePaymentMethods.length === 0 || isPaymentMethodEnabled(livePaymentMethods, 'koko');
+  const payzyEnabled = livePaymentMethods.length === 0 || isPaymentMethodEnabled(livePaymentMethods, 'payzy');
+  const customEnabledMethods = livePaymentMethods.filter(
+    (m) => m.enabled && !['cod', 'koko', 'payzy'].includes(m.id.toLowerCase())
+  );
   // Cart Drawer State
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -805,6 +822,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
 
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
                                     {/* 1. Cash on Delivery */}
+                                    {codEnabled && (
                                     <label
                                       onClick={() => setPaymentMethod('Cash on Delivery (COD)')}
                                       className={`group relative flex flex-col justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 ${paymentMethod === 'Cash on Delivery (COD)'
@@ -854,8 +872,10 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                         <span className="text-emerald-600 font-bold">100% Safe</span>
                                       </div>
                                     </label>
+                                    )}
 
                                     {/* 2. Koko Pay */}
+                                    {kokoEnabled && (
                                     <label
                                       onClick={() => setPaymentMethod('Koko (3 Installments)')}
                                       className={`group relative flex flex-col justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 ${paymentMethod === 'Koko (3 Installments)'
@@ -916,8 +936,10 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                         <span className="text-purple-600 font-bold">Debit / Credit</span>
                                       </div>
                                     </label>
+                                    )}
 
                                     {/* 3. Payzy Digital */}
+                                    {payzyEnabled && (
                                     <label
                                       onClick={() => setPaymentMethod('Payzy Digital')}
                                       className={`group relative flex flex-col justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 ${paymentMethod === 'Payzy Digital'
@@ -978,6 +1000,44 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                         <span className="text-sky-600 font-bold">Pay Later</span>
                                       </div>
                                     </label>
+                                    )}
+
+                                    {customEnabledMethods.map((pm) => {
+                                      const instCount = pm.installmentCount && pm.installmentCount > 1 ? pm.installmentCount : 3;
+                                      return (
+                                        <label
+                                          key={pm.id}
+                                          className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${paymentMethod === pm.id ? 'border-slate-900 bg-slate-50/70' : 'border-slate-200 hover:border-slate-300 bg-white'}`}
+                                        >
+                                          <input
+                                            type="radio"
+                                            name="paymentMethod"
+                                            checked={paymentMethod === pm.id}
+                                            onChange={() => setPaymentMethod(pm.id)}
+                                            className="mt-1 accent-slate-900 w-4 h-4 shrink-0"
+                                          />
+                                          {pm.image && (
+                                            <img src={pm.image} alt={pm.name} className="w-9 h-9 rounded-lg object-contain bg-white border border-slate-100 p-1 shrink-0" />
+                                          )}
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <span className="font-bold text-slate-900 text-sm truncate">{pm.name}</span>
+                                              {pm.badgeText && (
+                                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">{pm.badgeText}</span>
+                                              )}
+                                            </div>
+                                            {pm.description && (
+                                              <p className="text-xs text-slate-500 mt-0.5">{pm.description}</p>
+                                            )}
+                                            {pm.isInstallment && (
+                                              <p className="text-[11px] text-slate-700 font-medium mt-1.5">
+                                                or {instCount} × <b className="font-mono text-slate-900">Rs. {Math.round(checkoutGrandTotal / instCount).toLocaleString('en-US')}</b> / mo
+                                              </p>
+                                            )}
+                                          </div>
+                                        </label>
+                                      );
+                                    })}
 
                                     {/* 4. Online / Bank Transfer */}
                                     <label

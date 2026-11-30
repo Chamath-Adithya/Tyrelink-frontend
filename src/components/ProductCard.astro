@@ -115,7 +115,7 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
           )}
         </div>
         
-        <div class="flex items-center gap-1 text-[9px] text-slate-500 mt-1 font-medium truncate">
+        <div class="tl-pm-row flex items-center gap-1 text-[9px] text-slate-500 mt-1 font-medium truncate">
           <span class="truncate">or {kokoCount}× <b class="text-slate-800 font-mono font-bold">Rs. {kokoMonthly.toLocaleString('en-US')}</b></span>
           <div class="flex items-center gap-0.5 shrink-0">
             <a
@@ -123,18 +123,18 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
               target="_blank"
               rel="noopener noreferrer"
               onclick="event.stopPropagation()"
-              class="inline-flex items-center gap-0.5 hover:opacity-80 transition-opacity"
+              class="tl-pm-koko inline-flex items-center gap-0.5 hover:opacity-80 transition-opacity"
               title="Pay with Koko (opens paykoko.com)"
             >
               <img src="/images/payments/koko-logo.png" alt="Koko" class="h-2.5 object-contain" />
             </a>
-            <span class="text-slate-300 text-[9px]">/</span>
+            <span class="tl-pm-sep text-slate-300 text-[9px]">/</span>
             <a
               href="https://payzy.lk/"
               target="_blank"
               rel="noopener noreferrer"
               onclick="event.stopPropagation()"
-              class="inline-flex items-center gap-0.5 hover:opacity-80 transition-opacity"
+              class="tl-pm-payzy inline-flex items-center gap-0.5 hover:opacity-80 transition-opacity"
               title="Pay with PayZy (opens payzy.lk)"
             >
               <img src="/images/payments/payzy-logo.png" alt="PayZy" class="h-2 object-contain" />

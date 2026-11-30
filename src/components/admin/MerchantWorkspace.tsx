@@ -39,10 +39,13 @@ import {
   saveLiveCategories,
   syncBrandsFromApi,
   syncCategoriesFromApi,
+  getLivePaymentMethods,
+  saveLivePaymentMethods,
+  syncPaymentMethodsFromApi,
 } from '../../utils/adminStore';
 import { compressProductImageFile } from '../../utils/imageCompress';
 import { logoutAdmin } from '../../services/authService';
-import type { BrandInfo, CampaignsData, CategoryInfo, Product } from '../../types';
+import type { BrandInfo, CampaignsData, CategoryInfo, PaymentMethodInfo, Product } from '../../types';
 import ProductEditorModal from './ProductEditorModal';
 import AdminLeadsModal from './AdminLeadsModal';
 import {
@@ -76,6 +79,7 @@ import {
   FolderTree,
   Upload,
   Image as ImageIcon,
+  CreditCard,
 } from 'lucide-react';
 
 type AdminProductItem = Product & {
@@ -88,6 +92,7 @@ type TabKey =
   | 'overview'
   | 'catalog'
   | 'taxonomy'
+  | 'payments'
   | 'orders'
   | 'campaigns'
   | 'reviews'
@@ -157,7 +162,30 @@ export default function MerchantWorkspace() {
     image: '',
     description: '',
   });
-  const [uploadingTaxImg, setUploadingTaxImg] = useState<'brand' | 'category' | null>(null);
+  const [uploadingTaxImg, setUploadingTaxImg] = useState<'brand' | 'category' | 'payment' | null>(null);
+
+  // Payment Methods Management
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
+  const [paymentForm, setPaymentForm] = useState<{
+    name: string;
+    image: string;
+    badgeText: string;
+    url: string;
+    description: string;
+    isInstallment: boolean;
+    installmentCount: number;
+    enabled: boolean;
+  }>({
+    name: '',
+    image: '',
+    badgeText: '',
+    url: '',
+    description: '',
+    isInstallment: false,
+    installmentCount: 3,
+    enabled: true,
+  });
 
   const notify = (text: string, tone: 'info' | 'ok' | 'err' = 'info') => {
     setMessage({ text, tone });
@@ -196,13 +224,15 @@ export default function MerchantWorkspace() {
     setHasSession(Boolean(getAdminSession()));
     setBrandsList(getLiveBrands());
     setCategoriesList(getLiveCategories());
+    setPaymentMethods(getLivePaymentMethods());
     syncBrandsFromApi().then(setBrandsList).catch(() => {});
     syncCategoriesFromApi().then(setCategoriesList).catch(() => {});
+    syncPaymentMethodsFromApi().then(setPaymentMethods).catch(() => {});
     const unsub = subscribeAdmin((s) => setHasSession(Boolean(s)));
     const params = new URLSearchParams(window.location.search);
     const requestedTab = params.get('tab') as TabKey | null;
     loadAll(false).then((connected) => {
-      if (requestedTab && ['overview', 'catalog', 'taxonomy', 'orders', 'campaigns', 'reviews', 'delivery'].includes(requestedTab)) {
+      if (requestedTab && ['overview', 'catalog', 'taxonomy', 'payments', 'orders', 'campaigns', 'reviews', 'delivery'].includes(requestedTab)) {
         loadTabDetails(requestedTab, connected);
       }
     });
@@ -507,10 +537,68 @@ export default function MerchantWorkspace() {
     notify(`Deleted category "${c.name}".`, 'ok');
   }
 
+  async function handleSavePaymentForm(e: React.FormEvent) {
+    e.preventDefault();
+    const name = paymentForm.name.trim();
+    if (!name) return notify('Payment method name is required.', 'err');
+
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const entry: PaymentMethodInfo = {
+      id: editingPaymentId || slug || `pay-${Date.now()}`,
+      name,
+      image: paymentForm.image.trim(),
+      badgeText: paymentForm.badgeText.trim(),
+      url: paymentForm.url.trim(),
+      description: paymentForm.description.trim(),
+      isInstallment: paymentForm.isInstallment,
+      installmentCount: paymentForm.isInstallment ? Math.max(2, Number(paymentForm.installmentCount) || 3) : undefined,
+      enabled: paymentForm.enabled,
+    };
+
+    const nextList = editingPaymentId
+      ? paymentMethods.map((m) => (m.id === editingPaymentId ? entry : m))
+      : [...paymentMethods, entry];
+
+    setBusy(true);
+    const res = await saveLivePaymentMethods(nextList);
+    setBusy(false);
+    if (!res.success) return notify(res.error || 'Could not save payment method', 'err');
+    setPaymentMethods(nextList);
+    setEditingPaymentId(null);
+    setPaymentForm({ name: '', image: '', badgeText: '', url: '', description: '', isInstallment: false, installmentCount: 3, enabled: true });
+    notify(editingPaymentId ? `Updated "${name}".` : `Added "${name}".`, 'ok');
+  }
+
+  async function handleTogglePaymentEnabled(m: PaymentMethodInfo) {
+    const nextList = paymentMethods.map((x) => (x.id === m.id ? { ...x, enabled: !x.enabled } : x));
+    setBusy(true);
+    const res = await saveLivePaymentMethods(nextList);
+    setBusy(false);
+    if (!res.success) return notify(res.error || 'Could not update payment method', 'err');
+    setPaymentMethods(nextList);
+    notify(`${m.name} is now ${!m.enabled ? 'ENABLED' : 'DISABLED'} across the website.`, 'ok');
+  }
+
+  async function handleDeletePayment(m: PaymentMethodInfo) {
+    if (!window.confirm(`Delete payment method "${m.name}"?`)) return;
+    const nextList = paymentMethods.filter((x) => x.id !== m.id);
+    setBusy(true);
+    const res = await saveLivePaymentMethods(nextList);
+    setBusy(false);
+    if (!res.success) return notify(res.error || 'Could not delete payment method', 'err');
+    setPaymentMethods(nextList);
+    if (editingPaymentId === m.id) {
+      setEditingPaymentId(null);
+      setPaymentForm({ name: '', image: '', badgeText: '', url: '', description: '', isInstallment: false, installmentCount: 3, enabled: true });
+    }
+    notify(`Deleted "${m.name}".`, 'ok');
+  }
+
   const navTabs: Array<{ id: TabKey; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'catalog', label: 'Products & Stock', icon: <Package className="w-4 h-4" />, badge: items.length },
     { id: 'taxonomy', label: 'Brands & Categories', icon: <FolderTree className="w-4 h-4" />, badge: brandsList.length + categoriesList.length },
+    { id: 'payments', label: 'Payment Methods', icon: <CreditCard className="w-4 h-4" />, badge: paymentMethods.filter((m) => m.enabled).length },
     { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" />, badge: stats?.newLeads },
     { id: 'campaigns', label: 'Deals & Trending', icon: <Zap className="w-4 h-4" /> },
     { id: 'reviews', label: 'Reviews', icon: <Star className="w-4 h-4" />, badge: stats?.pendingReviews },
@@ -1553,6 +1641,244 @@ export default function MerchantWorkspace() {
                         onClick={() => handleDeleteCategory(c)}
                         className="p-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 cursor-pointer"
                         title="Delete Category"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: PAYMENT METHODS */}
+        {tab === 'payments' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+            <form onSubmit={handleSavePaymentForm} className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-red-400" />
+                    <span>{editingPaymentId ? 'Edit Payment Method' : 'Add Payment Method'}</span>
+                  </h2>
+                  <p className="text-slate-400 mt-0.5">
+                    Enable or disable Koko, PayZy, Cash on Delivery or add new payment methods across the entire store.
+                  </p>
+                </div>
+                {editingPaymentId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPaymentId(null);
+                      setPaymentForm({ name: '', image: '', badgeText: '', url: '', description: '', isInstallment: false, installmentCount: 3, enabled: true });
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-300">Payment Name *</span>
+                  <input
+                    required
+                    type="text"
+                    value={paymentForm.name}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, name: e.target.value })}
+                    placeholder="e.g. Koko Pay, Bank Transfer"
+                    className="w-full h-10 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-300">Badge Label (Optional)</span>
+                  <input
+                    type="text"
+                    value={paymentForm.badgeText}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, badgeText: e.target.value })}
+                    placeholder="e.g. 0% INTEREST"
+                    className="w-full h-10 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-300 flex items-center gap-1">
+                    <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Logo / Icon Image (Optional)</span>
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
+                    <Upload className="w-3 h-3" />
+                    <span>{uploadingTaxImg === 'payment' ? 'Compressing...' : 'Upload Logo'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setUploadingTaxImg('payment');
+                        try {
+                          const res = await compressProductImageFile(file);
+                          setPaymentForm((prev) => ({ ...prev, image: res.dataUrl }));
+                        } catch {
+                          notify('Could not process image file.', 'err');
+                        } finally {
+                          setUploadingTaxImg(null);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={paymentForm.image}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, image: e.target.value })}
+                  placeholder="/images/payments/koko-logo.png or upload photo"
+                  className="w-full h-10 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={paymentForm.enabled}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, enabled: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-500"
+                  />
+                  <span className="font-bold text-emerald-400">Show to Customers</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={paymentForm.isInstallment}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, isInstallment: e.target.checked })}
+                    className="w-4 h-4 rounded text-amber-500"
+                  />
+                  <span className="font-bold text-amber-300">Instalment Plan (BNPL)</span>
+                </label>
+                {paymentForm.isInstallment && (
+                  <label className="flex items-center gap-2">
+                    <span className="text-slate-400 font-bold">Months:</span>
+                    <input
+                      type="number"
+                      min="2"
+                      max="24"
+                      value={paymentForm.installmentCount}
+                      onChange={(e) => setPaymentForm({ ...paymentForm, installmentCount: Number(e.target.value) })}
+                      className="w-16 h-8 px-2 rounded bg-slate-900 border border-slate-700 text-white font-mono"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <label className="block space-y-1">
+                <span className="font-bold text-slate-300">Description (Shown at Checkout)</span>
+                <input
+                  type="text"
+                  value={paymentForm.description}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, description: e.target.value })}
+                  placeholder="e.g. Pay in 3 interest-free instalments"
+                  className="w-full h-10 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                />
+              </label>
+
+              {paymentForm.image && (
+                <div className="flex items-center gap-3 p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+                  <img src={paymentForm.image} alt="Payment preview" className="h-8 max-w-[90px] object-contain rounded bg-white p-1" />
+                  <span className="text-slate-400">Logo Preview</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>{editingPaymentId ? 'Update Payment Method' : 'Add Payment Method'}</span>
+              </button>
+            </form>
+
+            <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
+              <div>
+                <h2 className="text-base font-black text-white">Active &amp; Disabled Payment Methods ({paymentMethods.length})</h2>
+                <p className="text-slate-400 mt-0.5">
+                  Toggle ON/OFF to immediately show or hide Koko, PayZy, or other methods across product pages, product editor, footer, and checkout.
+                </p>
+              </div>
+              <div className="space-y-2.5">
+                {paymentMethods.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${
+                      m.enabled ? 'bg-slate-950 border-slate-800' : 'bg-slate-950/40 border-slate-800/50 opacity-65'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {m.image ? (
+                        <img src={m.image} alt={m.name} className="w-14 h-9 object-contain rounded-lg bg-white p-1 shrink-0" />
+                      ) : (
+                        <div className="w-14 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">
+                          <CreditCard className="w-4 h-4 text-slate-400" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-bold text-white truncate flex items-center gap-2">
+                          <span>{m.name}</span>
+                          {m.badgeText && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-normal">
+                              {m.badgeText}
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {m.isInstallment ? `Instalment (${m.installmentCount || 3}x)` : 'Standard payment'} · {m.description || m.id}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePaymentEnabled(m)}
+                        className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                          m.enabled
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            : 'bg-slate-800 text-slate-400 border border-slate-700'
+                        }`}
+                      >
+                        {m.enabled ? 'ON' : 'OFF'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPaymentId(m.id);
+                          setPaymentForm({
+                            name: m.name,
+                            image: m.image || '',
+                            badgeText: m.badgeText || '',
+                            url: m.url || '',
+                            description: m.description || '',
+                            isInstallment: m.isInstallment,
+                            installmentCount: m.installmentCount || 3,
+                            enabled: m.enabled,
+                          });
+                        }}
+                        className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                        title="Edit"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePayment(m)}
+                        className="p-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 cursor-pointer"
+                        title="Delete"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, Truck, Send, AlertCircle, Phone, MapPin, User, CreditCard } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { submitOrderLead } from '../services/leadService';
 import { getFlatDeliveryRate } from '../services/customerService';
+import { getLivePaymentMethods, subscribePaymentMethods, isPaymentMethodEnabled } from '../utils/adminStore';
+import type { PaymentMethodInfo } from '../types';
 
 interface QuickOrderModalProps {
   productId: string;
@@ -29,7 +31,14 @@ export default function QuickOrderModal({
   const [address, setAddress] = useState('');
   const [phone1, setPhone1] = useState('');
   const [phone2, setPhone2] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'Cash on Delivery' | 'Bank Transfer'>('Cash on Delivery');
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>(() => getLivePaymentMethods());
+  useEffect(() => {
+    setPaymentMethods(getLivePaymentMethods());
+    return subscribePaymentMethods(setPaymentMethods);
+  }, []);
+  const codEnabled = isPaymentMethodEnabled(paymentMethods, 'cod');
+  const otherEnabledMethods = paymentMethods.filter((m) => m.enabled && m.id !== 'cod');
+  const [paymentMethod, setPaymentMethod] = useState<string>(() => (isPaymentMethodEnabled(getLivePaymentMethods(), 'cod') ? 'Cash on Delivery' : 'Bank Transfer'));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -249,29 +258,45 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
                 <span>Payment Option (ගෙවීම් ක්‍රමය)</span>
               </label>
               <div className="grid grid-cols-2 gap-2">
-                  <label className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold transition-all ${paymentMethod === 'Cash on Delivery' ? 'border-brand-500 bg-red-50/60 text-brand-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="Cash on Delivery"
-                      checked={paymentMethod === 'Cash on Delivery'}
-                      onChange={() => setPaymentMethod('Cash on Delivery')}
-                      className="text-brand-500 focus:ring-brand-500"
-                    />
-                    <span>Cash on Delivery</span>
-                  </label>
-                    <label className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold transition-all ${paymentMethod === 'Bank Transfer' ? 'border-brand-500 bg-red-50/60 text-brand-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                  {codEnabled && (
+                    <label className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold transition-all ${paymentMethod === 'Cash on Delivery' ? 'border-brand-500 bg-red-50/60 text-brand-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                       <input
                         type="radio"
                         name="paymentMethod"
-                        value="Bank Transfer"
-                        checked={paymentMethod === 'Bank Transfer'}
-                        onChange={() => setPaymentMethod('Bank Transfer')}
+                        value="Cash on Delivery"
+                        checked={paymentMethod === 'Cash on Delivery'}
+                        onChange={() => setPaymentMethod('Cash on Delivery')}
                         className="text-brand-500 focus:ring-brand-500"
                       />
-                      <span>Bank Transfer</span>
+                      <span>Cash on Delivery</span>
                     </label>
-                  </div>
+                  )}
+                  {otherEnabledMethods.map((pm) => (
+                    <label key={pm.id} className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold transition-all ${paymentMethod === pm.name ? 'border-brand-500 bg-red-50/60 text-brand-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={pm.name}
+                        checked={paymentMethod === pm.name}
+                        onChange={() => setPaymentMethod(pm.name)}
+                        className="text-brand-500 focus:ring-brand-500"
+                      />
+                      {pm.image && <img src={pm.image} alt={pm.name} className="h-3.5 w-auto object-contain shrink-0" />}
+                      <span className="truncate">{pm.name}</span>
+                    </label>
+                  ))}
+                  <label className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer text-xs font-semibold transition-all ${paymentMethod === 'Bank Transfer' ? 'border-brand-500 bg-red-50/60 text-brand-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="Bank Transfer"
+                      checked={paymentMethod === 'Bank Transfer'}
+                      onChange={() => setPaymentMethod('Bank Transfer')}
+                      className="text-brand-500 focus:ring-brand-500"
+                    />
+                    <span>Bank Transfer</span>
+                  </label>
+              </div>
               </div>
 
               <div className="flex items-center gap-3 text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100">

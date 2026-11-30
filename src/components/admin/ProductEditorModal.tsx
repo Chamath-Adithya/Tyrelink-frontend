@@ -31,15 +31,18 @@ import {
   HelpCircle,
   Save,
 } from 'lucide-react';
-import type { BrandInfo, CategoryInfo, Product, ProductCategory } from '../../types';
+import type { BrandInfo, CategoryInfo, PaymentMethodInfo, Product, ProductCategory } from '../../types';
 import {
   saveSingleProduct,
   deleteLiveProduct,
   extractYouTubeId,
   getLiveBrands,
   getLiveCategories,
+  getLivePaymentMethods,
+  isPaymentMethodEnabled,
   subscribeBrands,
   subscribeCategories,
+  subscribePaymentMethods,
 } from '../../utils/adminStore';
 import { compressProductImageFile } from '../../utils/imageCompress';
 
@@ -58,17 +61,24 @@ export default function ProductEditorModal({
 }: ProductEditorModalProps) {
   const [brandsList, setBrandsList] = useState<BrandInfo[]>([]);
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>([]);
+  const [paymentMethodsList, setPaymentMethodsList] = useState<PaymentMethodInfo[]>([]);
 
   useEffect(() => {
     setBrandsList(getLiveBrands());
     setCategoriesList(getLiveCategories());
+    setPaymentMethodsList(getLivePaymentMethods());
     const unsubB = subscribeBrands(setBrandsList);
     const unsubC = subscribeCategories(setCategoriesList);
+    const unsubP = subscribePaymentMethods(setPaymentMethodsList);
     return () => {
       unsubB();
       unsubC();
+      unsubP();
     };
   }, []);
+
+  const kokoEnabled = isPaymentMethodEnabled(paymentMethodsList, 'koko');
+  const payzyEnabled = isPaymentMethodEnabled(paymentMethodsList, 'payzy');
 
   const [title, setTitle] = useState('');
   const [sinhalaTitle, setSinhalaTitle] = useState('');
@@ -608,20 +618,22 @@ export default function ProductEditorModal({
             </div>
           </div>
 
-          {/* Section 2.5: Separate Koko Pay & PayZy BNPL Installment Settings */}
+          {/* Section 2.5: Separate Koko Pay & PayZy BNPL Installment Settings (shown only when enabled) */}
+          {(kokoEnabled || payzyEnabled) && (
           <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border border-slate-800 space-y-4">
             <div>
               <label className="font-bold text-white flex items-center gap-2 text-xs sm:text-sm">
                 <CreditCard className="w-4 h-4 text-brand-400 shrink-0" />
-                <span>BNPL Installment Plans: Koko Pay (paykoko.com) & PayZy (payzy.lk)</span>
+                <span>BNPL Installment Plans</span>
               </label>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Koko Pay සහ PayZy සඳහා වාරික ගණන සහ එක් වාරිකයක මුදල වෙන වෙනම (separately) edit කළ හැක.
+                සක්‍රීය කර ඇති වාරික ගෙවීම් සඳහා වාරික ගණන සහ මුදල edit කළ හැක.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Card 1: Koko Pay */}
+              {kokoEnabled && (
               <div className="p-3.5 rounded-xl bg-orange-950/20 border border-orange-500/30 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -702,8 +714,10 @@ export default function ProductEditorModal({
                   </div>
                 </div>
               </div>
+              )}
 
               {/* Card 2: PayZy */}
+              {payzyEnabled && (
               <div className="p-3.5 rounded-xl bg-sky-950/20 border border-sky-500/30 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -784,6 +798,7 @@ export default function ProductEditorModal({
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             {/* Live Combined Storefront Preview */}
@@ -793,6 +808,7 @@ export default function ProductEditorModal({
               </span>
               <div className="p-3 rounded-xl bg-white text-slate-800 space-y-2 shadow-sm border border-slate-200">
                 {/* Koko Row */}
+                {kokoEnabled && (
                 <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium">
                   <span>or {kokoCount || 3} X</span>
                   <span className="font-mono font-black text-slate-900">
@@ -809,8 +825,10 @@ export default function ProductEditorModal({
                     <span className="w-3.5 h-3.5 rounded-full bg-slate-800 text-white flex items-center justify-center text-[9px] font-bold font-serif">i</span>
                   </span>
                 </div>
+                )}
                 {/* PayZy Row */}
-                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium pt-1.5 border-t border-slate-100">
+                {payzyEnabled && (
+                <div className={`flex items-center gap-1.5 text-xs text-slate-700 font-medium ${kokoEnabled ? 'pt-1.5 border-t border-slate-100' : ''}`}>
                   <span>or up to {payzyCount || 4} X</span>
                   <span className="font-mono font-black text-slate-900">
                     Rs.{(payzyAmount || (price > 0 ? Math.round(price / (payzyCount || 4)) : 0)).toLocaleString('en-US')}
@@ -826,9 +844,11 @@ export default function ProductEditorModal({
                     <span className="w-3.5 h-3.5 rounded-full bg-slate-800 text-white flex items-center justify-center text-[9px] font-bold font-serif">i</span>
                   </span>
                 </div>
+                )}
               </div>
             </div>
           </div>
+          )}
 
           {/* Section 3: YouTube Review Video URL (Optional - hidden if empty) */}
           <div className="p-4 rounded-2xl bg-slate-950/50 border border-slate-800/80 space-y-3">

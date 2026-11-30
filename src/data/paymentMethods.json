@@ -1,0 +1,34 @@
+[
+  {
+    "id": "cod",
+    "name": "Cash on Delivery",
+    "image": "",
+    "url": "",
+    "badgeText": "Pay on Arrival",
+    "isInstallment": false,
+    "description": "Pay cash directly to the courier when your tyres arrive.",
+    "enabled": true
+  },
+  {
+    "id": "koko",
+    "name": "Koko Pay",
+    "image": "/images/payments/koko-logo.png",
+    "url": "https://paykoko.com/",
+    "badgeText": "0% INTEREST",
+    "isInstallment": true,
+    "installmentCount": 3,
+    "description": "Split your total into 3 interest-free monthly payments.",
+    "enabled": true
+  },
+  {
+    "id": "payzy",
+    "name": "PayZy",
+    "image": "/images/payments/payzy-logo.png",
+    "url": "https://payzy.lk/",
+    "badgeText": "FLEXIBLE BNPL",
+    "isInstallment": true,
+    "installmentCount": 4,
+    "description": "Flexible buy-now-pay-later in up to 4 instalments.",
+    "enabled": true
+  }
+]

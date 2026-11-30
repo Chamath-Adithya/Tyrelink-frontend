@@ -1,8 +1,9 @@
-import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, Product } from '../types';
+import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, PaymentMethodInfo, Product } from '../types';
 import defaultCampaigns from '../data/campaigns.json';
 import defaultProducts from '../data/products.json';
 import defaultBrands from '../data/brands.json';
 import defaultCategories from '../data/categories.json';
+import defaultPaymentMethods from '../data/paymentMethods.json';
 import { request, isBackendUnavailableError, clearStoredToken } from '../services/apiClient';
 import { createAdminProduct, updateAdminProduct, deleteAdminProduct, saveCampaignsToApi, invalidateProductCache } from '../services/productService';
 
@@ -11,6 +12,7 @@ const CAMPAIGNS_KEY = 'tyrelink_campaigns_override_v2';
 const PRODUCTS_KEY = 'tyrelink_products_override_v2';
 const BRANDS_KEY = 'tyrelink_brands_override_v1';
 const CATEGORIES_KEY = 'tyrelink_categories_override_v1';
+const PAYMENT_METHODS_KEY = 'tyrelink_payment_methods_override_v1';
 
 // Custom Event Names
 export const ADMIN_EVENT_AUTH = 'tyrelink:admin-auth-changed';
@@ -18,6 +20,7 @@ export const ADMIN_EVENT_CAMPAIGNS = 'tyrelink:campaigns-updated';
 export const ADMIN_EVENT_PRODUCTS = 'tyrelink:products-updated';
 export const ADMIN_EVENT_BRANDS = 'tyrelink:brands-updated';
 export const ADMIN_EVENT_CATEGORIES = 'tyrelink:categories-updated';
+export const ADMIN_EVENT_PAYMENTS = 'tyrelink:payment-methods-updated';
 
 export function getAdminSession(): AdminSession | null {
   if (typeof window === 'undefined') return null;
@@ -415,4 +418,48 @@ export function subscribeCategories(callback: (categories: CategoryInfo[]) => vo
   const handler = (e: Event) => callback((e as CustomEvent<CategoryInfo[]>).detail);
   window.addEventListener(ADMIN_EVENT_CATEGORIES, handler);
   return () => window.removeEventListener(ADMIN_EVENT_CATEGORIES, handler);
+}
+
+export function getLivePaymentMethods(): PaymentMethodInfo[] {
+  return readLocalList<PaymentMethodInfo>(PAYMENT_METHODS_KEY, defaultPaymentMethods as PaymentMethodInfo[]);
+}
+
+export function isPaymentMethodEnabled(methods: PaymentMethodInfo[], id: string): boolean {
+  const found = methods.find((m) => m.id.toLowerCase() === id.toLowerCase());
+  return Boolean(found && found.enabled);
+}
+
+export async function syncPaymentMethodsFromApi(): Promise<PaymentMethodInfo[]> {
+  try {
+    const res = await request<{ data?: PaymentMethodInfo[] }>('/v1/payment-methods', { method: 'GET' });
+    if (Array.isArray(res?.data) && res.data.length > 0) {
+      localStorage.setItem(PAYMENT_METHODS_KEY, JSON.stringify(res.data));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PAYMENTS, { detail: res.data }));
+      return res.data;
+    }
+  } catch {}
+  return getLivePaymentMethods();
+}
+
+export async function saveLivePaymentMethods(methods: PaymentMethodInfo[]): Promise<{ success: boolean; error?: string }> {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(PAYMENT_METHODS_KEY, JSON.stringify(methods));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PAYMENTS, { detail: methods }));
+    } catch {}
+  }
+  try {
+    await request('/v1/admin/payment-methods', { method: 'PUT', body: JSON.stringify({ data: methods }) });
+    return { success: true };
+  } catch (err: any) {
+    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
+    return { success: false, error: err?.message || 'Failed saving payment methods' };
+  }
+}
+
+export function subscribePaymentMethods(callback: (methods: PaymentMethodInfo[]) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => callback((e as CustomEvent<PaymentMethodInfo[]>).detail);
+  window.addEventListener(ADMIN_EVENT_PAYMENTS, handler);
+  return () => window.removeEventListener(ADMIN_EVENT_PAYMENTS, handler);
 }

@@ -20,8 +20,8 @@ import {
 import productsData from '../data/products.json';
 import categoriesData from '../data/categories.json';
 import ProductCardSkeleton from './ProductCardSkeleton';
-import type { Product } from '../types';
-import { getLiveProducts, ADMIN_EVENT_PRODUCTS } from '../utils/adminStore';
+import type { Product, PaymentMethodInfo } from '../types';
+import { getLiveProducts, ADMIN_EVENT_PRODUCTS, getLivePaymentMethods, subscribePaymentMethods, isPaymentMethodEnabled } from '../utils/adminStore';
 import { fetchProducts } from '../services/productService';
 
 interface ProductCatalogFilterProps {
@@ -79,6 +79,14 @@ export default function ProductCatalogFilter({
     window.addEventListener(ADMIN_EVENT_PRODUCTS, handleUpdate);
     return () => window.removeEventListener(ADMIN_EVENT_PRODUCTS, handleUpdate);
   }, []);
+
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>(() => getLivePaymentMethods());
+  useEffect(() => {
+    setPaymentMethods(getLivePaymentMethods());
+    return subscribePaymentMethods(setPaymentMethods);
+  }, []);
+  const kokoEnabled = isPaymentMethodEnabled(paymentMethods, 'koko');
+  const payzyEnabled = isPaymentMethodEnabled(paymentMethods, 'payzy');
 
   // Progressive Batch Loading States
   const [visibleCount, setVisibleCount] = useState<number>(BATCH_SIZE);
@@ -931,18 +939,28 @@ export default function ProductCatalogFilter({
                               )}
                             </div>
 
-                            <div className="flex items-center gap-1 text-[9px] text-slate-500 mt-1 font-medium truncate">
-                              <span className="truncate">or {bnpl.kokoCount}× <b className="text-slate-800 font-mono font-bold">Rs. {bnpl.kokoAmount.toLocaleString('en-US')}</b></span>
-                              <div className="flex items-center gap-0.5 shrink-0">
-                                <a href="https://paykoko.com/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with Koko">
-                                  <img src="/images/payments/koko-logo.png" alt="Koko" className="h-2.5 object-contain" />
-                                </a>
-                                <span className="text-slate-300 text-[9px]">/</span>
-                                <a href="https://payzy.lk/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with PayZy">
-                                  <img src="/images/payments/payzy-logo.png" alt="PayZy" className="h-2 object-contain" />
-                                </a>
+                            {(kokoEnabled || payzyEnabled) && (
+                              <div className="flex items-center gap-1 text-[9px] text-slate-500 mt-1 font-medium truncate">
+                                <span className="truncate">
+                                  or {kokoEnabled ? bnpl.kokoCount : bnpl.payzyCount}× <b className="text-slate-800 font-mono font-bold">Rs. {(kokoEnabled ? bnpl.kokoAmount : bnpl.payzyAmount).toLocaleString('en-US')}</b>
+                                </span>
+                                <div className="flex items-center gap-0.5 shrink-0">
+                                  {kokoEnabled && (
+                                    <a href="https://paykoko.com/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with Koko">
+                                      <img src="/images/payments/koko-logo.png" alt="Koko" className="h-2.5 object-contain" />
+                                    </a>
+                                  )}
+                                  {kokoEnabled && payzyEnabled && (
+                                    <span className="text-slate-300 text-[9px]">/</span>
+                                  )}
+                                  {payzyEnabled && (
+                                    <a href="https://payzy.lk/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with PayZy">
+                                      <img src="/images/payments/payzy-logo.png" alt="PayZy" className="h-2 object-contain" />
+                                    </a>
+                                  )}
+                                </div>
                               </div>
-                            </div>
+                            )}
                           </div>
 
                           <div className="w-8 h-8 rounded-xl bg-[#e31b23] hover:bg-red-700 text-white flex items-center justify-center transition-all duration-300 group-hover:scale-105 shrink-0 shadow-xs">

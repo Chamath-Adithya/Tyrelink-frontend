@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Boxes,
   ShoppingBag,
@@ -12,7 +12,8 @@ import {
 import productsData from '../data/products.json';
 import categoriesData from '../data/categories.json';
 import { addToCart } from '../utils/cartStore';
-import type { Product } from '../types';
+import { getLivePaymentMethods, isPaymentMethodEnabled, subscribePaymentMethods } from '../utils/adminStore';
+import type { PaymentMethodInfo, Product } from '../types';
 
 const INITIAL_BATCH = 10;
 const LOAD_STEP = 5;
@@ -28,6 +29,15 @@ const CATEGORY_TABS = [
 
 export default function HomeExploreProducts() {
   const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
+
+  useEffect(() => {
+    setPaymentMethods(getLivePaymentMethods());
+    return subscribePaymentMethods(setPaymentMethods);
+  }, []);
+
+  const kokoEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'koko');
+  const payzyEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'payzy');
   const [visibleCount, setVisibleCount] = useState<number>(INITIAL_BATCH);
   const [addedItemIds, setAddedItemIds] = useState<Record<string, boolean>>({});
 
@@ -228,18 +238,26 @@ export default function HomeExploreProducts() {
                         )}
                       </div>
 
+                      {(kokoEnabled || payzyEnabled) && (
                       <div className="flex items-center gap-1 text-[9px] text-slate-500 font-medium truncate mt-1">
-                        <span className="truncate">or 3× <b className="text-slate-800 font-mono font-bold">Rs. {kokoMonthly.toLocaleString('en-US')}</b></span>
+                        <span className="truncate">
+                          or {kokoEnabled ? '3×' : '4×'} <b className="text-slate-800 font-mono font-bold">Rs. {(kokoEnabled ? kokoMonthly : Math.round(product.price / (product.payzyInstallmentCount || 4))).toLocaleString('en-US')}</b>
+                        </span>
                         <div className="flex items-center gap-0.5 shrink-0">
+                          {kokoEnabled && (
                           <a href="https://paykoko.com/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with Koko">
                             <img src="/images/payments/koko-logo.png" alt="Koko" className="h-2.5 object-contain" />
                           </a>
-                          <span className="text-slate-300 text-[9px]">/</span>
+                          )}
+                          {kokoEnabled && payzyEnabled && <span className="text-slate-300 text-[9px]">/</span>}
+                          {payzyEnabled && (
                           <a href="https://payzy.lk/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with PayZy">
                             <img src="/images/payments/payzy-logo.png" alt="PayZy" className="h-2 object-contain" />
                           </a>
+                          )}
                         </div>
                       </div>
+                      )}
                     </div>
 
                     <button

@@ -1,7 +1,16 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Zap, ArrowRight, Clock, AlertTriangle, Plus, Edit3 } from 'lucide-react';
-import type { Product } from '../types';
-import { getCampaignsData, isFlashSaleLive, isEditModeActive, subscribeAdmin, ADMIN_EVENT_CAMPAIGNS } from '../utils/adminStore';
+import type { PaymentMethodInfo, Product } from '../types';
+import {
+  getCampaignsData,
+  isFlashSaleLive,
+  isEditModeActive,
+  subscribeAdmin,
+  ADMIN_EVENT_CAMPAIGNS,
+  getLivePaymentMethods,
+  isPaymentMethodEnabled,
+  subscribePaymentMethods,
+} from '../utils/adminStore';
 
 interface ProductCarouselProps {
   title: string;
@@ -25,6 +34,15 @@ export default function ProductCarousel({
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLive, setIsLive] = useState(true);
   const [timeLeft, setTimeLeft] = useState({ h: 4, m: 35, s: 22 });
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
+
+  useEffect(() => {
+    setPaymentMethods(getLivePaymentMethods());
+    return subscribePaymentMethods(setPaymentMethods);
+  }, []);
+
+  const kokoEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'koko');
+  const payzyEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'payzy');
 
   // Calculate live countdown based on campaign schedule
   const syncCampaignStatus = () => {
@@ -348,18 +366,26 @@ export default function ProductCarousel({
                               </span>
                             )}
                           </div>
+                          {(kokoEnabled || payzyEnabled) && (
                           <div className="flex items-center gap-1 text-[9px] text-slate-500 mt-1 font-medium truncate">
-                            <span className="truncate">or {kokoCount}× <b className="text-slate-800 font-mono font-bold">Rs. {kokoMonthly.toLocaleString('en-US')}</b></span>
+                            <span className="truncate">
+                              or {kokoEnabled ? kokoCount : (product.payzyInstallmentCount || 4)}× <b className="text-slate-800 font-mono font-bold">Rs. {(kokoEnabled ? kokoMonthly : Math.round(product.price / (product.payzyInstallmentCount || 4))).toLocaleString('en-US')}</b>
+                            </span>
                             <div className="flex items-center gap-0.5 shrink-0">
+                              {kokoEnabled && (
                               <a href="https://paykoko.com/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with Koko">
                                 <img src="/images/payments/koko-logo.png" alt="Koko" className="h-2.5 object-contain" />
                               </a>
-                              <span className="text-slate-300 text-[9px]">/</span>
+                              )}
+                              {kokoEnabled && payzyEnabled && <span className="text-slate-300 text-[9px]">/</span>}
+                              {payzyEnabled && (
                               <a href="https://payzy.lk/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with PayZy">
                                 <img src="/images/payments/payzy-logo.png" alt="PayZy" className="h-2 object-contain" />
                               </a>
+                              )}
                             </div>
                           </div>
+                          )}
                         </div>
 
                         <div className="w-8 h-8 rounded-xl bg-[#e31b23] hover:bg-red-700 text-white flex items-center justify-center transition-all duration-300 group-hover:scale-105 shrink-0 shadow-xs">

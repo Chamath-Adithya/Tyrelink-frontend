@@ -84,6 +84,18 @@ export interface BrandInfo {
   description?: string;
 }
 
+export interface PaymentMethodInfo {
+  id: string;
+  name: string;
+  image?: string;
+  url?: string;
+  badgeText?: string;
+  isInstallment: boolean;
+  installmentCount?: number;
+  description?: string;
+  enabled: boolean;
+}
+
 export interface OrderLead {
   id?: string;
   productId: string;

@@ -1,5 +1,6 @@
 ---
 import categories from '../data/categories.json';
+import paymentMethods from '../data/paymentMethods.json';
 ---
 
 <footer id="site-footer" class="bg-neutral-950 text-neutral-400 pt-16 pb-28 sm:pb-14 border-t border-neutral-800">
@@ -235,18 +236,19 @@ import categories from '../data/categories.json';
         © {new Date().getFullYear()} <span class="text-neutral-300 font-semibold">Tyrelink</span>. Tyre & Garage Equipment Store.
       </p>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300">
-          Cash on Delivery
-        </span>
-        <a href="https://paykoko.com/" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-[10px] font-medium text-neutral-300 inline-flex items-center gap-1.5 transition-colors" title="Koko Buy Now Pay Later">
-          <img src="/images/payments/koko-logo.png" alt="Koko" class="h-3 object-contain brightness-95" />
-          <span class="text-[9px] text-neutral-400">BNPL</span>
-        </a>
-        <a href="https://payzy.lk/" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-[10px] font-medium text-neutral-300 inline-flex items-center gap-1.5 transition-colors" title="PayZy Buy Now Pay Later">
-          <img src="/images/payments/payzy-logo.png" alt="PayZy" class="h-2.5 object-contain brightness-95" />
-          <span class="text-[9px] text-neutral-400">BNPL</span>
-        </a>
+      <div id="footer-payment-badges" class="flex items-center gap-2 flex-wrap">
+        {paymentMethods.filter((m) => m.enabled).map((m) => (
+          m.image ? (
+            <span class="px-2 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300 inline-flex items-center gap-1.5" title={m.name}>
+              <img src={m.image} alt={m.name} class="h-3 object-contain brightness-95" />
+              {m.isInstallment && <span class="text-[9px] text-neutral-400">BNPL</span>}
+            </span>
+          ) : (
+            <span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300">
+              {m.name}
+            </span>
+          )
+        ))}
         <span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-emerald-400">
           WhatsApp Verified
         </span>
@@ -254,6 +256,28 @@ import categories from '../data/categories.json';
     </div>
   </div>
 </footer>
+
+<script>
+  function syncFooterPaymentBadges() {
+    const wrap = document.getElementById('footer-payment-badges');
+    if (!wrap) return;
+    try {
+      const raw = localStorage.getItem('tyrelink_payment_methods_override_v1');
+      if (!raw) return;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) return;
+      const active = list.filter((m: any) => m && m.enabled);
+      const badges = active.map((m: any) =>
+        m.image
+          ? `<span class="px-2 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300 inline-flex items-center gap-1.5" title="${m.name}"><img src="${m.image}" alt="${m.name}" class="h-3 object-contain brightness-95" />${m.isInstallment ? '<span class="text-[9px] text-neutral-400">BNPL</span>' : ''}</span>`
+          : `<span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300">${m.name}</span>`
+      ).join('');
+      wrap.innerHTML = badges + '<span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-emerald-400">WhatsApp Verified</span>';
+    } catch {}
+  }
+  syncFooterPaymentBadges();
+  window.addEventListener('tyrelink:payment-methods-updated', syncFooterPaymentBadges);
+</script>
 
 <style>
   .ft-fb{transform-box:fill-box;transform-origin:center}

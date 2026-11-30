@@ -249,6 +249,28 @@ const { title, description, image, product, faq, breadcrumbs, itemList } = Astro
         // Re-run for Astro view transitions
         document.addEventListener('astro:page-load', boot);
 
+        // Sync static ProductCard payment badges with Admin payment method toggles
+        function syncCardPaymentMethods() {
+          try {
+            const raw = localStorage.getItem('tyrelink_payment_methods_override_v1');
+            if (!raw) return;
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list)) return;
+            const isOn = (id: string) => list.some((m: any) => m?.id?.toLowerCase() === id && m.enabled);
+            const kokoOn = isOn('koko');
+            const payzyOn = isOn('payzy');
+            document.querySelectorAll<HTMLElement>('.tl-pm-row').forEach((row) => {
+              row.style.display = kokoOn || payzyOn ? '' : 'none';
+              row.querySelectorAll<HTMLElement>('.tl-pm-koko').forEach((el) => (el.style.display = kokoOn ? '' : 'none'));
+              row.querySelectorAll<HTMLElement>('.tl-pm-payzy').forEach((el) => (el.style.display = payzyOn ? '' : 'none'));
+              row.querySelectorAll<HTMLElement>('.tl-pm-sep').forEach((el) => (el.style.display = kokoOn && payzyOn ? '' : 'none'));
+            });
+          } catch {}
+        }
+        syncCardPaymentMethods();
+        window.addEventListener('tyrelink:payment-methods-updated', syncCardPaymentMethods);
+        document.addEventListener('astro:page-load', syncCardPaymentMethods);
+
         // Manage Service Worker: Unregister on localhost/dev to avoid stale cached pages
         if ('serviceWorker' in navigator) {
           if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
