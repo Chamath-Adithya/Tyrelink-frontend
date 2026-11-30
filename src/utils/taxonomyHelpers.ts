@@ -15,3 +15,4 @@ export function findCategoryMeta(categories: CategoryInfo[], categoryId: string)
     (c) => c.id.toLowerCase() === norm || c.name.toLowerCase() === norm.replace(/-/g, ' ')
   );
 }
+

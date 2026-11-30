@@ -932,21 +932,23 @@ export default function ProductCatalogFilter({
                             const catMeta = findCategoryMeta(categoriesList, product.category);
                             const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
                             return (
-                              <div className="flex items-center gap-1 mb-1 flex-wrap">
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
-                                  {brandMeta?.image && (
-                                    <img src={brandMeta.image} alt={product.brand} className="h-3 w-auto max-w-[34px] object-contain" loading="lazy" />
+                              <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
+                                <span className="inline-flex items-center justify-center h-6 min-w-[44px] max-w-[58px] px-1.5 rounded-md bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+                                  {brandMeta?.image ? (
+                                    <img src={brandMeta.image} alt={product.brand} className="h-4 w-full object-contain" loading="lazy" />
+                                  ) : (
+                                    <span className="text-[9px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
                                   )}
-                                  <span className="text-[9px] font-extrabold text-slate-800 uppercase tracking-wide">{product.brand}</span>
                                 </span>
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
-                                  {catMeta?.image && (
-                                    <img src={catMeta.image} alt={catLabel} className="w-3.5 h-3.5 object-contain rounded-xs" loading="lazy" />
+                                <span className="inline-flex items-center justify-center h-6 w-7 px-1 rounded-md bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+                                  {catMeta?.image ? (
+                                    <img src={catMeta.image} alt={catLabel} className="w-[18px] h-[18px] object-contain" loading="lazy" />
+                                  ) : (
+                                    <span className="text-[9px] font-bold text-slate-600 truncate">{catLabel}</span>
                                   )}
-                                  <span className="text-[9px] font-bold text-slate-600 truncate max-w-[74px]">{catLabel}</span>
                                 </span>
                                 {tyreSize && (
-                                  <span className="text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 truncate">{tyreSize}</span>
+                                  <span className="inline-flex items-center h-6 text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 rounded-md border border-slate-200 truncate">{tyreSize}</span>
                                 )}
                               </div>
                             );
