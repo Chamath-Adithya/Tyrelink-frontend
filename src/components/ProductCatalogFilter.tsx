@@ -781,7 +781,7 @@ export default function ProductCatalogFilter({
                   }`}
               >
                 {cat.image && (
-                  <img src={cat.image} alt={cat.name} className="w-5 h-5 rounded-md object-contain bg-white p-0.5 shrink-0" loading="lazy" />
+                  <img src={cat.image} alt={cat.name} className="w-6 h-6 rounded-md object-contain bg-white p-0.5 shrink-0" loading="lazy" />
                 )}
                 <span>{cat.name}</span>
               </button>
@@ -792,7 +792,7 @@ export default function ProductCatalogFilter({
         <details className="catalog-brands" open>
           <summary>Shop by brand <span>{selectedBrands.length ? `${selectedBrands.length} selected` : 'All brands'}</span></summary>
           <div aria-label="Filter by brand">
-            <button type="button" aria-pressed={!selectedBrands.length} onClick={()=>setSelectedBrands([])}>All brands</button>
+            <button type="button" aria-pressed={!selectedBrands.length} onClick={()=>setSelectedBrands([])} className="h-11 px-3.5">All brands</button>
             {allBrandsWithCounts.map(([brand, count]) => {
               const brandMeta = findBrandMeta(brandsList, brand);
               return (
@@ -801,14 +801,15 @@ export default function ProductCatalogFilter({
                   key={brand}
                   aria-pressed={selectedBrands.includes(brand)}
                   onClick={() => toggleBrand(brand)}
-                  title={brand}
-                  className="inline-flex items-center gap-1.5"
+                  title={`${brand} (${count})`}
+                  className="inline-flex items-center justify-center gap-1.5 w-[98px] h-11 px-2 shrink-0"
                 >
-                  {brandMeta?.image && (
-                    <img src={brandMeta.image} alt={brand} className="h-4 w-auto max-w-[44px] object-contain bg-white px-1 py-0.5 rounded shrink-0" loading="lazy" />
+                  {brandMeta?.image ? (
+                    <img src={brandMeta.image} alt={brand} className="h-6 w-14 object-contain shrink-0" loading="lazy" />
+                  ) : (
+                    <span className="truncate text-xs font-bold">{brand}</span>
                   )}
-                  <span>{brand}</span>
-                  <small>{count}</small>
+                  <small className="shrink-0">{count}</small>
                 </button>
               );
             })}
