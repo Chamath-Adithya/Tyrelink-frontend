@@ -38,8 +38,6 @@ export default function TrendingCuratorModal({
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   const toggleProduct = (id: string) => {
     if (selectedProductIds.includes(id)) {
       setSelectedProductIds(selectedProductIds.filter((pId) => pId !== id));
