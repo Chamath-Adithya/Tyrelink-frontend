@@ -29,6 +29,7 @@ export default function ProductVideoReview({
   const [isAdminEdit, setIsAdminEdit] = useState(false);
   const [editing, setEditing] = useState(false);
   const [videoInput, setVideoInput] = useState('');
+  const [videoError, setVideoError] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -89,7 +90,13 @@ export default function ProductVideoReview({
 
   async function saveVideo(newRaw: string) {
     if (!productId) return;
-    const clean = newRaw.trim() ? extractYouTubeId(newRaw.trim()) : '';
+    const trimmed = newRaw.trim();
+    const clean = trimmed ? extractYouTubeId(trimmed) : '';
+    if (trimmed && !/^[A-Za-z0-9_-]{11}$/.test(clean)) {
+      setVideoError('Please enter a valid YouTube URL or 11-character video ID.');
+      return;
+    }
+    setVideoError('');
     setSaving(true);
     const target = getLiveProducts().find((p) => p.id === productId || p.slug === productId);
     if (target) {
@@ -177,31 +184,40 @@ export default function ProductVideoReview({
       </div>
 
       {editing && (
-        <div className="p-4 rounded-2xl bg-slate-950 text-white border border-slate-800 flex flex-wrap items-center gap-2.5">
-          <input
-            type="text"
-            value={videoInput}
-            onChange={(e) => setVideoInput(e.target.value)}
-            placeholder="Paste YouTube URL or 11-char ID (e.g. https://youtu.be/...)"
-            className="flex-1 min-w-[220px] h-9 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono"
-          />
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => saveVideo(videoInput)}
-            className="inline-flex items-center gap-1 px-3.5 h-9 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>{saving ? 'Saving...' : 'Save'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditing(false)}
-            className="inline-flex items-center gap-1 px-3 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span>Cancel</span>
-          </button>
+        <div className="p-4 rounded-2xl bg-slate-950 text-white border border-slate-800 space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <input
+              type="text"
+              value={videoInput}
+              onChange={(e) => {
+                setVideoInput(e.target.value);
+                if (videoError) setVideoError('');
+              }}
+              placeholder="Paste YouTube URL or 11-char ID (e.g. https://youtu.be/...)"
+              className="flex-1 min-w-[220px] h-9 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+            />
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => saveVideo(videoInput)}
+              className="inline-flex items-center gap-1 px-3.5 h-9 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{saving ? 'Saving...' : 'Save'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVideoError('');
+                setEditing(false);
+              }}
+              className="inline-flex items-center gap-1 px-3 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Cancel</span>
+            </button>
+          </div>
+          {videoError && <p className="text-[11px] text-red-400 font-semibold">{videoError}</p>}
         </div>
       )}
 
