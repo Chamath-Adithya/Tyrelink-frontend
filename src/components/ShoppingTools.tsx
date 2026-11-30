@@ -522,14 +522,14 @@ export default function ShoppingTools() {
                             <img
                               src={brandMeta.image}
                               alt={p.brand}
-                              className="h-4 w-auto max-w-[44px] object-contain bg-white px-1 rounded border border-slate-200"
+                              className="h-5 w-10 object-contain bg-white px-1 rounded border border-slate-200"
                             />
                           )}
                           {catMeta?.image && (
                             <img
                               src={catMeta.image}
                               alt={catMeta.name}
-                              className="w-4 h-4 object-contain"
+                              className="h-5 w-10 object-contain bg-slate-50 px-1 rounded border border-slate-200"
                             />
                           )}
                         </div>

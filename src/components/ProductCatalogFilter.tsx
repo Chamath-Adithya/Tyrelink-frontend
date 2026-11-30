@@ -781,7 +781,7 @@ export default function ProductCatalogFilter({
                   }`}
               >
                 {cat.image && (
-                  <img src={cat.image} alt={cat.name} className="w-6 h-6 rounded-md object-contain bg-white p-0.5 shrink-0" loading="lazy" />
+                  <img src={cat.image} alt={cat.name} className="w-10 h-5 rounded-md object-contain bg-white px-1 py-0.5 shrink-0" loading="lazy" />
                 )}
                 <span>{cat.name}</span>
               </button>

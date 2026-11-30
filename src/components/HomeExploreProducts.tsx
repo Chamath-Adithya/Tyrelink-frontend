@@ -164,7 +164,7 @@ export default function HomeExploreProducts() {
                   }`}
               >
                 {tab.image && (
-                  <img src={tab.image} alt={tab.label} className="w-5 h-5 rounded-md object-contain bg-white p-0.5 shrink-0" loading="lazy" />
+                  <img src={tab.image} alt={tab.label} className="w-10 h-5 rounded-md object-contain bg-white px-1 py-0.5 shrink-0" loading="lazy" />
                 )}
                 <span>{tab.label}</span>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
