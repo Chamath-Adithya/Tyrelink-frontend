@@ -2,7 +2,16 @@ import React, { useEffect, useState } from 'react';
 import productsSeed from '../../data/products.json';
 import defaultCampaigns from '../../data/campaigns.json';
 import { request } from '../../services/apiClient';
-import { invalidateDeliveryRateCache, getFlatDeliveryRate, saveFlatDeliveryRateLocal, type Review, type DeliveryRate } from '../../services/customerService';
+import {
+  invalidateDeliveryRateCache,
+  getFlatDeliveryRate,
+  saveFlatDeliveryRateLocal,
+  getAdminReviewsLocal,
+  moderateAdminReviewLocal,
+  deleteAdminReviewLocal,
+  type Review,
+  type DeliveryRate,
+} from '../../services/customerService';
 import {
   fetchAdminStats,
   fetchCampaignsFromApi,
@@ -178,6 +187,8 @@ export default function MerchantWorkspace() {
           draft[x.id] = x.adminNotes || '';
         });
         setNotesDraft(draft);
+      } else if (next === 'reviews') {
+        setReviews(getAdminReviewsLocal());
       }
       return;
     }
@@ -271,6 +282,12 @@ export default function MerchantWorkspace() {
   }
 
   async function handleReviewModerate(id: string, status: Review['status']) {
+    if (!live) {
+      moderateAdminReviewLocal(id, status);
+      setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+      notify(`Review marked ${status}.`, 'ok');
+      return;
+    }
     setBusy(true);
     try {
       await request(`/v1/admin/reviews/${encodeURIComponent(id)}`, {
@@ -288,6 +305,12 @@ export default function MerchantWorkspace() {
 
   async function handleReviewDelete(id: string) {
     if (!window.confirm('Delete this customer review permanently?')) return;
+    if (!live) {
+      deleteAdminReviewLocal(id);
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      notify('Review deleted.', 'ok');
+      return;
+    }
     setBusy(true);
     try {
       await deleteAdminReview(id);

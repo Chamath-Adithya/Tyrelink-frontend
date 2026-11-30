@@ -1,17 +1,74 @@
 import { useEffect, useState, useRef } from 'react';
+import { Edit3, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import type { Product } from '../types';
 import {
   getReviews,
   submitReview,
   getDeliveryRates,
+  getAdminReviewsLocal,
+  moderateAdminReviewLocal,
+  deleteAdminReviewLocal,
   type Review,
   type DeliveryRate,
 } from '../services/customerService';
-import { request } from '../services/apiClient';
-import { deleteAdminReview } from '../services/productService';
-import { getAdminSession } from '../utils/adminStore';
+import { request, isBackendUnavailableError } from '../services/apiClient';
+import { deleteAdminReview, fetchProductById } from '../services/productService';
+import { getAdminSession, subscribeAdmin, saveSingleProduct, getLiveProducts } from '../utils/adminStore';
 import { recordViewed, toggleSaved, readIds, SAVED_KEY } from '../utils/shoppingStore';
 import '../styles/product-experience.css';
+
+type OrderNoteItem = { title: string; body: string; ctaLabel?: string };
+const WORKSHOP_CATS = new Set(['garage-tools', 'garage-equipment', 'wheels']);
+
+function getDefaultOrderSubtitle(p: Product): string {
+  return WORKSHOP_CATS.has(p.category)
+    ? 'Confirm specifications, stock availability and delivery with our team.'
+    : 'Confirm your tyre size, manufacture date and delivery with our team.';
+}
+
+function getDefaultOrderNotes(p: Product, rates: DeliveryRate[]): OrderNoteItem[] {
+  const deliveryBody = rates.length
+    ? `Flat islandwide courier fee: Rs. ${Number(rates[0].fee).toLocaleString('en-US')} · ${rates[0].estimate}. Same flat rate anywhere in Sri Lanka.`
+    : 'Flat islandwide courier fee: Rs. 450 · 1–3 working days islandwide.';
+
+  if (WORKSHOP_CATS.has(p.category)) {
+    return [
+      {
+        title: 'Specifications & workshop fitment',
+        body: 'Confirm voltage, pressure, sizing or workshop compatibility with our team before ordering.',
+        ctaLabel: 'Ask about specs',
+      },
+      {
+        title: 'Islandwide delivery',
+        body: deliveryBody,
+        ctaLabel: 'Ask about delivery timing',
+      },
+      {
+        title: 'Stock & bulk orders',
+        body: 'Tell us the quantity you need. Our team can check stock availability and workshop pricing.',
+        ctaLabel: 'Enquire about availability',
+      },
+    ];
+  }
+
+  return [
+    {
+      title: 'Manufacture date & tyre batch',
+      body: 'Confirm the current tyre manufacture date (DOT batch) with our team before ordering.',
+      ctaLabel: 'Ask about this batch',
+    },
+    {
+      title: 'Islandwide delivery',
+      body: deliveryBody,
+      ctaLabel: 'Ask about delivery timing',
+    },
+    {
+      title: 'Need a different size or more stock?',
+      body: 'Tell us your size and quantity. Our team can check availability and discuss alternatives.',
+      ctaLabel: 'Enquire about availability',
+    },
+  ];
+}
 
 interface PendingLocalReview extends Review {
   localPending?: boolean;
@@ -41,6 +98,15 @@ export default function ProductExperience({ product }: { product: Product }) {
   }, []);
 
   const [saved, setSaved] = useState(false);
+  const [liveProduct, setLiveProduct] = useState<Product>(() => {
+    const cached = getLiveProducts().find((p) => p.id === product.id || p.slug === product.slug);
+    return cached || product;
+  });
+  const [editingOrderNotes, setEditingOrderNotes] = useState(false);
+  const [subtitleDraft, setSubtitleDraft] = useState('');
+  const [noteDrafts, setNoteDrafts] = useState<OrderNoteItem[]>([]);
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [notesMsg, setNotesMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [reviews, setReviews] = useState<PendingLocalReview[]>([]);
   const [adminReviews, setAdminReviews] = useState<Review[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -88,9 +154,9 @@ export default function ProductExperience({ product }: { product: Product }) {
 
     // If Admin is signed in, load moderation queue for this product
     if (getAdminSession()) {
+      if (activeRef.current) setIsAdmin(true);
       try {
         const res = await request<{ data: Review[] }>('/v1/admin/reviews');
-        if (activeRef.current) setIsAdmin(true);
         if (activeRef.current && Array.isArray(res?.data)) {
           setAdminReviews(
             res.data.filter(
@@ -98,8 +164,16 @@ export default function ProductExperience({ product }: { product: Product }) {
             )
           );
         }
-      } catch {
-        if (activeRef.current) setIsAdmin(false);
+      } catch (err) {
+        if (isBackendUnavailableError(err)) {
+          if (activeRef.current) {
+            setAdminReviews(
+              getAdminReviewsLocal().filter(
+                (r) => r.productId === product.id || r.productId === product.slug
+              )
+            );
+          }
+        }
       }
     }
   };
@@ -109,6 +183,20 @@ export default function ProductExperience({ product }: { product: Product }) {
     const sync = () => setSaved(readIds(SAVED_KEY).includes(product.id));
     sync();
     window.addEventListener('tyrelink:shopping', sync);
+
+    const unsubAdmin = subscribeAdmin((s) => setIsAdmin(Boolean(s)));
+
+    fetchProductById(product.id).then((fresh) => {
+      if (fresh) setLiveProduct(fresh);
+    });
+
+    const handleProductSaved = (ev: Event) => {
+      const updated = (ev as CustomEvent<{ product?: Product }>)?.detail?.product;
+      if (updated && (updated.id === product.id || updated.slug === product.slug)) {
+        setLiveProduct(updated);
+      }
+    };
+    window.addEventListener('tyrelink:product-saved', handleProductSaved);
 
     const activeRef = { current: true };
     loadAllReviews(activeRef);
@@ -120,7 +208,9 @@ export default function ProductExperience({ product }: { product: Product }) {
 
     return () => {
       activeRef.current = false;
+      unsubAdmin();
       window.removeEventListener('tyrelink:shopping', sync);
+      window.removeEventListener('tyrelink:product-saved', handleProductSaved);
     };
   }, [product.id]);
 
@@ -177,9 +267,17 @@ export default function ProductExperience({ product }: { product: Product }) {
 
       // Refresh admin moderation queue if signed in
       if (isAdmin) {
-        const res = await request<{ data: Review[] }>('/v1/admin/reviews').catch(() => null);
-        if (res?.data) {
-          setAdminReviews(res.data.filter((r) => r.productId === product.id || r.productId === product.slug));
+        try {
+          const res = await request<{ data: Review[] }>('/v1/admin/reviews');
+          if (res?.data) {
+            setAdminReviews(res.data.filter((r) => r.productId === product.id || r.productId === product.slug));
+          }
+        } catch (err) {
+          if (isBackendUnavailableError(err)) {
+            setAdminReviews(
+              getAdminReviewsLocal().filter((r) => r.productId === product.id || r.productId === product.slug)
+            );
+          }
         }
       }
     } catch (error) {
@@ -232,6 +330,13 @@ export default function ProductExperience({ product }: { product: Product }) {
       const fresh = await getReviews(product.id);
       setReviews(fresh);
     } catch (err: any) {
+      if (isBackendUnavailableError(err)) {
+        moderateAdminReviewLocal(id, status);
+        setAdminReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+        const fresh = await getReviews(product.id);
+        setReviews(fresh);
+        return;
+      }
       setMessage({ text: err?.message || 'Moderation failed', ok: false });
     }
   }
@@ -243,8 +348,63 @@ export default function ProductExperience({ product }: { product: Product }) {
       setAdminReviews((prev) => prev.filter((r) => r.id !== id));
       setReviews((prev) => prev.filter((r) => r.id !== id));
     } catch (err: any) {
+      if (isBackendUnavailableError(err)) {
+        deleteAdminReviewLocal(id);
+        setAdminReviews((prev) => prev.filter((r) => r.id !== id));
+        setReviews((prev) => prev.filter((r) => r.id !== id));
+        return;
+      }
       setMessage({ text: err?.message || 'Delete failed', ok: false });
     }
+  }
+
+  const displayedOrderSubtitle = liveProduct.orderNotesSubtitle?.trim() || getDefaultOrderSubtitle(liveProduct);
+  const displayedOrderNotes: OrderNoteItem[] =
+    Array.isArray(liveProduct.orderNotes) && liveProduct.orderNotes.length > 0
+      ? liveProduct.orderNotes
+      : getDefaultOrderNotes(liveProduct, rates);
+
+  function openOrderNotesEditor() {
+    setSubtitleDraft(displayedOrderSubtitle);
+    setNoteDrafts(displayedOrderNotes.map((n) => ({ ...n })));
+    setNotesMsg(null);
+    setEditingOrderNotes(true);
+  }
+
+  async function saveOrderNotes() {
+    const cleaned = noteDrafts
+      .map((n) => ({
+        title: n.title.trim(),
+        body: n.body.trim(),
+        ctaLabel: n.ctaLabel?.trim() || undefined,
+      }))
+      .filter((n) => n.title.length > 0 && n.body.length > 0);
+
+    if (cleaned.length === 0) {
+      setNotesMsg({ text: 'Add at least one item before saving.', ok: false });
+      return;
+    }
+
+    setSavingNotes(true);
+    setNotesMsg(null);
+    const updatedProduct: Product = {
+      ...liveProduct,
+      orderNotesSubtitle: subtitleDraft.trim() || undefined,
+      orderNotes: cleaned,
+    };
+
+    const res = await saveSingleProduct(updatedProduct, false);
+    setSavingNotes(false);
+    if (!res.success) {
+      setNotesMsg({ text: res.error || 'Could not save notes.', ok: false });
+      return;
+    }
+
+    const savedProd = res.product || updatedProduct;
+    setLiveProduct(savedProd);
+    window.dispatchEvent(new CustomEvent('tyrelink:product-saved', { detail: { product: savedProd } }));
+    setEditingOrderNotes(false);
+    setNotesMsg({ text: 'Saved! Updated for this product.', ok: true });
   }
 
   const approvedReviews = reviews.filter((r) => !r.localPending);
@@ -292,40 +452,150 @@ export default function ProductExperience({ product }: { product: Product }) {
             <br />
             A better journey.
           </h2>
-          <p>Confirm your tyre size, manufacture date and delivery with our team.</p>
+          <p>{displayedOrderSubtitle}</p>
+          {isAdmin && !editingOrderNotes && (
+            <button
+              type="button"
+              onClick={openOrderNotesEditor}
+              className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-red-600 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit Section</span>
+            </button>
+          )}
+          {notesMsg && !editingOrderNotes && (
+            <p className={`mt-2 text-xs font-semibold ${notesMsg.ok ? 'text-emerald-600' : 'text-red-600'}`}>
+              {notesMsg.text}
+            </p>
+          )}
         </div>
         <div className="experience-details">
-          <details>
-            <summary>Manufacture date &amp; tyre batch</summary>
-            <p>
-              Confirm the current tyre manufacture date (DOT batch) with our team before ordering.
-            </p>
-            <a href={enquiry('Please confirm the manufacture date (DOT batch) for:')}>
-              Ask about this batch ↗
-            </a>
-          </details>
-          <details>
-            <summary>Islandwide delivery</summary>
-            {rates.length ? (
-              <p>
-                Flat islandwide courier fee: Rs. {Number(rates[0].fee).toLocaleString('en-US')} · {rates[0].estimate}. Same flat rate anywhere in Sri Lanka.
-              </p>
-            ) : (
-              <p>Flat islandwide courier fee: Rs. 450 · 1–3 working days islandwide.</p>
-            )}
-            <a href={enquiry('Please confirm dispatch timing for:')}>
-              Ask about delivery timing ↗
-            </a>
-          </details>
-          <details>
-            <summary>Need a different size or more stock?</summary>
-            <p>
-              Tell us your size and quantity. Our team can check availability and discuss alternatives.
-            </p>
-            <a href={enquiry('Please let me know when stock / alternative sizes are available for:')}>
-              Enquire about availability ↗
-            </a>
-          </details>
+          {editingOrderNotes ? (
+            <div className="p-5 rounded-2xl bg-slate-950 text-white border border-slate-800 space-y-4 shadow-xl text-left">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-amber-400">
+                    Edit “Before You Order” for this Product
+                  </p>
+                  <p className="text-[11px] text-slate-400">Changes apply only to {liveProduct.title}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubtitleDraft(getDefaultOrderSubtitle(liveProduct));
+                      setNoteDrafts(getDefaultOrderNotes(liveProduct, rates));
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingOrderNotes(false)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {notesMsg && (
+                <p className={`text-xs font-semibold ${notesMsg.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+                  {notesMsg.text}
+                </p>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-slate-300">Section Subtitle</label>
+                <input
+                  type="text"
+                  value={subtitleDraft}
+                  onChange={(e) => setSubtitleDraft(e.target.value)}
+                  className="w-full h-9 px-3 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs"
+                />
+              </div>
+
+              <div className="space-y-3">
+                {noteDrafts.map((item, idx) => (
+                  <div key={idx} className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono font-bold text-slate-400">Item {idx + 1}</span>
+                      {noteDrafts.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setNoteDrafts((prev) => prev.filter((_, i) => i !== idx))}
+                          className="text-red-400 hover:text-red-300 p-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={item.title}
+                      onChange={(e) =>
+                        setNoteDrafts((prev) => prev.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))
+                      }
+                      placeholder="Heading (e.g. Islandwide delivery)"
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-bold"
+                    />
+                    <textarea
+                      rows={2}
+                      value={item.body}
+                      onChange={(e) =>
+                        setNoteDrafts((prev) => prev.map((x, i) => (i === idx ? { ...x, body: e.target.value } : x)))
+                      }
+                      placeholder="Details shown to customer..."
+                      className="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={item.ctaLabel || ''}
+                      onChange={(e) =>
+                        setNoteDrafts((prev) => prev.map((x, i) => (i === idx ? { ...x, ctaLabel: e.target.value } : x)))
+                      }
+                      placeholder="WhatsApp link label (optional, e.g. Ask about delivery)"
+                      className="w-full h-8 px-3 rounded-lg bg-slate-950 border border-slate-700 text-slate-300 text-[11px]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setNoteDrafts((prev) => [...prev, { title: '', body: '', ctaLabel: 'Ask on WhatsApp' }])}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Item</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={savingNotes}
+                  onClick={saveOrderNotes}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingNotes ? 'Saving...' : 'Save Changes'}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            displayedOrderNotes.map((item, idx) => (
+              <details key={idx}>
+                <summary>{item.title}</summary>
+                <p>{item.body}</p>
+                {item.ctaLabel && (
+                  <a href={enquiry(`${item.title}:`)} target="_blank" rel="noreferrer">
+                    {item.ctaLabel} ↗
+                  </a>
+                )}
+              </details>
+            ))
+          )}
         </div>
       </section>
 
@@ -334,7 +604,9 @@ export default function ProductExperience({ product }: { product: Product }) {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#deded8]">
           <div>
             <span className="experience-eyebrow">CUSTOMER REVIEWS</span>
-            <h2 id="product-reviews-title">Real driver feedback.</h2>
+            <h2 id="product-reviews-title">
+              {WORKSHOP_CATS.has(liveProduct.category) ? 'Real customer feedback.' : 'Real driver feedback.'}
+            </h2>
             <p className="text-sm text-[#676b64]">
               Reviews are moderated by our store team to prevent spam and keep feedback genuine.
             </p>

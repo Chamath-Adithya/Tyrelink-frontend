@@ -1,4 +1,4 @@
-import { request } from './apiClient';
+import { request, isBackendUnavailableError } from './apiClient';
 export interface Review {
   photoDataUrl?: string;
   id: string;
@@ -14,18 +14,76 @@ export interface DeliveryRate {
   fee: number;
   estimate: string;
 }
-export async function getReviews(productId: string): Promise<Review[]> {
-  const res = await request<{ data: Review[] }>(`/v1/products/${encodeURIComponent(productId)}/reviews`);
-  return res.data || [];
+
+const LOCAL_REVIEWS_KEY = 'tyrelink_local_reviews_v1';
+
+function readLocalReviews(): Review[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(LOCAL_REVIEWS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
 }
+
+function writeLocalReviews(rows: Review[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_REVIEWS_KEY, JSON.stringify(rows));
+  } catch {}
+}
+
+export function getAdminReviewsLocal(): Review[] {
+  return readLocalReviews();
+}
+
+export function moderateAdminReviewLocal(id: string, status: Review['status']): void {
+  writeLocalReviews(readLocalReviews().map((r) => (r.id === id ? { ...r, status } : r)));
+}
+
+export function deleteAdminReviewLocal(id: string): void {
+  writeLocalReviews(readLocalReviews().filter((r) => r.id !== id));
+}
+
+export async function getReviews(productId: string): Promise<Review[]> {
+  try {
+    const res = await request<{ data: Review[] }>(`/v1/products/${encodeURIComponent(productId)}/reviews`);
+    return res.data || [];
+  } catch (err) {
+    if (isBackendUnavailableError(err)) {
+      return readLocalReviews().filter((r) => r.productId === productId && r.status === 'approved');
+    }
+    throw err;
+  }
+}
+
 export async function submitReview(
   productId: string,
   review: { name: string; rating: number; text: string; photoDataUrl?: string }
 ): Promise<void> {
-  await request(`/v1/products/${encodeURIComponent(productId)}/reviews`, {
-    method: 'POST',
-    body: JSON.stringify(review),
-  });
+  try {
+    await request(`/v1/products/${encodeURIComponent(productId)}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify(review),
+    });
+  } catch (err) {
+    if (isBackendUnavailableError(err)) {
+      const entry: Review = {
+        id: `rev-${Date.now()}`,
+        productId,
+        name: review.name,
+        rating: review.rating,
+        text: review.text,
+        photoDataUrl: review.photoDataUrl,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      writeLocalReviews([entry, ...readLocalReviews()]);
+      return;
+    }
+    throw err;
+  }
 }
 const DEFAULT_FLAT_RATE: DeliveryRate = {
   town: 'Islandwide',

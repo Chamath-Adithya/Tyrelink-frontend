@@ -58,6 +58,8 @@ export interface Product {
   sinhalaDescription?: string;
   specs: Record<string, string>;
   faqs?: ProductFAQ[];
+  orderNotesSubtitle?: string;
+  orderNotes?: Array<{ title: string; body: string; ctaLabel?: string }>;
   videoShortUrl?: string;
   youtubeReviewId?: string;
   rating: number;
