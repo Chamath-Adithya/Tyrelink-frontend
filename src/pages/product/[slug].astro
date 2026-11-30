@@ -38,12 +38,13 @@ const breadcrumbs = [
     <div class="pd-hero">
       <div class="pd-visual">
         <div class="pd-gallery-wrap" data-pd-reveal>
-          <div class="pd-eyebrow">
-            <span class="inline-flex items-center gap-2">
-              {brandMeta?.image && (
-                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-5 w-auto max-w-[76px] object-contain bg-white px-1.5 py-0.5 rounded border border-slate-200/80" />
+          <div class="pd-eyebrow items-center">
+            <span class="inline-flex items-center justify-center h-7 min-w-[60px] max-w-[110px] px-2 rounded-lg bg-white border border-slate-200/80 shadow-2xs" title={product.brand}>
+              {brandMeta?.image ? (
+                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-5 w-full object-contain" />
+              ) : (
+                <span>{product.brand}</span>
               )}
-              <span>{product.brand}</span>
             </span>
             <span>Made for your next journey</span>
           </div>
@@ -54,17 +55,19 @@ const breadcrumbs = [
       <div class="pd-summary" data-pd-reveal>
         <div class="pd-eyebrow flex-wrap items-center">
           <div class="flex flex-wrap items-center gap-2">
-            <a href={`/shop?brand=${encodeURIComponent(product.brand)}#catalog-products`} class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-colors normal-case tracking-normal">
-              {brandMeta?.image && (
-                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-4 sm:h-5 w-auto max-w-[68px] object-contain" />
+            <a href={`/shop?brand=${encodeURIComponent(product.brand)}#catalog-products`} title={product.brand} class="inline-flex items-center justify-center h-9 min-w-[72px] max-w-[120px] px-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-colors normal-case tracking-normal">
+              {brandMeta?.image ? (
+                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-6 w-full object-contain" />
+              ) : (
+                <span class="text-xs font-extrabold text-slate-800">{product.brand}</span>
               )}
-              <span class="text-xs font-extrabold text-slate-800">{product.brand}</span>
             </a>
-            <a href={`/category/${product.category}`} class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 transition-colors normal-case tracking-normal">
-              {catMeta?.image && (
-                <img data-pd-cat-img={product.category} src={catMeta.image} alt={category} class="w-4 h-4 sm:w-5 sm:h-5 object-contain rounded" />
+            <a href={`/category/${product.category}`} title={category} class="inline-flex items-center justify-center h-9 w-11 px-2 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 transition-colors normal-case tracking-normal">
+              {catMeta?.image ? (
+                <img data-pd-cat-img={product.category} src={catMeta.image} alt={category} class="w-6 h-6 object-contain rounded" />
+              ) : (
+                <span class="text-xs font-bold text-slate-700">{category}</span>
               )}
-              <span class="text-xs font-bold text-slate-700">{category}</span>
             </a>
           </div>
           <span class:list={['pd-stock', { 'pd-unavailable': !product.inStock }]}>{product.inStock ? 'Available to order' : 'Enquire about availability'}</span>
