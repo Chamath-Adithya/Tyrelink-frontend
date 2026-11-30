@@ -342,8 +342,21 @@ function readLocalList<T>(key: string, fallback: T[]): T[] {
   return fallback;
 }
 
+const LEGACY_CATEGORY_IMAGE_FIX: Record<string, string> = {
+  '/images/legacy/u-h-wheel.webp': '/images/brands/dunlop.svg',
+  '/images/legacy/yes-tube-sri-lanka.webp': '/images/legacy/DSI-TYRE-SRI-LANKA.jpg',
+  '/images/legacy/jcb-tyre.webp': '/images/legacy/hankook-tyres.png',
+};
+
+function normalizeBrandLogos(list: BrandInfo[]): BrandInfo[] {
+  return list.map((b) => {
+    const fixed = b.image ? LEGACY_CATEGORY_IMAGE_FIX[b.image] : undefined;
+    return fixed ? { ...b, image: fixed } : b;
+  });
+}
+
 export function getLiveBrands(): BrandInfo[] {
-  return readLocalList<BrandInfo>(BRANDS_KEY, defaultBrands as BrandInfo[]);
+  return normalizeBrandLogos(readLocalList<BrandInfo>(BRANDS_KEY, defaultBrands as BrandInfo[]));
 }
 
 export function getLiveCategories(): CategoryInfo[] {
@@ -354,9 +367,10 @@ export async function syncBrandsFromApi(): Promise<BrandInfo[]> {
   try {
     const res = await request<{ data?: BrandInfo[] }>('/v1/brands', { method: 'GET' });
     if (Array.isArray(res?.data) && res.data.length > 0) {
-      localStorage.setItem(BRANDS_KEY, JSON.stringify(res.data));
-      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_BRANDS, { detail: res.data }));
-      return res.data;
+      const normalized = normalizeBrandLogos(res.data);
+      localStorage.setItem(BRANDS_KEY, JSON.stringify(normalized));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_BRANDS, { detail: normalized }));
+      return normalized;
     }
   } catch {}
   return getLiveBrands();

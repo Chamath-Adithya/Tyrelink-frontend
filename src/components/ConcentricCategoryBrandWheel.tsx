@@ -301,7 +301,7 @@ export default function ConcentricCategoryBrandWheel() {
               const cardGap = viewportWidth >= 1560 ? 18 : 14;
               const sideMargin = viewportWidth >= 1560 ? 96 : 80;
               const maxCardW = (viewportWidth - sideMargin - cardGap * (totalCats - 1)) / totalCats;
-              const rowScale = Math.min(1.62, Math.max(1.06, maxCardW / 152));
+              const rowScale = Math.min(1.62, Math.max(0.72, maxCardW / 152));
               const rowPitch = 152 * rowScale + cardGap;
 
               // Start: Extra-large horizontal showcase row cleanly visible below Find Your Tyre
@@ -317,7 +317,8 @@ export default function ConcentricCategoryBrandWheel() {
               const x = startX + (endX - startX) * ease;
               const y = startY + (endY - startY) * ease;
               const rot = Math.sin(ease * Math.PI) * (idx % 2 === 0 ? 7 : -7);
-              const morphScale = rowScale + (1 - rowScale) * ease;
+              const circleEndScale = totalCats > 10 ? Math.max(0.76, 10 / totalCats) : 1;
+              const morphScale = rowScale + (circleEndScale - rowScale) * ease;
               const isSelected = selectedCategories.includes(cat.id);
               const isDark = bgDarkness > 0.45;
 

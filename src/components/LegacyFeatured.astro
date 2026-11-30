@@ -66,15 +66,24 @@ function syncDynamicBrands() {
   if (!raw) return;
   const list = JSON.parse(raw);
   if (!Array.isArray(list) || list.length === 0) return;
+  const legacyFix: Record<string, string> = {
+   '/images/legacy/u-h-wheel.webp': '/images/brands/dunlop.svg',
+   '/images/legacy/yes-tube-sri-lanka.webp': '/images/legacy/DSI-TYRE-SRI-LANKA.jpg',
+   '/images/legacy/jcb-tyre.webp': '/images/legacy/hankook-tyres.png',
+  };
   const anchors = Array.from(field.querySelectorAll<HTMLAnchorElement>('.floating-brand'));
-  list.slice(0, anchors.length).forEach((b: { name: string; image: string }, idx: number) => {
-   const a = anchors[idx];
-   if (!a || !b?.name || !b?.image) return;
+  anchors.forEach((a, idx) => {
+   const b = list[idx] as { name?: string; image?: string } | undefined;
+   if (!b || !b.name || !b.image) {
+    a.style.display = 'none';
+    return;
+   }
+   a.style.display = '';
    a.href = `https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which ' + b.name + ' tyres are available?')}`;
    a.setAttribute('aria-label', `Ask about ${b.name} tyres`);
    const img = a.querySelector('img');
    if (img) {
-    img.src = b.image;
+    img.src = legacyFix[b.image] || b.image;
     img.alt = b.name;
    }
   });

@@ -20,19 +20,19 @@
   {
     "id": "dunlop",
     "name": "Dunlop",
-    "image": "/images/legacy/u-h-wheel.webp",
+    "image": "/images/brands/dunlop.svg",
     "description": "All-terrain and highway tyres built for Sri Lankan roads."
   },
   {
     "id": "dsi",
     "name": "DSI",
-    "image": "/images/legacy/yes-tube-sri-lanka.webp",
+    "image": "/images/legacy/DSI-TYRE-SRI-LANKA.jpg",
     "description": "Reliable everyday Sri Lankan tyres and tubes."
   },
   {
     "id": "hankook",
     "name": "Hankook",
-    "image": "/images/legacy/jcb-tyre.webp",
+    "image": "/images/legacy/hankook-tyres.png",
     "description": "Commercial, van and passenger radial tyres."
   },
   {

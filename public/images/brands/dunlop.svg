@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" fill="none">
+  <rect width="220" height="64" rx="8" fill="#ffffff"/>
+  <path d="M18 32L32 16H46L34 32L46 48H32L18 32Z" fill="#FFD100"/>
+  <path d="M24 32L34 20H41L32 32L41 44H34L24 32Z" fill="#E31B23"/>
+  <text x="54" y="41" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="27" letter-spacing="1.5" fill="#111827">DUNLOP</text>
+</svg>
