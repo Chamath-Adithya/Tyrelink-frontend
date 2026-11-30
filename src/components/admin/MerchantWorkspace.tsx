@@ -168,7 +168,19 @@ export default function MerchantWorkspace() {
 
   async function loadTabDetails(next: TabKey, forceLive?: boolean) {
     setTab(next);
-    if (!(forceLive ?? live)) return;
+    const isLiveMode = forceLive ?? live;
+    if (!isLiveMode) {
+      if (next === 'orders') {
+        const l = await fetchAdminLeads();
+        setLeads(l);
+        const draft: Record<string, string> = {};
+        l.forEach((x) => {
+          draft[x.id] = x.adminNotes || '';
+        });
+        setNotesDraft(draft);
+      }
+      return;
+    }
     setBusy(true);
     try {
       if (next === 'overview') {

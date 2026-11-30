@@ -1,4 +1,23 @@
-import { request } from './apiClient';
+import { request, isBackendUnavailableError } from './apiClient';
+
+const LOCAL_ORDERS_KEY = 'tyrelink_local_orders_v1';
+
+function readLocalOrders(): AdminLeadRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(LOCAL_ORDERS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalOrders(orders: AdminLeadRecord[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(orders));
+  } catch {}
+}
 
 export interface OrderLeadPayload {
   orderRef: string;
@@ -45,6 +64,22 @@ export interface AdminLeadRecord {
 }
 
 export async function submitOrderLead(payload: OrderLeadPayload): Promise<{ success: boolean; leadId?: string }> {
+  const localRecord: AdminLeadRecord = {
+    id: `local-${Date.now()}`,
+    orderRef: payload.orderRef,
+    customerName: payload.customerName,
+    phone1: payload.phone1,
+    phone2: payload.phone2,
+    address: payload.address,
+    paymentMethod: payload.paymentMethod,
+    subtotal: payload.subtotal,
+    courierCharge: payload.courierCharge,
+    grandTotal: payload.grandTotal,
+    status: 'new',
+    adminNotes: '',
+    createdAt: payload.timestamp || new Date().toISOString(),
+    items: payload.items.map((i) => ({ id: i.id, title: i.title, price: i.price, quantity: i.quantity })),
+  };
   try {
     const res = await request<{ leadId: string }>('/v1/order-leads', {
       method: 'POST',
@@ -52,6 +87,10 @@ export async function submitOrderLead(payload: OrderLeadPayload): Promise<{ succ
     });
     return { success: true, leadId: res?.leadId };
   } catch (err) {
+    if (isBackendUnavailableError(err)) {
+      writeLocalOrders([localRecord, ...readLocalOrders()]);
+      return { success: true, leadId: localRecord.id };
+    }
     console.warn('[leadService] Order lead submission failed:', err);
     return { success: false };
   }
@@ -70,8 +109,16 @@ export async function fetchAdminLeads(filters?: { status?: string; q?: string })
     if (Array.isArray(res?.data)) {
       return res.data;
     }
-  } catch (err) {
-    console.warn('[leadService] Backend leads unavailable:', err);
+  } catch {
+    let local = readLocalOrders();
+    if (filters?.status && filters.status !== 'all') {
+      local = local.filter((l) => l.status === filters.status);
+    }
+    if (filters?.q?.trim()) {
+      const q = filters.q.trim().toLowerCase();
+      local = local.filter((l) => `${l.orderRef} ${l.customerName} ${l.phone1} ${l.address}`.toLowerCase().includes(q));
+    }
+    return local;
   }
   return [];
 }
@@ -88,6 +135,13 @@ export async function updateOrderLead(
     });
     return { success: true };
   } catch (err: any) {
+    if (isBackendUnavailableError(err)) {
+      const next = readLocalOrders().map((l) =>
+        l.id === id ? { ...l, status, adminNotes, updatedAt: new Date().toISOString() } : l
+      );
+      writeLocalOrders(next);
+      return { success: true };
+    }
     return { success: false, error: err?.message || 'Could not update order status' };
   }
 }
@@ -99,6 +153,10 @@ export async function deleteOrderLead(id: string): Promise<{ success: boolean; e
     });
     return { success: true };
   } catch (err: any) {
+    if (isBackendUnavailableError(err)) {
+      writeLocalOrders(readLocalOrders().filter((l) => l.id !== id));
+      return { success: true };
+    }
     return { success: false, error: err?.message || 'Could not delete order lead' };
   }
 }
