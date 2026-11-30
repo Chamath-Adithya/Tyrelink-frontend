@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId, useMemo } from 'react';
-import { Search, X, Sparkles, ArrowUpRight } from 'lucide-react';
+import { Search, X, ArrowUpRight } from 'lucide-react';
 import productsData from '../data/products.json';
 import type { Product } from '../types';
 import { fetchProducts } from '../services/productService';
@@ -144,7 +144,7 @@ export default function SearchBar() {
             <div className="py-2">
               <div className="px-4 py-2 flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100">
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="h-3 w-3 text-brand-500" /> Matches ({results.length})
+                  <Search className="h-3 w-3 text-brand-500" /> Matches ({results.length})
                 </span>
                 <span className="text-[10px] text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full font-bold">Press Enter for Shop Page</span>
               </div>

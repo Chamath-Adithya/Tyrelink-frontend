@@ -54,6 +54,11 @@ import {
   Flame,
   Database,
   Activity,
+  Banknote,
+  Boxes,
+  Calendar,
+  Clock,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 type AdminProductItem = Product & {
@@ -639,12 +644,24 @@ export default function MerchantWorkspace() {
                 <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
                   <tr>
                     <th className="p-3">Sel</th>
-                    <th className="p-3">Product</th>
-                    <th className="p-3">Price (Rs.)</th>
-                    <th className="p-3">Stock</th>
-                    <th className="p-3">Batch / DOT</th>
-                    <th className="p-3">Published</th>
-                    <th className="p-3 text-right">Actions</th>
+                    <th className="p-3">
+                      <span className="inline-flex items-center gap-1"><Package className="w-3.5 h-3.5 text-sky-400" /> Product</span>
+                    </th>
+                    <th className="p-3">
+                      <span className="inline-flex items-center gap-1"><Banknote className="w-3.5 h-3.5 text-emerald-400" /> Price (Rs.)</span>
+                    </th>
+                    <th className="p-3">
+                      <span className="inline-flex items-center gap-1"><Boxes className="w-3.5 h-3.5 text-amber-400" /> Stock</span>
+                    </th>
+                    <th className="p-3">
+                      <span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-cyan-400" /> Batch / DOT</span>
+                    </th>
+                    <th className="p-3">
+                      <span className="inline-flex items-center gap-1"><Eye className="w-3.5 h-3.5 text-emerald-400" /> Live</span>
+                    </th>
+                    <th className="p-3 text-right">
+                      <span className="inline-flex items-center gap-1 justify-end"><SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" /> Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
@@ -1050,13 +1067,19 @@ export default function MerchantWorkspace() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <form onSubmit={handleRateSubmit} className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4 text-xs">
               <div>
-                <h2 className="text-base font-black text-white">Uniform Islandwide Delivery Fee</h2>
+                <h2 className="text-base font-black text-white flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-red-400" />
+                  <span>Uniform Islandwide Delivery Fee</span>
+                </h2>
                 <p className="text-slate-400 mt-1">
                   This single courier charge applies automatically across the entire island at Checkout and on every product page.
                 </p>
               </div>
               <label className="block space-y-1">
-                <span className="text-slate-400 font-bold">Flat Delivery Fee Everywhere (Rs.)</span>
+                <span className="text-slate-400 font-bold flex items-center gap-1.5">
+                  <Banknote className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Flat Delivery Fee Everywhere (Rs.)</span>
+                </span>
                 <input
                   required
                   type="number"
@@ -1067,7 +1090,10 @@ export default function MerchantWorkspace() {
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-slate-400 font-bold">Estimated Islandwide Delivery Window</span>
+                <span className="text-slate-400 font-bold flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Estimated Islandwide Delivery Window</span>
+                </span>
                 <input
                   required
                   maxLength={120}
@@ -1079,10 +1105,11 @@ export default function MerchantWorkspace() {
               </label>
               <button
                 type="submit"
-                disabled={busy || !live}
-                className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold disabled:opacity-40 cursor-pointer"
+                disabled={busy}
+                className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold disabled:opacity-40 cursor-pointer flex items-center justify-center gap-2"
               >
-                Save Islandwide Delivery Rate
+                <Save className="w-4 h-4" />
+                <span>Save Islandwide Delivery Rate</span>
               </button>
             </form>
 

@@ -1,5 +1,36 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Sparkles, Check, AlertCircle, Video, ShieldCheck, CreditCard, Calculator, Upload } from 'lucide-react';
+import {
+  X,
+  Plus,
+  Trash2,
+  Wrench,
+  PackagePlus,
+  AlertCircle,
+  Video,
+  CreditCard,
+  Calculator,
+  Upload,
+  Type,
+  Languages,
+  Award,
+  FolderTree,
+  Ruler,
+  Barcode,
+  Eye,
+  Banknote,
+  Tag,
+  PackageCheck,
+  PackageX,
+  Hash,
+  Image as ImageIcon,
+  Images,
+  Zap,
+  Flame,
+  FileText,
+  SlidersHorizontal,
+  HelpCircle,
+  Save,
+} from 'lucide-react';
 import categoriesData from '../../data/categories.json';
 import type { Product, ProductCategory } from '../../types';
 import {
@@ -338,7 +369,7 @@ export default function ProductEditorModal({
         <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-500/20 text-brand-400 flex items-center justify-center font-bold">
-              <Sparkles className="w-5 h-5" />
+              {productToEdit ? <Wrench className="w-5 h-5" /> : <PackagePlus className="w-5 h-5" />}
             </div>
             <div>
               <h2 className="text-lg font-black font-display text-white">
@@ -370,7 +401,10 @@ export default function ProductEditorModal({
           {/* Section 1: Basic Identifiers */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="font-bold text-slate-300">Product Title (English) *</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Type className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>Product Title (English) *</span>
+              </label>
               <input
                 type="text"
                 required
@@ -382,7 +416,10 @@ export default function ProductEditorModal({
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="font-bold text-slate-300">Sinhala Title (Optional display badge)</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Languages className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Sinhala Title (Optional display badge)</span>
+              </label>
               <input
                 type="text"
                 value={sinhalaTitle}
@@ -393,7 +430,10 @@ export default function ProductEditorModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Brand *</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Brand *</span>
+              </label>
               <input
                 type="text"
                 required
@@ -405,7 +445,10 @@ export default function ProductEditorModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Category (From categories.json) *</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <FolderTree className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                <span>Category *</span>
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ProductCategory)}
@@ -420,7 +463,10 @@ export default function ProductEditorModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Tyre Size / Spec Label</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Ruler className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>Tyre Size / Spec Label</span>
+              </label>
               <input
                 type="text"
                 value={size}
@@ -431,7 +477,10 @@ export default function ProductEditorModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">SKU Code &amp; Visibility</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Barcode className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>SKU Code &amp; Visibility</span>
+              </label>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -447,6 +496,7 @@ export default function ProductEditorModal({
                     onChange={(e) => setPublished(e.target.checked)}
                     className="w-4 h-4 rounded text-emerald-500 bg-slate-900 border-slate-700"
                   />
+                  <Eye className="w-3.5 h-3.5 text-emerald-400" />
                   <span className="font-bold text-emerald-400">Live</span>
                 </label>
               </div>
@@ -456,7 +506,10 @@ export default function ProductEditorModal({
           {/* Section 2: Pricing & Stock Limits (No numeric quantity needed, only binary stock + max order limit) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-2xl bg-slate-950/50 border border-slate-800/80">
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Selling Price (Rs.) *</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Banknote className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Selling Price (Rs.) *</span>
+              </label>
               <input
                 type="number"
                 required
@@ -480,7 +533,10 @@ export default function ProductEditorModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Original Price (Rs.)</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>Original Price (Rs.)</span>
+              </label>
               <input
                 type="number"
                 min="0"
@@ -492,21 +548,28 @@ export default function ProductEditorModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Stock Availability</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <PackageCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Stock Status</span>
+              </label>
               <button
                 type="button"
                 onClick={() => setInStock(!inStock)}
-                className={`w-full h-11 rounded-xl font-bold flex items-center justify-center transition-all cursor-pointer ${inStock
+                className={`w-full h-11 px-2 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${inStock
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30'
                     : 'bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30'
                   }`}
               >
-                {inStock ? '● In Stock (තොග ඇත)' : '✕ Out of Stock (තොග අවසන්)'}
+                {inStock ? <PackageCheck className="w-4 h-4 shrink-0" /> : <PackageX className="w-4 h-4 shrink-0" />}
+                <span>{inStock ? 'In Stock (තොග ඇත)' : 'Out of Stock'}</span>
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Max Order Limit</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Max Order Limit</span>
+              </label>
               <input
                 type="number"
                 min="1"
@@ -811,7 +874,10 @@ export default function ProductEditorModal({
           <div className="space-y-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="font-bold text-slate-300">Primary Featured Image URL / Path *</label>
+                <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>Primary Featured Image URL / Path *</span>
+                </label>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold cursor-pointer transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{compressingImg ? 'Compressing WebP...' : 'Upload & Auto-Compress Photo'}</span>
@@ -863,7 +929,10 @@ export default function ProductEditorModal({
             )}
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-300">Gallery Image URLs (1 per line)</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <Images className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>Gallery Image URLs (1 per line)</span>
+              </label>
               <textarea
                 rows={2}
                 value={galleryImages}
@@ -884,7 +953,8 @@ export default function ProductEditorModal({
                   onChange={(e) => setIsFlashDeal(e.target.checked)}
                   className="w-4 h-4 rounded text-brand-500 bg-slate-950 border-slate-700 focus:ring-0"
                 />
-                <span className="font-bold text-amber-400">⚡ Flash Deal Candidate</span>
+                <Zap className="w-4 h-4 text-amber-400 fill-amber-400" />
+                <span className="font-bold text-amber-400">Flash Deal Candidate</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -894,12 +964,16 @@ export default function ProductEditorModal({
                   onChange={(e) => setIsBestSeller(e.target.checked)}
                   className="w-4 h-4 rounded text-brand-500 bg-slate-950 border-slate-700 focus:ring-0"
                 />
-                <span className="font-bold text-brand-400">🔥 Best Seller</span>
+                <Flame className="w-4 h-4 text-brand-400 fill-brand-400" />
+                <span className="font-bold text-brand-400">Best Seller</span>
               </label>
             </div>
 
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="font-bold text-slate-300">Short Description</label>
+            <div className="space-y-1.5 w-full">
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>Short Description</span>
+              </label>
               <textarea
                 rows={2}
                 value={shortDescription}
@@ -913,7 +987,10 @@ export default function ProductEditorModal({
           {/* Section 6: Specs Key-Values */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="font-bold text-slate-300">Technical Specifications</label>
+              <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>Technical Specifications</span>
+              </label>
               <button
                 type="button"
                 onClick={handleAddSpec}
@@ -959,7 +1036,10 @@ export default function ProductEditorModal({
           <div className="space-y-3 pt-2 border-t border-slate-800/80">
             <div className="flex items-center justify-between">
               <div>
-                <label className="font-bold text-slate-300">Product FAQs (“Before You Choose”)</label>
+                <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                  <HelpCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>Product FAQs (“Before You Choose”)</span>
+                </label>
                 <p className="text-[11px] text-slate-500">
                   Leave empty to use smart category defaults, or add custom Q&amp;A rows for this product.
                 </p>
@@ -1052,7 +1132,7 @@ export default function ProductEditorModal({
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Check className="w-4 h-4" />
+                  <Save className="w-4 h-4" />
                   <span>{productToEdit ? 'Save Changes' : 'Publish Product'}</span>
                 </>
               )}

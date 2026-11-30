@@ -17,7 +17,6 @@ import {
   Phone,
   MapPin,
   User,
-  Sparkles,
   Zap
 } from 'lucide-react';
 import confetti from 'canvas-confetti';

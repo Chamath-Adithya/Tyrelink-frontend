@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Edit3, Trash2, CheckCircle2, XCircle, Video, ShieldAlert, Sparkles } from 'lucide-react';
+import { Edit3, Trash2, CheckCircle2, XCircle, Video, AlertTriangle, SlidersHorizontal } from 'lucide-react';
 import type { Product } from '../../types';
 import {
   getAdminSession,
@@ -125,7 +125,7 @@ export default function ProductAdminBar({ product: initialProduct }: ProductAdmi
           {/* Left: Product Meta Badges */}
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold uppercase tracking-wider text-[11px]">
-              <Sparkles className="w-3.5 h-3.5" />
+              <SlidersHorizontal className="w-3.5 h-3.5" />
               Product Admin Controls
             </span>
 
@@ -211,7 +211,7 @@ export default function ProductAdminBar({ product: initialProduct }: ProductAdmi
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-xl p-6 text-left shadow-2xl space-y-5 text-white">
             <div className="flex items-center gap-3 text-red-400">
               <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
-                <ShieldAlert className="w-6 h-6 text-red-500" />
+                <AlertTriangle className="w-6 h-6 text-red-500" />
               </div>
               <div>
                 <h3 className="text-base font-black font-display text-white">Permanently Delete Product?</h3>

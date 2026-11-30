@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ShieldAlert,
   Plus,
   Zap,
   Flame,
@@ -8,9 +7,7 @@ import {
   LogOut,
   ToggleLeft,
   ToggleRight,
-  Edit3,
   Check,
-  Sparkles,
   ExternalLink,
   Package
 } from 'lucide-react';

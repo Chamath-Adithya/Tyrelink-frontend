@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, CheckCircle2, Truck, Sparkles, Send, AlertCircle, Phone, MapPin, User, CreditCard } from 'lucide-react';
+import { X, CheckCircle2, Truck, Send, AlertCircle, Phone, MapPin, User, CreditCard } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { submitOrderLead } from '../services/leadService';
 import { getFlatDeliveryRate } from '../services/customerService';
