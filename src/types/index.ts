@@ -68,12 +68,20 @@ export interface Product {
 }
 
 export interface CategoryInfo {
-  id: ProductCategory;
+  id: ProductCategory | string;
   name: string;
   sinhalaName: string;
   icon: string;
+  image?: string;
   description: string;
   itemCount: number;
+}
+
+export interface BrandInfo {
+  id: string;
+  name: string;
+  image: string;
+  description?: string;
 }
 
 export interface OrderLead {

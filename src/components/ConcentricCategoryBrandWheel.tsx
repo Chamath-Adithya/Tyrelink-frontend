@@ -1,36 +1,39 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, RotateCcw, ArrowRight } from 'lucide-react';
-import categoriesData from '../data/categories.json';
-
-const CATEGORY_PHOTOS: Record<string, string> = {
-  'car-tyres': '/images/legacy/u-h-wheel.webp',
-  'suv-4x4': '/images/legacy/tyrebass.webp',
-  'motorcycle': '/images/legacy/yes-tube-sri-lanka.webp',
-  'commercial': '/images/legacy/jcb-tyre.webp',
-  'wheels': '/images/legacy/valves-sri-lanka.webp',
-  'garage-tools': '/images/legacy/wrenches-sri-lanka.webp',
-  'garage-equipment': '/images/legacy/nitrogen-machine.webp',
-};
-
-const BRANDS_9 = [
-  { id: 'CEAT', name: 'CEAT', img: '/images/legacy/ceat.webp' },
-  { id: 'Michelin', name: 'MICHELIN', img: '/images/legacy/michelin.webp' },
-  { id: 'Dunlop', name: 'DUNLOP', img: '' },
-  { id: 'Bridgestone', name: 'BRIDGESTONE', img: '' },
-  { id: 'Hankook', name: 'HANKOOK', img: '' },
-  { id: 'DSI', name: 'DSI', img: '' },
-  { id: 'Yokohama', name: 'YOKOHAMA', img: '/images/legacy/yokohama-tyres.jpg' },
-  { id: 'MRF', name: 'MRF', img: '/images/legacy/mrf-1.png' },
-  { id: 'Tyrelink Pro', name: 'TYRELINK', img: '/branding/tyrelink-logo.png' },
-];
+import defaultCategories from '../data/categories.json';
+import defaultBrands from '../data/brands.json';
+import type { BrandInfo, CategoryInfo } from '../types';
+import {
+  getLiveCategories,
+  getLiveBrands,
+  subscribeCategories,
+  subscribeBrands,
+  syncCategoriesFromApi,
+  syncBrandsFromApi,
+} from '../utils/adminStore';
 
 export default function ConcentricCategoryBrandWheel() {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(defaultCategories as CategoryInfo[]);
+  const [brandsList, setBrandsList] = useState<BrandInfo[]>((defaultBrands as BrandInfo[]).slice(0, 9));
   const [progress, setProgress] = useState(0);
   const [marqueeDrift, setMarqueeDrift] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(1440);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+
+  useEffect(() => {
+    setCategoriesList(getLiveCategories());
+    setBrandsList(getLiveBrands().slice(0, 9));
+    syncCategoriesFromApi().then(setCategoriesList).catch(() => {});
+    syncBrandsFromApi().then((b) => setBrandsList(b.slice(0, 9))).catch(() => {});
+    const unsubC = subscribeCategories(setCategoriesList);
+    const unsubB = subscribeBrands((b) => setBrandsList(b.slice(0, 9)));
+    return () => {
+      unsubC();
+      unsubB();
+    };
+  }, []);
 
   useEffect(() => {
     const syncViewport = () => setViewportWidth(window.innerWidth);
@@ -292,20 +295,21 @@ export default function ConcentricCategoryBrandWheel() {
               }}
             />
 
-            {/* THE 7 CATEGORY CARDS: Extra-large showcase row initially -> smoothly shrinks to 152px wheel cards on scroll */}
-            {categoriesData.map((cat, idx) => {
+            {/* CATEGORY CARDS: Extra-large showcase row initially -> smoothly shrinks to 152px wheel cards on scroll */}
+            {categoriesList.map((cat, idx) => {
+              const totalCats = Math.max(1, categoriesList.length);
               const cardGap = viewportWidth >= 1560 ? 18 : 14;
               const sideMargin = viewportWidth >= 1560 ? 96 : 80;
-              const maxCardW = (viewportWidth - sideMargin - cardGap * 6) / 7;
+              const maxCardW = (viewportWidth - sideMargin - cardGap * (totalCats - 1)) / totalCats;
               const rowScale = Math.min(1.62, Math.max(1.06, maxCardW / 152));
               const rowPitch = 152 * rowScale + cardGap;
 
               // Start: Extra-large horizontal showcase row cleanly visible below Find Your Tyre
-              const startX = (idx - 3) * rowPitch + marqueeDrift * (1 - ease);
+              const startX = (idx - (totalCats - 1) / 2) * rowPitch + marqueeDrift * (1 - ease);
               const startY = -282;
 
               // End: Outer ring (335px radius — guaranteed zero overlap with 185px inner ring)
-              const angle = (idx / categoriesData.length) * 2 * Math.PI - Math.PI / 2;
+              const angle = (idx / totalCats) * 2 * Math.PI - Math.PI / 2;
               const radius = 335;
               const endX = Math.cos(angle) * radius;
               const endY = Math.sin(angle) * radius;
@@ -342,7 +346,7 @@ export default function ConcentricCategoryBrandWheel() {
                   )}
                   <div className={`w-full rounded-xl p-1 mb-1.5 flex items-center justify-center transition-colors duration-200 ${isDark ? 'bg-white shadow-[0_2px_10px_rgba(255,255,255,0.14)] ring-1 ring-white/40' : 'bg-transparent'}`}>
                     <img
-                      src={CATEGORY_PHOTOS[cat.id] || '/images/legacy/u-h-wheel.webp'}
+                      src={cat.image || '/hero-tyre.png'}
                       alt={cat.name}
                       className="w-20 h-12 object-contain"
                       loading="lazy"
@@ -358,20 +362,20 @@ export default function ConcentricCategoryBrandWheel() {
               );
             })}
 
-            {/* INNER RING: 9 Brands (185px radius — zero overlap with center or outer ring) */}
-            {BRANDS_9.map((brand, idx) => {
-              const angle = (idx / BRANDS_9.length) * 2 * Math.PI - Math.PI / 2;
+            {/* INNER RING: Dynamic Brands (185px radius — zero overlap with center or outer ring) */}
+            {brandsList.map((brand, idx) => {
+              const angle = (idx / Math.max(1, brandsList.length)) * 2 * Math.PI - Math.PI / 2;
               const radius = 185;
               const x = Math.cos(angle) * radius * (0.4 + 0.6 * innerProgress);
               const y = Math.sin(angle) * radius * (0.4 + 0.6 * innerProgress);
-              const isSelected = selectedBrands.includes(brand.id);
+              const isSelected = selectedBrands.includes(brand.name);
               const isDark = bgDarkness > 0.45;
 
               return (
                 <button
                   key={brand.id}
                   type="button"
-                  onClick={() => toggleBrand(brand.id)}
+                  onClick={() => toggleBrand(brand.name)}
                   style={{
                     transform: `translate(${x}px, ${y}px) scale(${0.5 + 0.5 * innerProgress})`,
                     opacity: innerProgress,
@@ -393,10 +397,10 @@ export default function ConcentricCategoryBrandWheel() {
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   )}
-                  {brand.img ? (
+                  {brand.image ? (
                     <div className={`w-full h-full rounded-lg flex items-center justify-center px-1.5 ${isDark ? 'bg-white shadow-[0_2px_8px_rgba(255,255,255,0.15)]' : ''}`}>
                       <img
-                        src={brand.img}
+                        src={brand.image}
                         alt={brand.name}
                         className="max-w-full max-h-7 object-contain"
                         loading="lazy"
@@ -485,7 +489,7 @@ export default function ConcentricCategoryBrandWheel() {
             Select Categories
           </span>
           <div className="flex flex-wrap gap-2">
-            {categoriesData.map((cat) => {
+            {categoriesList.map((cat) => {
               const isSelected = selectedCategories.includes(cat.id);
               return (
                 <button
@@ -508,16 +512,16 @@ export default function ConcentricCategoryBrandWheel() {
 
         <div>
           <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">
-            Select Brands (9)
+            Select Brands
           </span>
           <div className="flex flex-wrap gap-2">
-            {BRANDS_9.map((brand) => {
-              const isSelected = selectedBrands.includes(brand.id);
+            {brandsList.map((brand) => {
+              const isSelected = selectedBrands.includes(brand.name);
               return (
                 <button
                   key={brand.id}
                   type="button"
-                  onClick={() => toggleBrand(brand.id)}
+                  onClick={() => toggleBrand(brand.name)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-[#e31b23] text-white border-[#e31b23]'

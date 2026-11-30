@@ -1,17 +1,23 @@
-import type { AdminSession, CampaignsData, FlashSaleConfig, Product } from '../types';
+import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, Product } from '../types';
 import defaultCampaigns from '../data/campaigns.json';
 import defaultProducts from '../data/products.json';
-import { request, clearStoredToken } from '../services/apiClient';
+import defaultBrands from '../data/brands.json';
+import defaultCategories from '../data/categories.json';
+import { request, isBackendUnavailableError, clearStoredToken } from '../services/apiClient';
 import { createAdminProduct, updateAdminProduct, deleteAdminProduct, saveCampaignsToApi, invalidateProductCache } from '../services/productService';
 
 const SESSION_KEY = 'tyrelink_admin_session_v2';
 const CAMPAIGNS_KEY = 'tyrelink_campaigns_override_v2';
 const PRODUCTS_KEY = 'tyrelink_products_override_v2';
+const BRANDS_KEY = 'tyrelink_brands_override_v1';
+const CATEGORIES_KEY = 'tyrelink_categories_override_v1';
 
 // Custom Event Names
 export const ADMIN_EVENT_AUTH = 'tyrelink:admin-auth-changed';
 export const ADMIN_EVENT_CAMPAIGNS = 'tyrelink:campaigns-updated';
 export const ADMIN_EVENT_PRODUCTS = 'tyrelink:products-updated';
+export const ADMIN_EVENT_BRANDS = 'tyrelink:brands-updated';
+export const ADMIN_EVENT_CATEGORIES = 'tyrelink:categories-updated';
 
 export function getAdminSession(): AdminSession | null {
   if (typeof window === 'undefined') return null;
@@ -319,4 +325,94 @@ export function extractYouTubeId(urlOrId: string): string {
   }
   const match = trimmed.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
   return match ? match[1] : trimmed;
+}
+
+function readLocalList<T>(key: string, fallback: T[]): T[] {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return fallback;
+}
+
+export function getLiveBrands(): BrandInfo[] {
+  return readLocalList<BrandInfo>(BRANDS_KEY, defaultBrands as BrandInfo[]);
+}
+
+export function getLiveCategories(): CategoryInfo[] {
+  return readLocalList<CategoryInfo>(CATEGORIES_KEY, defaultCategories as CategoryInfo[]);
+}
+
+export async function syncBrandsFromApi(): Promise<BrandInfo[]> {
+  try {
+    const res = await request<{ data?: BrandInfo[] }>('/v1/brands', { method: 'GET' });
+    if (Array.isArray(res?.data) && res.data.length > 0) {
+      localStorage.setItem(BRANDS_KEY, JSON.stringify(res.data));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_BRANDS, { detail: res.data }));
+      return res.data;
+    }
+  } catch {}
+  return getLiveBrands();
+}
+
+export async function syncCategoriesFromApi(): Promise<CategoryInfo[]> {
+  try {
+    const res = await request<{ data?: CategoryInfo[] }>('/v1/categories', { method: 'GET' });
+    if (Array.isArray(res?.data) && res.data.length > 0) {
+      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(res.data));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_CATEGORIES, { detail: res.data }));
+      return res.data;
+    }
+  } catch {}
+  return getLiveCategories();
+}
+
+export async function saveLiveBrands(brands: BrandInfo[]): Promise<{ success: boolean; error?: string }> {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(BRANDS_KEY, JSON.stringify(brands));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_BRANDS, { detail: brands }));
+    } catch {}
+  }
+  try {
+    await request('/v1/admin/brands', { method: 'PUT', body: JSON.stringify({ data: brands }) });
+    return { success: true };
+  } catch (err: any) {
+    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
+    return { success: false, error: err?.message || 'Failed saving brands' };
+  }
+}
+
+export async function saveLiveCategories(categories: CategoryInfo[]): Promise<{ success: boolean; error?: string }> {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_CATEGORIES, { detail: categories }));
+    } catch {}
+  }
+  try {
+    await request('/v1/admin/categories', { method: 'PUT', body: JSON.stringify({ data: categories }) });
+    return { success: true };
+  } catch (err: any) {
+    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
+    return { success: false, error: err?.message || 'Failed saving categories' };
+  }
+}
+
+export function subscribeBrands(callback: (brands: BrandInfo[]) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => callback((e as CustomEvent<BrandInfo[]>).detail);
+  window.addEventListener(ADMIN_EVENT_BRANDS, handler);
+  return () => window.removeEventListener(ADMIN_EVENT_BRANDS, handler);
+}
+
+export function subscribeCategories(callback: (categories: CategoryInfo[]) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => callback((e as CustomEvent<CategoryInfo[]>).detail);
+  window.addEventListener(ADMIN_EVENT_CATEGORIES, handler);
+  return () => window.removeEventListener(ADMIN_EVENT_CATEGORIES, handler);
 }

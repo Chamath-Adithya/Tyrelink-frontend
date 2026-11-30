@@ -33,9 +33,16 @@ import {
   getLiveProducts,
   getCampaignsData,
   setLocalProductsCache,
+  getLiveBrands,
+  getLiveCategories,
+  saveLiveBrands,
+  saveLiveCategories,
+  syncBrandsFromApi,
+  syncCategoriesFromApi,
 } from '../../utils/adminStore';
+import { compressProductImageFile } from '../../utils/imageCompress';
 import { logoutAdmin } from '../../services/authService';
-import type { CampaignsData, Product } from '../../types';
+import type { BrandInfo, CampaignsData, CategoryInfo, Product } from '../../types';
 import ProductEditorModal from './ProductEditorModal';
 import AdminLeadsModal from './AdminLeadsModal';
 import {
@@ -65,6 +72,10 @@ import {
   Calendar,
   Clock,
   SlidersHorizontal,
+  Award,
+  FolderTree,
+  Upload,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 type AdminProductItem = Product & {
@@ -76,6 +87,7 @@ type AdminProductItem = Product & {
 type TabKey =
   | 'overview'
   | 'catalog'
+  | 'taxonomy'
   | 'orders'
   | 'campaigns'
   | 'reviews'
@@ -129,6 +141,24 @@ export default function MerchantWorkspace() {
     estimate: '1–3 working days islandwide',
   });
 
+  // Brands & Categories Management
+  const [brandsList, setBrandsList] = useState<BrandInfo[]>([]);
+  const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>([]);
+  const [editingBrandId, setEditingBrandId] = useState<string | null>(null);
+  const [brandForm, setBrandForm] = useState<{ name: string; image: string; description: string }>({
+    name: '',
+    image: '',
+    description: '',
+  });
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [catForm, setCatForm] = useState<{ name: string; sinhalaName: string; image: string; description: string }>({
+    name: '',
+    sinhalaName: '',
+    image: '',
+    description: '',
+  });
+  const [uploadingTaxImg, setUploadingTaxImg] = useState<'brand' | 'category' | null>(null);
+
   const notify = (text: string, tone: 'info' | 'ok' | 'err' = 'info') => {
     setMessage({ text, tone });
   };
@@ -164,11 +194,15 @@ export default function MerchantWorkspace() {
 
   useEffect(() => {
     setHasSession(Boolean(getAdminSession()));
+    setBrandsList(getLiveBrands());
+    setCategoriesList(getLiveCategories());
+    syncBrandsFromApi().then(setBrandsList).catch(() => {});
+    syncCategoriesFromApi().then(setCategoriesList).catch(() => {});
     const unsub = subscribeAdmin((s) => setHasSession(Boolean(s)));
     const params = new URLSearchParams(window.location.search);
     const requestedTab = params.get('tab') as TabKey | null;
     loadAll(false).then((connected) => {
-      if (requestedTab && ['overview', 'catalog', 'orders', 'campaigns', 'reviews', 'delivery'].includes(requestedTab)) {
+      if (requestedTab && ['overview', 'catalog', 'taxonomy', 'orders', 'campaigns', 'reviews', 'delivery'].includes(requestedTab)) {
         loadTabDetails(requestedTab, connected);
       }
     });
@@ -384,9 +418,99 @@ export default function MerchantWorkspace() {
   const outOfStockCount = stats?.outOfStockProducts ?? items.filter((p) => !p.inStock).length;
   const flashDealCount = stats?.flashDealCount ?? items.filter((p) => p.isFlashDeal).length;
 
+  async function handleSaveBrandForm(e: React.FormEvent) {
+    e.preventDefault();
+    const name = brandForm.name.trim();
+    const image = brandForm.image.trim();
+    if (!name || !image) return notify('Brand name and logo image are required.', 'err');
+
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const nextList = editingBrandId
+      ? brandsList.map((b) =>
+          b.id === editingBrandId ? { ...b, name, image, description: brandForm.description.trim() } : b
+        )
+      : [...brandsList, { id: slug || `brand-${Date.now()}`, name, image, description: brandForm.description.trim() }];
+
+    setBusy(true);
+    const res = await saveLiveBrands(nextList);
+    setBusy(false);
+    if (!res.success) return notify(res.error || 'Could not save brand', 'err');
+    setBrandsList(nextList);
+    setEditingBrandId(null);
+    setBrandForm({ name: '', image: '', description: '' });
+    notify(editingBrandId ? `Updated brand "${name}".` : `Added brand "${name}".`, 'ok');
+  }
+
+  async function handleDeleteBrand(b: BrandInfo) {
+    if (!window.confirm(`Delete brand "${b.name}"?`)) return;
+    const nextList = brandsList.filter((x) => x.id !== b.id);
+    setBusy(true);
+    const res = await saveLiveBrands(nextList);
+    setBusy(false);
+    if (!res.success) return notify(res.error || 'Could not delete brand', 'err');
+    setBrandsList(nextList);
+    if (editingBrandId === b.id) {
+      setEditingBrandId(null);
+      setBrandForm({ name: '', image: '', description: '' });
+    }
+    notify(`Deleted brand "${b.name}".`, 'ok');
+  }
+
+  async function handleSaveCategoryForm(e: React.FormEvent) {
+    e.preventDefault();
+    const name = catForm.name.trim();
+    const image = catForm.image.trim();
+    if (!name || !image) return notify('Category name and image are required.', 'err');
+
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const nextList = editingCatId
+      ? categoriesList.map((c) =>
+          c.id === editingCatId
+            ? { ...c, name, sinhalaName: catForm.sinhalaName.trim() || name, image, description: catForm.description.trim() }
+            : c
+        )
+      : [
+          ...categoriesList,
+          {
+            id: slug || `cat-${Date.now()}`,
+            name,
+            sinhalaName: catForm.sinhalaName.trim() || name,
+            icon: 'CircleDot',
+            image,
+            description: catForm.description.trim(),
+            itemCount: 0,
+          },
+        ];
+
+    setBusy(true);
+    const res = await saveLiveCategories(nextList);
+    setBusy(false);
+    if (!res.success) return notify(res.error || 'Could not save category', 'err');
+    setCategoriesList(nextList);
+    setEditingCatId(null);
+    setCatForm({ name: '', sinhalaName: '', image: '', description: '' });
+    notify(editingCatId ? `Updated category "${name}".` : `Added category "${name}".`, 'ok');
+  }
+
+  async function handleDeleteCategory(c: CategoryInfo) {
+    if (!window.confirm(`Delete category "${c.name}"?`)) return;
+    const nextList = categoriesList.filter((x) => x.id !== c.id);
+    setBusy(true);
+    const res = await saveLiveCategories(nextList);
+    setBusy(false);
+    if (!res.success) return notify(res.error || 'Could not delete category', 'err');
+    setCategoriesList(nextList);
+    if (editingCatId === c.id) {
+      setEditingCatId(null);
+      setCatForm({ name: '', sinhalaName: '', image: '', description: '' });
+    }
+    notify(`Deleted category "${c.name}".`, 'ok');
+  }
+
   const navTabs: Array<{ id: TabKey; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'catalog', label: 'Products & Stock', icon: <Package className="w-4 h-4" />, badge: items.length },
+    { id: 'taxonomy', label: 'Brands & Categories', icon: <FolderTree className="w-4 h-4" />, badge: brandsList.length + categoriesList.length },
     { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" />, badge: stats?.newLeads },
     { id: 'campaigns', label: 'Deals & Trending', icon: <Zap className="w-4 h-4" /> },
     { id: 'reviews', label: 'Reviews', icon: <Star className="w-4 h-4" />, badge: stats?.pendingReviews },
@@ -1147,6 +1271,296 @@ export default function MerchantWorkspace() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* TAB: BRANDS & CATEGORIES MANAGER */}
+        {tab === 'taxonomy' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Brands Manager */}
+            <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-5 text-xs">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                    <Award className="w-4 h-4 text-amber-400" />
+                    <span>Brands ({brandsList.length})</span>
+                  </h2>
+                  <p className="text-slate-400 mt-0.5">
+                    Add or edit tyre &amp; tool brands and their logos shown across the store.
+                  </p>
+                </div>
+                {editingBrandId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingBrandId(null);
+                      setBrandForm({ name: '', image: '', description: '' });
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold cursor-pointer"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+
+              <form onSubmit={handleSaveBrandForm} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                <label className="block space-y-1">
+                  <span className="font-bold text-slate-300">Brand Name *</span>
+                  <input
+                    required
+                    type="text"
+                    value={brandForm.name}
+                    onChange={(e) => setBrandForm({ ...brandForm, name: e.target.value })}
+                    placeholder="e.g. Michelin, CEAT, Dunlop"
+                    className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white"
+                  />
+                </label>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-300 flex items-center gap-1">
+                      <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Brand Logo Image *</span>
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
+                      <Upload className="w-3 h-3" />
+                      <span>{uploadingTaxImg === 'brand' ? 'Compressing...' : 'Upload Logo'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          setUploadingTaxImg('brand');
+                          try {
+                            const res = await compressProductImageFile(file);
+                            setBrandForm((prev) => ({ ...prev, image: res.dataUrl }));
+                          } catch {
+                            notify('Could not process image file.', 'err');
+                          } finally {
+                            setUploadingTaxImg(null);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <input
+                    required
+                    type="text"
+                    value={brandForm.image}
+                    onChange={(e) => setBrandForm({ ...brandForm, image: e.target.value })}
+                    placeholder="/images/legacy/michelin.webp or upload photo"
+                    className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white font-mono"
+                  />
+                </div>
+                {brandForm.image && (
+                  <div className="flex items-center gap-3 p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                    <img src={brandForm.image} alt="Brand preview" className="w-12 h-12 object-contain rounded bg-white p-1" />
+                    <span className="text-slate-400">Logo Preview</span>
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{editingBrandId ? 'Update Brand' : 'Add Brand'}</span>
+                </button>
+              </form>
+
+              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                {brandsList.map((b) => (
+                  <div key={b.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img src={b.image} alt={b.name} className="w-11 h-11 object-contain rounded-lg bg-white p-1 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-bold text-white truncate">{b.name}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{b.id}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingBrandId(b.id);
+                          setBrandForm({ name: b.name, image: b.image, description: b.description || '' });
+                        }}
+                        className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                        title="Edit Brand"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBrand(b)}
+                        className="p-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 cursor-pointer"
+                        title="Delete Brand"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Categories Manager */}
+            <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-5 text-xs">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                    <FolderTree className="w-4 h-4 text-purple-400" />
+                    <span>Categories ({categoriesList.length})</span>
+                  </h2>
+                  <p className="text-slate-400 mt-0.5">
+                    Manage storefront categories, Sinhala titles and category photos.
+                  </p>
+                </div>
+                {editingCatId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCatId(null);
+                      setCatForm({ name: '', sinhalaName: '', image: '', description: '' });
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold cursor-pointer"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+
+              <form onSubmit={handleSaveCategoryForm} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="font-bold text-slate-300">Category Name (English) *</span>
+                    <input
+                      required
+                      type="text"
+                      value={catForm.name}
+                      onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+                      placeholder="e.g. Car Tyres"
+                      className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="font-bold text-slate-300">Sinhala Name</span>
+                    <input
+                      type="text"
+                      value={catForm.sinhalaName}
+                      onChange={(e) => setCatForm({ ...catForm, sinhalaName: e.target.value })}
+                      placeholder="e.g. කාර් ටයර්"
+                      className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white"
+                    />
+                  </label>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-300 flex items-center gap-1">
+                      <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
+                      <span>Category Image *</span>
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
+                      <Upload className="w-3 h-3" />
+                      <span>{uploadingTaxImg === 'category' ? 'Compressing...' : 'Upload Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          setUploadingTaxImg('category');
+                          try {
+                            const res = await compressProductImageFile(file);
+                            setCatForm((prev) => ({ ...prev, image: res.dataUrl }));
+                          } catch {
+                            notify('Could not process image file.', 'err');
+                          } finally {
+                            setUploadingTaxImg(null);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <input
+                    required
+                    type="text"
+                    value={catForm.image}
+                    onChange={(e) => setCatForm({ ...catForm, image: e.target.value })}
+                    placeholder="/images/legacy/u-h-wheel.webp or upload photo"
+                    className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white font-mono"
+                  />
+                </div>
+                <label className="block space-y-1">
+                  <span className="font-bold text-slate-300">Short Description</span>
+                  <input
+                    type="text"
+                    value={catForm.description}
+                    onChange={(e) => setCatForm({ ...catForm, description: e.target.value })}
+                    placeholder="Everyday passenger-car tyres..."
+                    className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white"
+                  />
+                </label>
+                {catForm.image && (
+                  <div className="flex items-center gap-3 p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                    <img src={catForm.image} alt="Category preview" className="w-12 h-12 object-contain rounded bg-white p-1" />
+                    <span className="text-slate-400">Image Preview</span>
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{editingCatId ? 'Update Category' : 'Add Category'}</span>
+                </button>
+              </form>
+
+              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                {categoriesList.map((c) => (
+                  <div key={c.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img src={c.image || '/hero-tyre.png'} alt={c.name} className="w-11 h-11 object-contain rounded-lg bg-white p-1 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-bold text-white truncate">{c.name}</p>
+                        <p className="text-[11px] text-slate-400 truncate font-sinhala">{c.sinhalaName}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCatId(c.id);
+                          setCatForm({
+                            name: c.name,
+                            sinhalaName: c.sinhalaName || '',
+                            image: c.image || '',
+                            description: c.description || '',
+                          });
+                        }}
+                        className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                        title="Edit Category"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCategory(c)}
+                        className="p-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 cursor-pointer"
+                        title="Delete Category"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 

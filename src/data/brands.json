@@ -1,0 +1,80 @@
+[
+  {
+    "id": "ceat",
+    "name": "CEAT",
+    "image": "/images/legacy/ceat.webp",
+    "description": "Trusted Sri Lankan and regional tyre range for cars, bikes and commercial vehicles."
+  },
+  {
+    "id": "michelin",
+    "name": "Michelin",
+    "image": "/images/legacy/michelin.webp",
+    "description": "Premium long-life touring and performance tyres."
+  },
+  {
+    "id": "bridgestone",
+    "name": "Bridgestone",
+    "image": "/images/legacy/bridgestode.webp",
+    "description": "High-durability passenger, SUV and 4x4 tyres."
+  },
+  {
+    "id": "dunlop",
+    "name": "Dunlop",
+    "image": "/images/legacy/u-h-wheel.webp",
+    "description": "All-terrain and highway tyres built for Sri Lankan roads."
+  },
+  {
+    "id": "dsi",
+    "name": "DSI",
+    "image": "/images/legacy/yes-tube-sri-lanka.webp",
+    "description": "Reliable everyday Sri Lankan tyres and tubes."
+  },
+  {
+    "id": "hankook",
+    "name": "Hankook",
+    "image": "/images/legacy/jcb-tyre.webp",
+    "description": "Commercial, van and passenger radial tyres."
+  },
+  {
+    "id": "petlas",
+    "name": "Petlas",
+    "image": "/images/legacy/petlas.webp",
+    "description": "Passenger, SUV and commercial tyres."
+  },
+  {
+    "id": "westlake",
+    "name": "Westlake",
+    "image": "/images/legacy/westlake.webp",
+    "description": "Value-focused touring and commercial tyres."
+  },
+  {
+    "id": "gt-radial",
+    "name": "GT Radial",
+    "image": "/images/legacy/gt-radial.webp",
+    "description": "Performance and touring tyres."
+  },
+  {
+    "id": "mrf",
+    "name": "MRF",
+    "image": "/images/legacy/mrf-1.png",
+    "description": "Heavy-duty and passenger tyres."
+  },
+  {
+    "id": "federal",
+    "name": "Federal",
+    "image": "/images/legacy/federal.jpg",
+    "description": "High-grip passenger and SUV tyres."
+  },
+  {
+    "id": "yokohama",
+    "name": "Yokohama",
+    "image": "/images/legacy/yokohama-tyres.jpg",
+    "description": "Japanese engineering for comfort and wet grip."
+  },
+  {
+    "id": "tyrelink-pro",
+    "name": "Tyrelink Pro",
+    "image": "/branding/tyrelink-logo.png",
+    "description": "Garage tools, tyre valves and workshop machinery."
+  }
+]

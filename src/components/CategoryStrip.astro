@@ -83,7 +83,7 @@ const allCategories = [...categories, ...categories, ...categories, ...categorie
               href={`/category/${cat.id}`}
               class={`category-card-automotive flex flex-col items-center justify-center min-w-[165px] sm:min-w-[185px] p-5 sm:p-6 rounded-xl ${theme.cardBg} ${theme.shadow} shadow-[0_8px_24px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-300 group shrink-0 text-center relative overflow-hidden text-white border border-white/10 cursor-pointer`}
             >
-              <img class="category-photo" src={`/images/legacy/${categoryPhotos[cat.id] || 'u-h-wheel.webp'}`} alt={cat.name} width="220" height="160" loading="lazy" />
+              <img class="category-photo" src={cat.image || '/images/legacy/u-h-wheel.webp'} alt={cat.name} width="220" height="160" loading="lazy" />
               <div class="relative z-10 space-y-0.5">
                 <span class="block text-xs sm:text-sm font-black text-white font-sans tracking-tight whitespace-nowrap">
                   {cat.name}
@@ -110,3 +110,30 @@ const allCategories = [...categories, ...categories, ...categories, ...categorie
   <!-- Concentric Double-Ring: Outer Categories + Inner 9 Brands + Clear & Go -->
   <ConcentricCategoryBrandWheel client:load />
 </section>
+
+<script>
+  function syncDynamicCategoryStrip() {
+    try {
+      const raw = localStorage.getItem('tyrelink_categories_override_v1');
+      if (!raw) return;
+      const cats = JSON.parse(raw);
+      if (!Array.isArray(cats) || cats.length === 0) return;
+      const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('#category-marquee-stage a.category-card-automotive'));
+      cards.forEach((card, i) => {
+        const c = cats[i % cats.length];
+        if (!c) return;
+        card.href = `/category/${c.id}`;
+        const img = card.querySelector('img');
+        if (img && c.image) {
+          img.src = c.image;
+          img.alt = c.name;
+        }
+        const spans = card.querySelectorAll('div span');
+        if (spans[0]) spans[0].textContent = c.name;
+        if (spans[1]) spans[1].textContent = c.sinhalaName || '';
+      });
+    } catch {}
+  }
+  syncDynamicCategoryStrip();
+  window.addEventListener('tyrelink:categories-updated', syncDynamicCategoryStrip);
+</script>

@@ -31,12 +31,15 @@ import {
   HelpCircle,
   Save,
 } from 'lucide-react';
-import categoriesData from '../../data/categories.json';
-import type { Product, ProductCategory } from '../../types';
+import type { BrandInfo, CategoryInfo, Product, ProductCategory } from '../../types';
 import {
   saveSingleProduct,
   deleteLiveProduct,
   extractYouTubeId,
+  getLiveBrands,
+  getLiveCategories,
+  subscribeBrands,
+  subscribeCategories,
 } from '../../utils/adminStore';
 import { compressProductImageFile } from '../../utils/imageCompress';
 
@@ -53,6 +56,20 @@ export default function ProductEditorModal({
   productToEdit,
   onSaved,
 }: ProductEditorModalProps) {
+  const [brandsList, setBrandsList] = useState<BrandInfo[]>([]);
+  const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>([]);
+
+  useEffect(() => {
+    setBrandsList(getLiveBrands());
+    setCategoriesList(getLiveCategories());
+    const unsubB = subscribeBrands(setBrandsList);
+    const unsubC = subscribeCategories(setCategoriesList);
+    return () => {
+      unsubB();
+      unsubC();
+    };
+  }, []);
+
   const [title, setTitle] = useState('');
   const [sinhalaTitle, setSinhalaTitle] = useState('');
   const [brand, setBrand] = useState('');
@@ -434,14 +451,22 @@ export default function ProductEditorModal({
                 <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>Brand *</span>
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                placeholder="e.g. Michelin, CEAT, DSI, Dunlop, Hankook"
-                className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder:text-slate-600 focus:outline-none focus:border-brand-500"
-              />
+                className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-brand-500"
+              >
+                <option value="">Select Brand...</option>
+                {brandsList.map((b) => (
+                  <option key={b.id} value={b.name}>
+                    {b.name}
+                  </option>
+                ))}
+                {brand && !brandsList.some((b) => b.name.toLowerCase() === brand.toLowerCase()) && (
+                  <option value={brand}>{brand}</option>
+                )}
+              </select>
             </div>
 
             <div className="space-y-1.5">
@@ -454,7 +479,7 @@ export default function ProductEditorModal({
                 onChange={(e) => setCategory(e.target.value as ProductCategory)}
                 className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-brand-500 capitalize"
               >
-                {categoriesData.map((cat) => (
+                {categoriesList.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name} ({cat.sinhalaName})
                   </option>

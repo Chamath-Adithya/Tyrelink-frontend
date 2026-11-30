@@ -1,12 +1,13 @@
 ---
+import brandsData from '../data/brands.json';
 const products=[{name:'Valve cutter',image:'1000022246.png'},{name:'Dust cap valve key',image:'1000022239.jpg'},{name:'TR 13 valve',image:'valve-tr13-chambre-a-air.webp'},{name:'Air hydraulic jack',image:'H464abae489cf4f04bd1b26a9a6b947754.avif'}];
-const brands=[['CEAT','ceat.webp'],['Michelin','michelin.webp'],['Bridgestone','bridgestode.webp'],['Petlas','petlas.webp'],['Westlake','westlake.webp'],['GT Radial','gt-radial.webp'],['MRF','mrf-1.png'],['Federal','federal.jpg']];
+const brands = brandsData;
 ---
 <section class="legacy-section reveal"><div class="legacy-heading"><div><span class="legacy-kicker">Small details. A big difference.</span><h2>Featured Products.</h2></div><a href="/shop" class="legacy-link">See the collection ↗</a></div><div class="legacy-featured">{products.map(product=><a class="reveal-scale" href={`https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, please confirm price and stock for '+product.name)}`} target="_blank" rel="noopener noreferrer"><img src={`/images/legacy/${product.image}`} alt={product.name} width="300" height="300" loading="lazy"/><span>{product.name} ↗</span><small>Ask for current price & availability</small></a>)}</div></section>
 <section class="brand-journey" aria-labelledby="brand-heading">
   <div class="brand-stage">
     <div class="legacy-heading"><div><span class="legacy-kicker">More choice for your journey</span><h2 id="brand-heading">We Have Tyre Brands.</h2><p>A world of choice. Find the right fit for your road.</p></div><button type="button" class="brand-pause" aria-pressed="false">Pause motion</button></div>
-    <div class="brand-field">{brands.map(([name,image],i)=><a class="floating-brand" href={`https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which '+name+' tyres are available?')}`} aria-label={`Ask about ${name} tyres`} style={`--float-delay:${-i*.7}s`}><img src={`/images/legacy/${image}`} alt={name} width="140" height="70" loading="lazy"/></a>)}</div>
+    <div class="brand-field">{brands.slice(0, 8).map((brand,i)=><a class="floating-brand" href={`https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which '+brand.name+' tyres are available?')}`} aria-label={`Ask about ${brand.name} tyres`} style={`--float-delay:${-i*.7}s`}><img src={brand.image} alt={brand.name} width="140" height="70" loading="lazy"/></a>)}</div>
     <span class="brand-scroll-note" aria-hidden="true">KEEP EXPLORING <span>↓</span></span>
   </div>
 </section>
@@ -56,5 +57,31 @@ function initBrandJourney() {
  section.addEventListener('focusin',(event)=>{if(!(event.target as HTMLElement).closest('.floating-brand'))return;paused=true;section.classList.add('motion-paused');button.textContent='Resume motion';button.setAttribute('aria-pressed','true');cancelAnimationFrame(frame);frame=0;});
  document.addEventListener('astro:before-swap',()=>{observer.disconnect();cancelAnimationFrame(frame);reduced.removeEventListener('change',change);},{once:true});
 }
+
+function syncDynamicBrands() {
+ const field = document.querySelector<HTMLElement>('.brand-journey .brand-field');
+ if (!field) return;
+ try {
+  const raw = localStorage.getItem('tyrelink_brands_override_v1');
+  if (!raw) return;
+  const list = JSON.parse(raw);
+  if (!Array.isArray(list) || list.length === 0) return;
+  const anchors = Array.from(field.querySelectorAll<HTMLAnchorElement>('.floating-brand'));
+  list.slice(0, anchors.length).forEach((b: { name: string; image: string }, idx: number) => {
+   const a = anchors[idx];
+   if (!a || !b?.name || !b?.image) return;
+   a.href = `https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which ' + b.name + ' tyres are available?')}`;
+   a.setAttribute('aria-label', `Ask about ${b.name} tyres`);
+   const img = a.querySelector('img');
+   if (img) {
+    img.src = b.image;
+    img.alt = b.name;
+   }
+  });
+ } catch {}
+}
+
+syncDynamicBrands();
+window.addEventListener('tyrelink:brands-updated', syncDynamicBrands);
 initBrandJourney();
 </script>
