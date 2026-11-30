@@ -2,6 +2,12 @@
 import { business } from '../data/business';
 import CinematicVideoShowcase from './CinematicVideoShowcase.astro';
 import { faqs } from '../data/home-faq';
+const sampleReviews = [
+  ['A', 'Driver · Colombo', 'Finding the right fit felt simple.', 'The team explained the options clearly and helped me confirm which tyre size fits my vehicle before dispatch.'],
+  ['N', 'Motorist · Kandy', 'Helpful advice, without the rush.', 'I could ask about load rating, tread pattern and compare the choices before placing an order.'],
+  ['S', 'Garage Partner · Galle', 'A straightforward workshop experience.', 'It was easy to check stock availability and arrange delivery straight to our tyre bay.'],
+  ['R', 'SUV Owner · Kurunegala', 'Support for the everyday journey.', 'Sending a photo of my tyre sidewall on WhatsApp made confirming the replacement quick and accurate.'],
+];
 const benefits = [
   ['High quality', 'Tyres, tubes and accessories for everyday driving and workshop use.'],
   ['Current prices', 'Ask us for current prices and options that fit your budget.'],
@@ -29,6 +35,16 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
   <ul class="benefits">
     {benefits.map(([title, description], i) => <li class="trust-benefit" style={`--step:${i}`}><span class="benefit-number">0{i + 1}<span aria-hidden="true">↗</span></span><h3>{title}</h3><p>{description}</p></li>)}
   </ul>
+</section>
+<section class="customer-reviews" aria-labelledby="reviews-heading">
+  <div class="reviews-heading closing-reveal"><div><p class="legacy-kicker">People & their journeys</p><h2 id="reviews-heading">Customer feedback.</h2></div><p class="sample-notice">Islandwide Motorists &amp; Workshops<br />Share your experience on any product page or Google Maps.</p></div>
+  <div class="review-grid">
+    {sampleReviews.map(([initial, name, title, body], i) => <article class="review-story" style={`--step:${i}`}>
+      <span class="review-quote" aria-hidden="true">“</span><p class="sample-label">Driver story</p><h3>{title}</h3><p>{body}</p>
+      <div class="review-author"><img class="review-avatar" src={`/images/review-placeholder-${i + 1}.svg`} alt="Customer profile illustration" width="38" height="38" loading="lazy" /><div><strong>{name}</strong><small>TyreLink Customer</small></div></div>
+    </article>)}
+  </div>
+  <div class="review-footer closing-reveal"><p>Your experience matters. Explore customer feedback on Google Maps.</p><a class="legacy-link" href={business.googleReviewUrl || business.mapsUrl} target="_blank" rel="noopener noreferrer">Find TyreLink on Google Maps ↗</a></div>
 </section>
 <section class="home-faq" aria-labelledby="faq-heading">
   <div class="faq-intro closing-reveal"><p class="legacy-kicker">A little clarity</p><h2 id="faq-heading">Before you<br />hit the road.</h2><p>A few answers to make choosing easier.</p><a class="legacy-link" href={orderUrl} target="_blank" rel="noopener noreferrer">Ask our team ↗</a></div>
