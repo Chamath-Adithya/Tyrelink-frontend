@@ -254,7 +254,7 @@ export default function AdminControlBar() {
             <button
               type="button"
               onClick={handleExportBackup}
-              title="Download JSON Database Backup"
+              title="Download Store Backup"
               className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-medium text-[11px] active:scale-95 cursor-pointer"
             >
               <Download className="w-3 h-3 text-slate-400" />
@@ -361,7 +361,7 @@ export default function AdminControlBar() {
             <button
               type="button"
               onClick={handleExportBackup}
-              title="Download JSON Database Backup"
+              title="Download Store Backup"
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium transition-all cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 text-slate-400" />

@@ -163,8 +163,8 @@ export default function AdminGatewayForm() {
               <span>Authorized! Opening Store Console...</span>
             </div>
             {backendStatus && (
-              <span className="text-[11px] text-emerald-300 font-mono pl-6">
-                Connected: {backendStatus}
+              <span className="text-[11px] text-emerald-300 pl-6">
+                {backendStatus}
               </span>
             )}
           </div>

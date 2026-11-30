@@ -67,7 +67,7 @@ export default function AdminLeadsModal({ isOpen, onClose }: AdminLeadsModalProp
       });
       setNotesDraft(initialNotes);
     } catch (err: any) {
-      setError('Could not load order leads from API: ' + (err?.message || 'Network error'));
+      setError('Unable to load orders right now.');
     } finally {
       setLoading(false);
     }
@@ -153,7 +153,7 @@ export default function AdminLeadsModal({ isOpen, onClose }: AdminLeadsModalProp
             </div>
             <div>
               <h2 className="text-lg font-black font-display text-white flex items-center gap-2">
-                <span>Order Leads &amp; Fulfillment CRM</span>
+                <span>Customer Orders</span>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 font-mono">
                   {filteredLeads.length} / {leads.length}
                 </span>
@@ -394,7 +394,7 @@ export default function AdminLeadsModal({ isOpen, onClose }: AdminLeadsModalProp
             onClick={onClose}
             className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors cursor-pointer"
           >
-            Close CRM
+            Close
           </button>
         </div>
       </div>
