@@ -26,8 +26,10 @@ import {
   getLivePaymentMethods,
   isPaymentMethodEnabled,
   subscribePaymentMethods,
+  getLivePricingConfig,
+  subscribePricingConfig,
 } from '../utils/adminStore';
-import type { PaymentMethodInfo } from '../types';
+import type { PaymentMethodInfo, StorePricingConfig } from '../types';
 import {
   getCart,
   updateCartQuantity,
@@ -43,9 +45,17 @@ type PaymentMethod = string;
 
 export default function CartAndOrderModal() {
   const [livePaymentMethods, setLivePaymentMethods] = useState<PaymentMethodInfo[]>([]);
+  const [pricingConfig, setPricingConfig] = useState<StorePricingConfig>(() => getLivePricingConfig());
+  const [whatsAppConfirmed, setWhatsAppConfirmed] = useState(false);
   useEffect(() => {
     setLivePaymentMethods(getLivePaymentMethods());
-    return subscribePaymentMethods(setLivePaymentMethods);
+    setPricingConfig(getLivePricingConfig());
+    const unsubPm = subscribePaymentMethods(setLivePaymentMethods);
+    const unsubPr = subscribePricingConfig(setPricingConfig);
+    return () => {
+      unsubPm();
+      unsubPr();
+    };
   }, []);
   const codEnabled = livePaymentMethods.length === 0 || isPaymentMethodEnabled(livePaymentMethods, 'cod');
   const kokoEnabled = livePaymentMethods.length === 0 || isPaymentMethodEnabled(livePaymentMethods, 'koko');
@@ -1206,6 +1216,22 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                   <span className="font-medium">Verified Fresh DOT Batches & Safe Doorstep Dispatch.</span>
                                 </div>
 
+                                {pricingConfig.requireWhatsAppConfirmAtCheckout && (
+                                  <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 cursor-pointer text-xs sm:text-sm text-slate-800">
+                                    <input
+                                      type="checkbox"
+                                      required
+                                      checked={whatsAppConfirmed}
+                                      onChange={(e) => setWhatsAppConfirmed(e.target.checked)}
+                                      className="mt-1 w-4 h-4 accent-emerald-600 shrink-0"
+                                    />
+                                    <span className="leading-snug font-medium">
+                                      I have confirmed today&apos;s price &amp; stock via WhatsApp.{' '}
+                                      <span className="text-slate-600">(අද දින මිල සහ තොග WhatsApp හරහා තහවුරු කර ඇත)</span>
+                                    </span>
+                                  </label>
+                                )}
+
                                 {/* 5. Dual Action Buttons (Back + Confirm WhatsApp) */}
                                 <div className="flex items-center gap-3 sm:gap-4 pt-2">
                                   <button
@@ -1219,8 +1245,8 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
 
                                   <button
                                     type="submit"
-                                    disabled={isSubmitting}
-                                    className="flex-1 flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 py-4 sm:py-4.5 px-6 text-sm sm:text-base font-bold text-white shadow-xl shadow-emerald-600/25 transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-75 cursor-pointer"
+                                    disabled={isSubmitting || (pricingConfig.requireWhatsAppConfirmAtCheckout && !whatsAppConfirmed)}
+                                    className="flex-1 flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 py-4 sm:py-4.5 px-6 text-sm sm:text-base font-bold text-white shadow-xl shadow-emerald-600/25 transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                   >
                                     {isSubmitting ? (
                                       <span className="flex items-center gap-2">

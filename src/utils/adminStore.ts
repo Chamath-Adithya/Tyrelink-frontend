@@ -1,4 +1,4 @@
-import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, PaymentMethodInfo, Product } from '../types';
+import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, PaymentMethodInfo, Product, StorePricingConfig } from '../types';
 import defaultCampaigns from '../data/campaigns.json';
 import defaultProducts from '../data/products.json';
 import defaultBrands from '../data/brands.json';
@@ -13,6 +13,7 @@ const PRODUCTS_KEY = 'tyrelink_products_override_v2';
 const BRANDS_KEY = 'tyrelink_brands_override_v1';
 const CATEGORIES_KEY = 'tyrelink_categories_override_v1';
 const PAYMENT_METHODS_KEY = 'tyrelink_payment_methods_override_v1';
+const PRICING_CONFIG_KEY = 'tyrelink_pricing_config_v1';
 
 // Custom Event Names
 export const ADMIN_EVENT_AUTH = 'tyrelink:admin-auth-changed';
@@ -21,6 +22,7 @@ export const ADMIN_EVENT_PRODUCTS = 'tyrelink:products-updated';
 export const ADMIN_EVENT_BRANDS = 'tyrelink:brands-updated';
 export const ADMIN_EVENT_CATEGORIES = 'tyrelink:categories-updated';
 export const ADMIN_EVENT_PAYMENTS = 'tyrelink:payment-methods-updated';
+export const ADMIN_EVENT_PRICING = 'tyrelink:pricing-config-updated';
 
 export function getAdminSession(): AdminSession | null {
   if (typeof window === 'undefined') return null;
@@ -480,4 +482,83 @@ export function subscribePaymentMethods(callback: (methods: PaymentMethodInfo[])
   const handler = (e: Event) => callback((e as CustomEvent<PaymentMethodInfo[]>).detail);
   window.addEventListener(ADMIN_EVENT_PAYMENTS, handler);
   return () => window.removeEventListener(ADMIN_EVENT_PAYMENTS, handler);
+}
+
+const DEFAULT_PRICING_CONFIG: StorePricingConfig = {
+  priceOnRequestMode: 'off',
+  requireWhatsAppConfirmAtCheckout: true,
+};
+
+export function getLivePricingConfig(): StorePricingConfig {
+  if (typeof window === 'undefined') return DEFAULT_PRICING_CONFIG;
+  try {
+    const raw = localStorage.getItem(PRICING_CONFIG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        priceOnRequestMode: parsed?.priceOnRequestMode || 'off',
+        requireWhatsAppConfirmAtCheckout: parsed?.requireWhatsAppConfirmAtCheckout ?? true,
+      };
+    }
+  } catch {}
+  return DEFAULT_PRICING_CONFIG;
+}
+
+export async function syncPricingConfigFromApi(): Promise<StorePricingConfig> {
+  try {
+    const res = await request<{ data?: StorePricingConfig[] }>('/v1/pricing-config', { method: 'GET' });
+    if (Array.isArray(res?.data) && res.data.length > 0) {
+      const cfg: StorePricingConfig = {
+        priceOnRequestMode: res.data[0]?.priceOnRequestMode || 'off',
+        requireWhatsAppConfirmAtCheckout: res.data[0]?.requireWhatsAppConfirmAtCheckout ?? true,
+      };
+      localStorage.setItem(PRICING_CONFIG_KEY, JSON.stringify(cfg));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PRICING, { detail: cfg }));
+      return cfg;
+    }
+  } catch {}
+  return getLivePricingConfig();
+}
+
+export async function saveLivePricingConfig(cfg: StorePricingConfig): Promise<{ success: boolean; error?: string }> {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(PRICING_CONFIG_KEY, JSON.stringify(cfg));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PRICING, { detail: cfg }));
+    } catch {}
+  }
+  try {
+    await request('/v1/admin/pricing-config', { method: 'PUT', body: JSON.stringify({ data: [cfg] }) });
+    return { success: true };
+  } catch (err: any) {
+    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
+    return { success: false, error: err?.message || 'Failed saving pricing settings' };
+  }
+}
+
+export function subscribePricingConfig(callback: (cfg: StorePricingConfig) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => callback((e as CustomEvent<StorePricingConfig>).detail);
+  window.addEventListener(ADMIN_EVENT_PRICING, handler);
+  return () => window.removeEventListener(ADMIN_EVENT_PRICING, handler);
+}
+
+export async function bulkSaveProducts(updatedList: Product[]): Promise<{ success: boolean; updatedCount: number }> {
+  const stamped = updatedList.map((p) => ({ ...p, updatedAt: new Date().toISOString() }));
+  const all = getLiveProducts();
+  const byId = new Map(stamped.map((p) => [p.id, p]));
+  const merged = all.map((p) => byId.get(p.id) || p);
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(PRODUCTS_KEY, JSON.stringify(merged));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PRODUCTS, { detail: merged }));
+      invalidateProductCache();
+    } catch {}
+  }
+  let okCount = 0;
+  for (const p of stamped) {
+    const res = await saveSingleProduct(p, false);
+    if (res.success) okCount++;
+  }
+  return { success: okCount > 0, updatedCount: stamped.length };
 }

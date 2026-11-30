@@ -100,6 +100,7 @@ export default function ProductEditorModal({
   const [galleryImages, setGalleryImages] = useState<string>('');
   const [isFlashDeal, setIsFlashDeal] = useState(false);
   const [isBestSeller, setIsBestSeller] = useState(false);
+  const [priceOnRequest, setPriceOnRequest] = useState(false);
   const [shortDescription, setShortDescription] = useState('');
   const [specs, setSpecs] = useState<Array<{ key: string; value: string }>>([
     { key: 'Brand', value: '' },
@@ -140,6 +141,7 @@ export default function ProductEditorModal({
       setGalleryImages((productToEdit.images || []).join('\n'));
       setIsFlashDeal(Boolean(productToEdit.isFlashDeal));
       setIsBestSeller(Boolean(productToEdit.isBestSeller));
+      setPriceOnRequest(Boolean(productToEdit.priceOnRequest));
       setShortDescription(productToEdit.shortDescription || '');
 
       const specList = Object.entries(productToEdit.specs || {})
@@ -176,6 +178,7 @@ export default function ProductEditorModal({
       setGalleryImages('');
       setIsFlashDeal(false);
       setIsBestSeller(false);
+      setPriceOnRequest(false);
       setShortDescription('');
       setSpecs([
         { key: 'Vehicle', value: '' },
@@ -290,6 +293,7 @@ export default function ProductEditorModal({
           warranty: '',
           isFlashDeal: Boolean(isFlashDeal),
           isBestSeller: Boolean(isBestSeller),
+          priceOnRequest: Boolean(priceOnRequest),
           shortDescription: shortDescription.trim() || title.trim(),
           specs: specsObj,
           faqs: faqs
@@ -332,6 +336,7 @@ export default function ProductEditorModal({
           isFeatured: true,
           isFlashDeal: Boolean(isFlashDeal),
           isBestSeller: Boolean(isBestSeller),
+          priceOnRequest: Boolean(priceOnRequest),
           shortDescription: shortDescription.trim() || title.trim(),
           specs: specsObj,
           faqs: faqs
@@ -1011,6 +1016,16 @@ export default function ProductEditorModal({
                 />
                 <Flame className="w-4 h-4 text-brand-400 fill-brand-400" />
                 <span className="font-bold text-brand-400">Best Seller</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={priceOnRequest}
+                  onChange={(e) => setPriceOnRequest(e.target.checked)}
+                  className="w-4 h-4 rounded text-emerald-500 bg-slate-950 border-slate-700 focus:ring-0"
+                />
+                <span className="font-bold text-emerald-400">WhatsApp for Today&apos;s Price (Hide Exact Price)</span>
               </label>
             </div>
 

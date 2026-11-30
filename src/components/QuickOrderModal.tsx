@@ -3,8 +3,14 @@ import { X, CheckCircle2, Truck, Send, AlertCircle, Phone, MapPin, User, CreditC
 import confetti from 'canvas-confetti';
 import { submitOrderLead } from '../services/leadService';
 import { getFlatDeliveryRate } from '../services/customerService';
-import { getLivePaymentMethods, subscribePaymentMethods, isPaymentMethodEnabled } from '../utils/adminStore';
-import type { PaymentMethodInfo } from '../types';
+import {
+  getLivePaymentMethods,
+  subscribePaymentMethods,
+  isPaymentMethodEnabled,
+  getLivePricingConfig,
+  subscribePricingConfig,
+} from '../utils/adminStore';
+import type { PaymentMethodInfo, StorePricingConfig } from '../types';
 
 interface QuickOrderModalProps {
   productId: string;
@@ -32,9 +38,17 @@ export default function QuickOrderModal({
   const [phone1, setPhone1] = useState('');
   const [phone2, setPhone2] = useState('');
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>(() => getLivePaymentMethods());
+  const [pricingConfig, setPricingConfig] = useState<StorePricingConfig>(() => getLivePricingConfig());
+  const [whatsAppConfirmed, setWhatsAppConfirmed] = useState(false);
   useEffect(() => {
     setPaymentMethods(getLivePaymentMethods());
-    return subscribePaymentMethods(setPaymentMethods);
+    setPricingConfig(getLivePricingConfig());
+    const unsubPm = subscribePaymentMethods(setPaymentMethods);
+    const unsubPr = subscribePricingConfig(setPricingConfig);
+    return () => {
+      unsubPm();
+      unsubPr();
+    };
   }, []);
   const codEnabled = isPaymentMethodEnabled(paymentMethods, 'cod');
   const otherEnabledMethods = paymentMethods.filter((m) => m.enabled && m.id !== 'cod');
@@ -304,10 +318,25 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
                 <span>Islandwide delivery in 1-3 working days. Pay cash when package arrives at your doorstep!</span>
               </div>
 
+              {pricingConfig.requireWhatsAppConfirmAtCheckout && (
+                <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 cursor-pointer text-[11px] text-slate-800">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={whatsAppConfirmed}
+                    onChange={(e) => setWhatsAppConfirmed(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0"
+                  />
+                  <span className="font-medium leading-snug">
+                    I have confirmed today&apos;s price &amp; stock via WhatsApp (අද දින මිල සහ තොග WhatsApp හරහා තහවුරු කර ඇත)
+                  </span>
+                </label>
+              )}
+
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 py-3.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-75"
+                disabled={isSubmitting || (pricingConfig.requireWhatsAppConfirmAtCheckout && !whatsAppConfirmed)}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 py-3.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">

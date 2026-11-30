@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Zap, ShoppingBag, Check, ShieldCheck, Truck, MessageCircle, Minus, Plus, Clock, AlertTriangle } from 'lucide-react';
 import { addToCart, openCheckoutModal } from '../utils/cartStore';
-import { getLiveProducts, ADMIN_EVENT_PRODUCTS } from '../utils/adminStore';
-import type { Product } from '../types';
+import {
+  getLiveProducts,
+  ADMIN_EVENT_PRODUCTS,
+  getLivePricingConfig,
+  syncPricingConfigFromApi,
+  subscribePricingConfig,
+} from '../utils/adminStore';
+import type { Product, StorePricingConfig } from '../types';
 
 interface ProductPurchaseActionsProps {
   product: Product;
@@ -10,10 +16,14 @@ interface ProductPurchaseActionsProps {
 
 export default function ProductPurchaseActions({ product }: ProductPurchaseActionsProps) {
   const [liveProduct, setLiveProduct] = useState<Product>(product);
+  const [pricingConfig, setPricingConfig] = useState<StorePricingConfig>(() => getLivePricingConfig());
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
+    setPricingConfig(getLivePricingConfig());
+    syncPricingConfigFromApi().then(setPricingConfig).catch(() => {});
+    const unsubPricing = subscribePricingConfig(setPricingConfig);
     const sync = () => {
       const found = getLiveProducts().find((p) => p.id === product.id || p.slug === product.slug);
       if (found) setLiveProduct(found);
@@ -27,8 +37,41 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
       }
     };
     window.addEventListener(ADMIN_EVENT_PRODUCTS, onUpdate);
-    return () => window.removeEventListener(ADMIN_EVENT_PRODUCTS, onUpdate);
+    return () => {
+      unsubPricing();
+      window.removeEventListener(ADMIN_EVENT_PRODUCTS, onUpdate);
+    };
   }, [product.id, product.slug]);
+
+  const isPriceHidden = Boolean(liveProduct.priceOnRequest) || pricingConfig.priceOnRequestMode === 'hidden';
+  const isIndicative = !isPriceHidden && pricingConfig.priceOnRequestMode === 'indicative';
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const priceStrong = document.querySelector<HTMLElement>('.pd-price strong');
+    if (priceStrong) {
+      if (isPriceHidden) {
+        priceStrong.textContent = "WhatsApp for Today's Price";
+        priceStrong.style.fontSize = 'clamp(20px, 2.2vw, 28px)';
+      } else if (isIndicative) {
+        priceStrong.textContent = `~Rs. ${liveProduct.price.toLocaleString('en-US')}`;
+        priceStrong.style.fontSize = '';
+      } else {
+        priceStrong.textContent = `Rs. ${liveProduct.price.toLocaleString('en-US')}`;
+        priceStrong.style.fontSize = '';
+      }
+    }
+    const priceNote = document.querySelector<HTMLElement>('.pd-price-note');
+    if (priceNote) {
+      if (isPriceHidden) {
+        priceNote.textContent = 'Daily market pricing · Message us on WhatsApp for today’s exact price & stock';
+      } else if (isIndicative) {
+        priceNote.textContent = 'Indicative price per item · Confirm today’s exact price via WhatsApp';
+      } else {
+        priceNote.textContent = 'Price per item · Confirm current stock with our team';
+      }
+    }
+  }, [isPriceHidden, isIndicative, liveProduct.price]);
 
   const lastUpdatedText = (() => {
     const raw = liveProduct.updatedAt || '2026-11-30T00:00:00Z';
@@ -121,8 +164,20 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
         </a>
       </div>
 
-      {/* Quantity Selector Bar with Max Limit Enforcement */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 px-5 sm:px-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs gap-2">
+      {isPriceHidden ? (
+        <a
+          href={whatsappInquiryUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full py-4 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.01] active:scale-95"
+        >
+          <MessageCircle className="w-5 h-5" />
+          <span>Confirm Today&apos;s Best Price via WhatsApp</span>
+        </a>
+      ) : (
+        <>
+          {/* Quantity Selector Bar with Max Limit Enforcement */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 px-5 sm:px-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs sm:text-sm font-bold text-slate-800">Quantity:</span>
           <span className="text-[11px] text-slate-500 font-mono">
@@ -191,6 +246,8 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
           )}
         </button>
       </div>
+        </>
+      )}
 
       {/* Trust & Guarantee Strip */}
       <div className="flex items-center justify-center gap-6 text-xs text-slate-500 pt-1 font-semibold">

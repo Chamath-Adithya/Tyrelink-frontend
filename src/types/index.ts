@@ -34,6 +34,7 @@ export interface Product {
   slug: string;
   title: string;
   updatedAt?: string;
+  priceOnRequest?: boolean;
   sinhalaTitle?: string;
   brand: string;
   category: ProductCategory;
@@ -95,6 +96,11 @@ export interface PaymentMethodInfo {
   installmentCount?: number;
   description?: string;
   enabled: boolean;
+}
+
+export interface StorePricingConfig {
+  priceOnRequestMode: 'off' | 'indicative' | 'hidden';
+  requireWhatsAppConfirmAtCheckout: boolean;
 }
 
 export interface OrderLead {

@@ -42,10 +42,14 @@ import {
   getLivePaymentMethods,
   saveLivePaymentMethods,
   syncPaymentMethodsFromApi,
+  getLivePricingConfig,
+  saveLivePricingConfig,
+  syncPricingConfigFromApi,
+  bulkSaveProducts,
 } from '../../utils/adminStore';
 import { compressProductImageFile } from '../../utils/imageCompress';
 import { logoutAdmin } from '../../services/authService';
-import type { BrandInfo, CampaignsData, CategoryInfo, PaymentMethodInfo, Product } from '../../types';
+import type { BrandInfo, CampaignsData, CategoryInfo, PaymentMethodInfo, Product, StorePricingConfig } from '../../types';
 import ProductEditorModal from './ProductEditorModal';
 import AdminLeadsModal from './AdminLeadsModal';
 import {
@@ -80,6 +84,8 @@ import {
   Upload,
   Image as ImageIcon,
   CreditCard,
+  Percent,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 type AdminProductItem = Product & {
@@ -93,6 +99,7 @@ type TabKey =
   | 'catalog'
   | 'taxonomy'
   | 'payments'
+  | 'pricing'
   | 'orders'
   | 'campaigns'
   | 'reviews'
@@ -166,6 +173,13 @@ export default function MerchantWorkspace() {
 
   // Payment Methods Management
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
+  const [pricingConfig, setPricingConfig] = useState<StorePricingConfig>(() => getLivePricingConfig());
+  const [bulkScope, setBulkScope] = useState<'all' | 'brand' | 'category'>('all');
+  const [bulkTarget, setBulkTarget] = useState<string>('');
+  const [bulkPercent, setBulkPercent] = useState<number>(5);
+  const [bulkRound100, setBulkRound100] = useState<boolean>(true);
+  const [csvUpdates, setCsvUpdates] = useState<Array<{ product: AdminProductItem; newPrice: number; newOriginalPrice?: number }>>([]);
+  const [applyingBulk, setApplyingBulk] = useState(false);
   const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   const [paymentForm, setPaymentForm] = useState<{
     name: string;
@@ -228,6 +242,7 @@ export default function MerchantWorkspace() {
     syncBrandsFromApi().then(setBrandsList).catch(() => {});
     syncCategoriesFromApi().then(setCategoriesList).catch(() => {});
     syncPaymentMethodsFromApi().then(setPaymentMethods).catch(() => {});
+    syncPricingConfigFromApi().then(setPricingConfig).catch(() => {});
     const unsub = subscribeAdmin((s) => setHasSession(Boolean(s)));
     const params = new URLSearchParams(window.location.search);
     const requestedTab = params.get('tab') as TabKey | null;
@@ -599,6 +614,7 @@ export default function MerchantWorkspace() {
     { id: 'catalog', label: 'Products & Stock', icon: <Package className="w-4 h-4" />, badge: items.length },
     { id: 'taxonomy', label: 'Brands & Categories', icon: <FolderTree className="w-4 h-4" />, badge: brandsList.length + categoriesList.length },
     { id: 'payments', label: 'Payment Methods', icon: <CreditCard className="w-4 h-4" />, badge: paymentMethods.filter((m) => m.enabled).length },
+    { id: 'pricing', label: 'Pricing & Bulk', icon: <Percent className="w-4 h-4" /> },
     { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" />, badge: stats?.newLeads },
     { id: 'campaigns', label: 'Deals & Trending', icon: <Zap className="w-4 h-4" /> },
     { id: 'reviews', label: 'Reviews', icon: <Star className="w-4 h-4" />, badge: stats?.pendingReviews },
@@ -1913,6 +1929,362 @@ export default function MerchantWorkspace() {
             </div>
           </div>
         )}
+
+        {/* TAB: PRICING & BULK UPDATES */}
+        {tab === 'pricing' && (() => {
+          const matchedBulkProducts = items.filter((p) => {
+            if (bulkScope === 'brand') return !bulkTarget || (p.brand || '').toLowerCase() === bulkTarget.toLowerCase();
+            if (bulkScope === 'category') return !bulkTarget || p.category === bulkTarget;
+            return true;
+          });
+
+          const calcAdjustedPrice = (base: number) => {
+            const raw = base * (1 + bulkPercent / 100);
+            if (bulkRound100) return Math.max(100, Math.round(raw / 100) * 100);
+            return Math.max(1, Math.round(raw));
+          };
+
+          const handleSavePricingMode = async (next: StorePricingConfig) => {
+            setPricingConfig(next);
+            const res = await saveLivePricingConfig(next);
+            if (res.success) notify('Store pricing & WhatsApp checkout guard updated!', 'ok');
+            else notify(res.error || 'Could not save pricing config.', 'err');
+          };
+
+          const handleApplyBulkPercent = async () => {
+            if (!bulkPercent || matchedBulkProducts.length === 0) return;
+            if (!window.confirm(`Apply ${bulkPercent > 0 ? '+' : ''}${bulkPercent}% to ${matchedBulkProducts.length} products?`)) return;
+            setApplyingBulk(true);
+            const updated = matchedBulkProducts.map((p) => ({
+              ...p,
+              price: calcAdjustedPrice(p.price),
+              originalPrice: p.originalPrice ? calcAdjustedPrice(p.originalPrice) : undefined,
+            }));
+            await bulkSaveProducts(updated);
+            setApplyingBulk(false);
+            await loadAll();
+            notify(`Updated prices for ${updated.length} products!`, 'ok');
+          };
+
+          const handleDownloadCsv = () => {
+            const header = 'id,sku,title,brand,category,price,originalPrice,inStock';
+            const rows = items.map((p) =>
+              [
+                p.id,
+                (p.sku || '').replace(/,/g, ' '),
+                `"${(p.title || '').replace(/"/g, '""')}"`,
+                `"${(p.brand || '').replace(/"/g, '""')}"`,
+                p.category,
+                p.price,
+                p.originalPrice || '',
+                p.inStock ? 'true' : 'false',
+              ].join(',')
+            );
+            const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tyrelink-price-sheet-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+          };
+
+          const handleCsvFileChange = async (file: File | undefined) => {
+            if (!file) return;
+            const text = await file.text();
+            const lines = text.split(/\r?\n/).filter((l) => l.trim());
+            if (lines.length < 2) {
+              notify('CSV file is empty or missing rows.', 'err');
+              return;
+            }
+            const headers = lines[0].split(',').map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ''));
+            const idIdx = headers.indexOf('id');
+            const skuIdx = headers.indexOf('sku');
+            const priceIdx = headers.indexOf('price');
+            const origIdx = headers.indexOf('originalprice');
+            if (priceIdx === -1 || (idIdx === -1 && skuIdx === -1)) {
+              notify('CSV must include "price" and either "sku" or "id" columns.', 'err');
+              return;
+            }
+            const parsed: Array<{ product: AdminProductItem; newPrice: number; newOriginalPrice?: number }> = [];
+            for (let i = 1; i < lines.length; i++) {
+              const cols = lines[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)?.map((c) => c.trim().replace(/^"|"$/g, '')) || lines[i].split(',').map((c) => c.trim());
+              const rowId = idIdx >= 0 ? cols[idIdx] : '';
+              const rowSku = skuIdx >= 0 ? cols[skuIdx] : '';
+              const newPrice = Number((cols[priceIdx] || '').replace(/[^\d.]/g, ''));
+              if (!newPrice || newPrice <= 0) continue;
+              const match = items.find(
+                (p) => (rowId && p.id === rowId) || (rowSku && (p.sku || '').toLowerCase() === rowSku.toLowerCase())
+              );
+              if (!match) continue;
+              const origRaw = origIdx >= 0 ? Number((cols[origIdx] || '').replace(/[^\d.]/g, '')) : 0;
+              parsed.push({
+                product: match,
+                newPrice: Math.round(newPrice),
+                newOriginalPrice: origRaw > newPrice ? Math.round(origRaw) : match.originalPrice,
+              });
+            }
+            setCsvUpdates(parsed);
+            notify(parsed.length ? `Matched ${parsed.length} products from CSV. Review and click Apply.` : 'No matching SKU or ID found in CSV.', parsed.length ? 'ok' : 'err');
+          };
+
+          const handleApplyCsvUpdates = async () => {
+            if (!csvUpdates.length) return;
+            setApplyingBulk(true);
+            await bulkSaveProducts(
+              csvUpdates.map((u) => ({
+                ...u.product,
+                price: u.newPrice,
+                originalPrice: u.newOriginalPrice,
+              }))
+            );
+            setApplyingBulk(false);
+            setCsvUpdates([]);
+            await loadAll();
+            notify(`Updated ${csvUpdates.length} products from CSV!`, 'ok');
+          };
+
+          return (
+            <div className="space-y-6 text-xs">
+              {/* 1. Store Price Display Mode & Checkout WhatsApp Guard */}
+              <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-5">
+                <div>
+                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                    <MessageCircle className="w-4 h-4 text-emerald-400" />
+                    <span>Price Display Mode &amp; WhatsApp Checkout Guard</span>
+                  </h2>
+                  <p className="text-slate-400 mt-1">
+                    Control how prices appear during market fluctuations and require customers to confirm today&apos;s price via WhatsApp before ordering.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {(
+                    [
+                      ['off', 'Exact Price (Normal)', 'Shows exact Rs. price & standard Order Now / Cart buttons.'],
+                      ['indicative', 'Indicative Price (~Rs.)', 'Shows "~Rs. 54,500" with "Confirm exact price via WhatsApp".'],
+                      ['hidden', 'WhatsApp for Best Price', 'Hides price on product page & directs all orders to WhatsApp.'],
+                    ] as const
+                  ).map(([mode, title, desc]) => {
+                    const active = pricingConfig.priceOnRequestMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => handleSavePricingMode({ ...pricingConfig, priceOnRequestMode: mode })}
+                        className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-emerald-500/15 border-emerald-500 text-white'
+                            : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                        }`}
+                      >
+                        <p className="font-black text-sm">{title}</p>
+                        <p className="text-[11px] text-slate-400 mt-1">{desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                  <div>
+                    <p className="font-bold text-white text-sm">
+                      Require &ldquo;Confirmed today&apos;s price &amp; stock via WhatsApp&rdquo; checkbox at Checkout
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Prevents customers from submitting orders with outdated prices without checking on WhatsApp first.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={pricingConfig.requireWhatsAppConfirmAtCheckout}
+                    onChange={(e) =>
+                      handleSavePricingMode({ ...pricingConfig, requireWhatsAppConfirmAtCheckout: e.target.checked })
+                    }
+                    className="w-5 h-5 accent-emerald-500 shrink-0"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* 2. Bulk Price % Adjuster */}
+                <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
+                  <div>
+                    <h2 className="text-base font-black text-white flex items-center gap-2">
+                      <Percent className="w-4 h-4 text-amber-400" />
+                      <span>Bulk Price % Adjuster</span>
+                    </h2>
+                    <p className="text-slate-400 mt-1">
+                      Increase or decrease prices across all products, a specific brand, or a category in one click.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-slate-300 font-bold">Target Group</span>
+                      <select
+                        value={bulkScope}
+                        onChange={(e) => {
+                          setBulkScope(e.target.value as 'all' | 'brand' | 'category');
+                          setBulkTarget('');
+                        }}
+                        className="w-full h-10 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                      >
+                        <option value="all">All Products ({items.length})</option>
+                        <option value="brand">By Brand</option>
+                        <option value="category">By Category</option>
+                      </select>
+                    </label>
+
+                    {bulkScope === 'brand' && (
+                      <label className="block space-y-1">
+                        <span className="text-slate-300 font-bold">Select Brand</span>
+                        <select
+                          value={bulkTarget}
+                          onChange={(e) => setBulkTarget(e.target.value)}
+                          className="w-full h-10 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                        >
+                          <option value="">All Brands</option>
+                          {brandsList.map((b) => (
+                            <option key={b.id} value={b.name}>{b.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+
+                    {bulkScope === 'category' && (
+                      <label className="block space-y-1">
+                        <span className="text-slate-300 font-bold">Select Category</span>
+                        <select
+                          value={bulkTarget}
+                          onChange={(e) => setBulkTarget(e.target.value)}
+                          className="w-full h-10 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                        >
+                          <option value="">All Categories</option>
+                          {categoriesList.map((c) => (
+                            <option key={c.id} value={c.id}>{c.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-slate-300 font-bold block">Percentage Change (%)</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[-10, -5, -3, 3, 5, 10].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => setBulkPercent(pct)}
+                          className={`px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer border ${
+                            bulkPercent === pct
+                              ? 'bg-amber-500 text-slate-950 border-amber-400'
+                              : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'
+                          }`}
+                        >
+                          {pct > 0 ? `+${pct}%` : `${pct}%`}
+                        </button>
+                      ))}
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={bulkPercent}
+                        onChange={(e) => setBulkPercent(Number(e.target.value))}
+                        className="w-24 h-9 px-3 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bulkRound100}
+                      onChange={(e) => setBulkRound100(e.target.checked)}
+                      className="accent-amber-500 w-4 h-4"
+                    />
+                    <span>Round adjusted prices to nearest Rs. 100</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    disabled={applyingBulk || matchedBulkProducts.length === 0 || bulkPercent === 0}
+                    onClick={handleApplyBulkPercent}
+                    className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer"
+                  >
+                    {applyingBulk
+                      ? 'Updating Prices...'
+                      : `Apply ${bulkPercent > 0 ? '+' : ''}${bulkPercent}% to ${matchedBulkProducts.length} Products`}
+                  </button>
+                </div>
+
+                {/* 3. CSV / Excel Quick Price Sheet Upload */}
+                <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
+                  <div>
+                    <h2 className="text-base font-black text-white flex items-center gap-2">
+                      <FileSpreadsheet className="w-4 h-4 text-sky-400" />
+                      <span>Excel / CSV Quick Price Sheet Upload</span>
+                    </h2>
+                    <p className="text-slate-400 mt-1">
+                      Download the current price sheet, edit prices in Excel or Google Sheets, and upload the CSV to update everything in seconds.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleDownloadCsv}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 text-sky-400" />
+                      <span>Download Price Sheet (CSV)</span>
+                    </button>
+
+                    <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      <span>Upload Updated CSV</span>
+                      <input
+                        type="file"
+                        accept=".csv,text/csv"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleCsvFileChange(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {csvUpdates.length > 0 && (
+                    <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                      <p className="font-bold text-emerald-400">
+                        Ready to update {csvUpdates.length} product{csvUpdates.length === 1 ? '' : 's'}:
+                      </p>
+                      <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                        {csvUpdates.slice(0, 12).map((u) => (
+                          <div key={u.product.id} className="flex items-center justify-between text-[11px] border-b border-slate-800/70 pb-1">
+                            <span className="text-slate-300 truncate max-w-[60%]">{u.product.title}</span>
+                            <span className="font-mono">
+                              <span className="text-slate-500 line-through mr-1.5">Rs. {u.product.price.toLocaleString()}</span>
+                              <span className="text-emerald-400 font-bold">Rs. {u.newPrice.toLocaleString()}</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={applyingBulk}
+                        onClick={handleApplyCsvUpdates}
+                        className="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-wider cursor-pointer"
+                      >
+                        {applyingBulk ? 'Applying CSV Updates...' : `Confirm & Update ${csvUpdates.length} Products`}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* TAB 6: SINGLE FLAT ISLANDWIDE DELIVERY FEE */}
         {tab === 'delivery' && (
