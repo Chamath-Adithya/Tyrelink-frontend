@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ArrowRight, PackagePlus, ShieldCheck, Loader2, CheckCircle2 } from 'lucide-react';
-import productsData from '../data/products.json';
+import productsData from '@catalog/products';
 import ProductCardSkeleton from './ProductCardSkeleton';
 import type { Product } from '../types';
 

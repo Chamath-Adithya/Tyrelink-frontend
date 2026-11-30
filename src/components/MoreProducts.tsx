@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import type {Product} from '../types';
 import {fetchProducts} from '../services/productService';
-import products from '../data/products.json';
+import products from '@catalog/products';
 
 export default function MoreProducts({current}:{current:Product}) {
   const [catalog,setCatalog]=useState<Product[]>(products as Product[]);

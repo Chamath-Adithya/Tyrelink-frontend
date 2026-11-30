@@ -1,7 +1,7 @@
 ---
 import SearchBar from './SearchBar';
 import CartNavButton from './CartNavButton';
-import categories from '../data/categories.json';
+import categories from '@catalog/categories';
 
 const currentPath = Astro.url.pathname;
 const isProductPage = currentPath.startsWith('/product') || currentPath.startsWith('/shop') || currentPath.startsWith('/category');
@@ -15,8 +15,8 @@ const filteredCategories = categories;
       <div class="flex items-center gap-3 font-medium truncate">
         <span class="inline-flex items-center gap-1.5 text-emerald-400 font-semibold truncate">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-          <span class="hidden sm:inline">Islandwide Cash on Delivery (COD) Available</span>
-          <span class="sm:hidden">Islandwide COD Available</span>
+          <span class="hidden sm:inline">Tyre and workshop enquiries · Walasmulla, Sri Lanka</span>
+          <span class="sm:hidden">TyreLink · Walasmulla</span>
         </span>
       </div>
 
@@ -56,7 +56,7 @@ const filteredCategories = categories;
         <!-- Desktop Live Search Bar (React Island) - Hidden on product/catalog pages -->
         {!isProductPage && (
           <div class="hidden lg:flex flex-1 max-w-xl mx-6">
-            <SearchBar client:load />
+            <SearchBar client:media="(min-width: 1024px)" />
           </div>
         )}
 
@@ -109,7 +109,7 @@ const filteredCategories = categories;
           </nav>
 
           <!-- Shopping Cart Nav Island Button -->
-          <CartNavButton client:load />
+          <CartNavButton client:media="(min-width: 1024px)" />
 
           <!-- WhatsApp Direct Order Action Button -->
           <a
@@ -127,7 +127,7 @@ const filteredCategories = categories;
 
         <!-- Mobile Header Actions (Cart + Menu Toggle) -->
         <div class="flex items-center gap-2 lg:hidden">
-          <CartNavButton client:load />
+          <CartNavButton client:media="(max-width: 1023.98px)" />
           <button
             id="mobile-menu-toggle"
             type="button"
@@ -145,7 +145,7 @@ const filteredCategories = categories;
       <!-- Mobile Search Bar (Hidden on product/catalog pages) -->
       {!isProductPage && (
         <div class="lg:hidden pb-3">
-          <SearchBar client:load />
+          <SearchBar client:media="(max-width: 1023.98px)" />
         </div>
       )}
     </div>

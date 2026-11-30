@@ -1,14 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import productsSeed from '../../data/products.json';
+import productsSeed from '@catalog/products';
 import defaultCampaigns from '../../data/campaigns.json';
 import { request } from '../../services/apiClient';
 import {
   invalidateDeliveryRateCache,
   getFlatDeliveryRate,
-  saveFlatDeliveryRateLocal,
-  getAdminReviewsLocal,
-  moderateAdminReviewLocal,
-  deleteAdminReviewLocal,
   type Review,
   type DeliveryRate,
 } from '../../services/customerService';
@@ -28,11 +24,8 @@ import {
   saveCampaignsData,
   exportDatabaseBackup,
   clearAdminSession,
-  getAdminSession,
-  subscribeAdmin,
   getLiveProducts,
   getCampaignsData,
-  setLocalProductsCache,
   getLiveBrands,
   getLiveCategories,
   saveLiveBrands,
@@ -122,7 +115,6 @@ const LEAD_STATUSES = [
 export default function MerchantWorkspace() {
   const [tab, setTab] = useState<TabKey>('overview');
   const [live, setLive] = useState(false);
-  const [hasSession, setHasSession] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: 'info' | 'ok' | 'err' } | null>(null);
 
@@ -228,12 +220,8 @@ export default function MerchantWorkspace() {
       return true;
     } catch (e: any) {
       setLive(false);
-      setItems(getLiveProducts() as AdminProductItem[]);
-      setCampaigns(getCampaignsData());
-      const localRate = await getFlatDeliveryRate();
-      setFlatRate(localRate);
-      setRateForm({ fee: localRate.fee, estimate: localRate.estimate });
-      if (showNotice) notify('Store data refreshed.', 'ok');
+      setItems([]);
+      notify('The store API is unavailable. Refresh to reconnect.', 'err');
       return false;
     } finally {
       setBusy(false);
@@ -241,7 +229,6 @@ export default function MerchantWorkspace() {
   }
 
   useEffect(() => {
-    setHasSession(Boolean(getAdminSession()));
     setBrandsList(getLiveBrands());
     setCategoriesList(getLiveCategories());
     setPaymentMethods(getLivePaymentMethods());
@@ -250,7 +237,6 @@ export default function MerchantWorkspace() {
     syncPaymentMethodsFromApi().then(setPaymentMethods).catch(() => {});
     syncPricingConfigFromApi().then(setPricingConfig).catch(() => {});
     syncHomeSectionsFromApi().then(setHomeSections).catch(() => {});
-    const unsub = subscribeAdmin((s) => setHasSession(Boolean(s)));
     const params = new URLSearchParams(window.location.search);
     const requestedTab = params.get('tab') as TabKey | null;
     loadAll(false).then((connected) => {
@@ -258,26 +244,12 @@ export default function MerchantWorkspace() {
         loadTabDetails(requestedTab, connected);
       }
     });
-    return () => unsub();
   }, []);
 
   async function loadTabDetails(next: TabKey, forceLive?: boolean) {
     setTab(next);
     const isLiveMode = forceLive ?? live;
-    if (!isLiveMode) {
-      if (next === 'orders') {
-        const l = await fetchAdminLeads();
-        setLeads(l);
-        const draft: Record<string, string> = {};
-        l.forEach((x) => {
-          draft[x.id] = x.adminNotes || '';
-        });
-        setNotesDraft(draft);
-      } else if (next === 'reviews') {
-        setReviews(getAdminReviewsLocal());
-      }
-      return;
-    }
+    if (!isLiveMode) return;
     setBusy(true);
     try {
       if (next === 'overview') {
@@ -323,12 +295,7 @@ export default function MerchantWorkspace() {
       notify('Select or edit at least 1 product row first.', 'info');
       return;
     }
-    if (!live) {
-      setLocalProductsCache(items);
-      setSelectedIds([]);
-      notify(`Saved ${changed.length} product update(s).`, 'ok');
-      return;
-    }
+    if (!live) return notify('Reconnect to the store API to save changes.', 'err');
     setBusy(true);
     try {
       await request('/v1/admin/catalog', {
@@ -368,12 +335,7 @@ export default function MerchantWorkspace() {
   }
 
   async function handleReviewModerate(id: string, status: Review['status']) {
-    if (!live) {
-      moderateAdminReviewLocal(id, status);
-      setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-      notify(`Review marked ${status}.`, 'ok');
-      return;
-    }
+    if (!live) return notify('Reconnect to the store API to save changes.', 'err');
     setBusy(true);
     try {
       await request(`/v1/admin/reviews/${encodeURIComponent(id)}`, {
@@ -391,12 +353,7 @@ export default function MerchantWorkspace() {
 
   async function handleReviewDelete(id: string) {
     if (!window.confirm('Delete this customer review permanently?')) return;
-    if (!live) {
-      deleteAdminReviewLocal(id);
-      setReviews((prev) => prev.filter((r) => r.id !== id));
-      notify('Review deleted.', 'ok');
-      return;
-    }
+    if (!live) return notify('Reconnect to the store API to save changes.', 'err');
     setBusy(true);
     try {
       await deleteAdminReview(id);
@@ -416,14 +373,7 @@ export default function MerchantWorkspace() {
       fee: Number(rateForm.fee),
       estimate: rateForm.estimate.trim() || '1–3 working days islandwide',
     };
-    if (!live) {
-      if (!getAdminSession()) return notify('Sign in at /admin to save delivery rate.', 'err');
-      saveFlatDeliveryRateLocal(nextRate);
-      setFlatRate(nextRate);
-      setStats((s) => (s ? { ...s, flatDeliveryFee: nextRate.fee } : s));
-      notify(`Saved islandwide delivery fee (Rs. ${nextRate.fee.toLocaleString()}).`, 'ok');
-      return;
-    }
+    if (!live) return notify('Reconnect to the store API to save changes.', 'err');
     setBusy(true);
     try {
       await request('/v1/admin/delivery-rates', {
@@ -466,7 +416,7 @@ export default function MerchantWorkspace() {
     return `${l.orderRef} ${l.customerName} ${l.phone1} ${l.address}`.toLowerCase().includes(q);
   });
 
-  const isAuthorized = live || hasSession;
+  const isAuthorized = live;
   const outOfStockCount = stats?.outOfStockProducts ?? items.filter((p) => !p.inStock).length;
   const flashDealCount = stats?.flashDealCount ?? items.filter((p) => p.isFlashDeal).length;
 
@@ -660,13 +610,15 @@ export default function MerchantWorkspace() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             {!isAuthorized ? (
+              <>
+              <button type="button" onClick={() => loadAll(true)} className="px-3 py-2 text-sm">Reconnect</button>
               <a
                 href="/admin"
                 className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Sign In</span>
-              </a>
+              </a></>
             ) : (
               <>
                 <button

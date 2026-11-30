@@ -4,7 +4,7 @@ const faqs = [
   {question:'Do I need an account to order?',answer:'No. Browse the collection, choose your products and use the cart or quick-order option. You can send your enquiry through WhatsApp without creating a customer account.'},
   {question:'How do I find the right tyre size?',answer:'Look for the size on your current tyre sidewall, such as 195/65 R15, and check your vehicle handbook. Send us a photo and your vehicle details if you need help. Our team can help confirm fitment before you order.'},
   {question:'Are online prices and stock final?',answer:'Please confirm the current price, available quantity and product details with our team before making payment. Availability and the final order total are confirmed when we discuss your order.'},
-  {question:'Can you arrange delivery?',answer:'We charge a single flat islandwide delivery rate across Sri Lanka. Contact us with your delivery details and we will confirm stock and dispatch timing.'},
+  {question:'Can you arrange delivery?',answer:'Send us your town, product and quantity. Our team will confirm delivery coverage, the charge and dispatch timing for your order.'},
   {question:'Can I collect my order?',answer:'Ask our team to confirm your items and arrange collection from TyreLink in Walasmulla. Our listed opening hours are 8:00 am to 5:00 pm daily. Calling ahead helps us prepare your order.'},
   {question:'Which payment methods can I use?',answer:'Our team will explain the payment options available for your order. Please confirm any cash-on-delivery or instalment arrangement, including its conditions, before paying.'},
   {question:'How do I check the manufacture date?',answer:'Ask our team to confirm the DOT manufacture date batch for the exact tyre you are buying before dispatch.'},
@@ -12,9 +12,9 @@ const faqs = [
   {question:'Where can I leave a Google review?',answer:'Our verified Google review link will be added once our business profile is connected. In the meantime, you can share feedback by phone, email or WhatsApp.'}
 ];
 ---
-<Layout title="Questions, answered | TyreLink" description="Straightforward answers about tyre sizes, guest orders, delivery, payment and product support at TyreLink." faq={faqs}>
+<Layout title="Tyre Sizing, Delivery and Ordering FAQ | TyreLink" description="Straightforward answers about tyre sizes, guest orders, delivery, payment and product support at TyreLink." faq={faqs}>
   <div class="tl-container">
-    <section class="tl-section"><p class="tl-eyebrow">Good to know</p><h1 class="tl-title">A clearer road<br />to the right choice.</h1><p class="tl-copy">Straightforward answers to the questions we hear most. If yours is not here, our team is a message away.</p></section>
+    <section class="tl-section"><p class="tl-eyebrow">Good to know</p><h1 class="tl-title">Buying from TyreLink</h1><p class="tl-copy">Straightforward answers to the questions we hear most. If yours is not here, our team is a message away.</p></section>
     <section class="faq-layout" aria-label="Frequently asked questions">
       <aside><p class="tl-eyebrow">Personal assistance</p><h2>Rather talk it through?</h2><p class="tl-copy">Send us your question or a photo of your tyre. Let’s work it out together.</p><a class="tl-button" href="https://wa.me/94712500420" target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a></aside>
       <div class="faq-list">{faqs.map((faq,index)=><details open={index===0}><summary><span>{faq.question}</span><span class="faq-plus" aria-hidden="true">+</span></summary><p class="faq-answer tl-copy">{faq.answer}</p></details>)}</div>

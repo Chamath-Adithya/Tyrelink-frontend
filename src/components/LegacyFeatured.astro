@@ -12,7 +12,7 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
       <h2 data-hs="feat-title">{featured.title}</h2>
     </div>
     <div class="flex items-center gap-3">
-      <button type="button" onclick="window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section',{detail:{section:'featured'}}))" class="hs-admin-edit hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Featured</button>
+      <button type="button" data-edit-section="featured" class="hs-admin-edit hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Featured</button>
       <a href={featured.ctaUrl} data-hs="feat-cta" class="legacy-link" target={isExt(featured.ctaUrl) ? '_blank' : undefined} rel={isExt(featured.ctaUrl) ? 'noopener noreferrer' : undefined}>{featured.ctaText} ↗</a>
     </div>
   </div>
@@ -34,6 +34,7 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
   </div>
 </section>
 <script>
+import { safeStoreLink } from '../utils/publicUrl';
 function initBrandJourney() {
  const section=document.querySelector<HTMLElement>('.brand-journey');
  const stage=section?.querySelector<HTMLElement>('.brand-stage');
@@ -124,7 +125,7 @@ function applyFeaturedConfig(cfg: any) {
   const t = document.querySelector('[data-hs="feat-title"]'); if (t && feat.title) t.textContent = feat.title;
   const cta = document.querySelector<HTMLAnchorElement>('[data-hs="feat-cta"]');
   if (cta && feat.ctaUrl) {
-    cta.href = feat.ctaUrl;
+    cta.href = safeStoreLink(feat.ctaUrl);
     cta.textContent = `${feat.ctaText || 'See the collection'} ↗`;
     if (isExt(feat.ctaUrl)) { cta.target = '_blank'; cta.rel = 'noopener noreferrer'; }
     else { cta.removeAttribute('target'); cta.removeAttribute('rel'); }
@@ -135,7 +136,7 @@ function applyFeaturedConfig(cfg: any) {
     feat.items.forEach((p: any) => {
       const a = document.createElement('a');
       a.className = 'reveal-scale revealed';
-      a.href = p.url || '/shop';
+      a.href = safeStoreLink(p.url);
       if (isExt(p.url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
       const img = document.createElement('img');
       img.src = p.image || '/hero-tyre.png';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, RotateCcw, ArrowRight } from 'lucide-react';
-import defaultCategories from '../data/categories.json';
+import defaultCategories from '@catalog/categories';
 import defaultBrands from '../data/brands.json';
 import type { BrandInfo, CategoryInfo } from '../types';
 import {

@@ -12,8 +12,8 @@ import {
   Sparkles,
   ExternalLink,
 } from 'lucide-react';
-import productsData from '../data/products.json';
-import defaultCategories from '../data/categories.json';
+import productsData from '@catalog/products';
+import defaultCategories from '@catalog/categories';
 import { fetchProducts } from '../services/productService';
 import { COMPARE_KEY, RECENT_KEY, SAVED_KEY, readIds, writeIds } from '../utils/shoppingStore';
 import {

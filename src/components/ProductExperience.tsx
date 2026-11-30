@@ -5,13 +5,10 @@ import {
   getReviews,
   submitReview,
   getDeliveryRates,
-  getAdminReviewsLocal,
-  moderateAdminReviewLocal,
-  deleteAdminReviewLocal,
   type Review,
   type DeliveryRate,
 } from '../services/customerService';
-import { request, isBackendUnavailableError } from '../services/apiClient';
+import { request } from '../services/apiClient';
 import { deleteAdminReview, fetchProductById } from '../services/productService';
 import { getAdminSession, subscribeAdmin, saveSingleProduct, getLiveProducts } from '../utils/adminStore';
 import { recordViewed, toggleSaved, readIds, SAVED_KEY } from '../utils/shoppingStore';
@@ -164,16 +161,8 @@ export default function ProductExperience({ product }: { product: Product }) {
             )
           );
         }
-      } catch (err) {
-        if (isBackendUnavailableError(err)) {
-          if (activeRef.current) {
-            setAdminReviews(
-              getAdminReviewsLocal().filter(
-                (r) => r.productId === product.id || r.productId === product.slug
-              )
-            );
-          }
-        }
+      } catch {
+        if (activeRef.current) setAdminReviews([]);
       }
     }
   };
@@ -272,13 +261,7 @@ export default function ProductExperience({ product }: { product: Product }) {
           if (res?.data) {
             setAdminReviews(res.data.filter((r) => r.productId === product.id || r.productId === product.slug));
           }
-        } catch (err) {
-          if (isBackendUnavailableError(err)) {
-            setAdminReviews(
-              getAdminReviewsLocal().filter((r) => r.productId === product.id || r.productId === product.slug)
-            );
-          }
-        }
+        } catch { setAdminReviews([]); }
       }
     } catch (error) {
       setMessage({
@@ -330,13 +313,6 @@ export default function ProductExperience({ product }: { product: Product }) {
       const fresh = await getReviews(product.id);
       setReviews(fresh);
     } catch (err: any) {
-      if (isBackendUnavailableError(err)) {
-        moderateAdminReviewLocal(id, status);
-        setAdminReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-        const fresh = await getReviews(product.id);
-        setReviews(fresh);
-        return;
-      }
       setMessage({ text: err?.message || 'Moderation failed', ok: false });
     }
   }
@@ -348,12 +324,6 @@ export default function ProductExperience({ product }: { product: Product }) {
       setAdminReviews((prev) => prev.filter((r) => r.id !== id));
       setReviews((prev) => prev.filter((r) => r.id !== id));
     } catch (err: any) {
-      if (isBackendUnavailableError(err)) {
-        deleteAdminReviewLocal(id);
-        setAdminReviews((prev) => prev.filter((r) => r.id !== id));
-        setReviews((prev) => prev.filter((r) => r.id !== id));
-        return;
-      }
       setMessage({ text: err?.message || 'Delete failed', ok: false });
     }
   }

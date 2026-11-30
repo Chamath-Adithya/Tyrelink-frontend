@@ -1,14 +1,15 @@
-import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, HomeSectionsConfig, PaymentMethodInfo, Product, StorePricingConfig } from '../types';
+import type { BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, HomeSectionsConfig, PaymentMethodInfo, Product, StorePricingConfig } from '../types';
 import defaultCampaigns from '../data/campaigns.json';
-import defaultProducts from '../data/products.json';
+import defaultProducts from '@catalog/products';
 import defaultBrands from '../data/brands.json';
-import defaultCategories from '../data/categories.json';
+import defaultCategories from '@catalog/categories';
 import defaultPaymentMethods from '../data/paymentMethods.json';
 import defaultHomeSections from '../data/homeSections.json';
-import { request, isBackendUnavailableError, clearStoredToken } from '../services/apiClient';
+import { request } from '../services/apiClient';
 import { createAdminProduct, updateAdminProduct, deleteAdminProduct, saveCampaignsToApi, invalidateProductCache } from '../services/productService';
 
-const SESSION_KEY = 'tyrelink_admin_session_v2';
+import { getAdminSession, saveAdminSession } from '../services/authService';
+export { ADMIN_EVENT_AUTH, clearAdminSession, getAdminSession, saveAdminSession, subscribeAdmin } from '../services/authService';
 const CAMPAIGNS_KEY = 'tyrelink_campaigns_override_v2';
 const PRODUCTS_KEY = 'tyrelink_products_override_v2';
 const BRANDS_KEY = 'tyrelink_brands_override_v1';
@@ -18,7 +19,6 @@ const PRICING_CONFIG_KEY = 'tyrelink_pricing_config_v1';
 const HOME_SECTIONS_KEY = 'tyrelink_home_sections_override_v1';
 
 // Custom Event Names
-export const ADMIN_EVENT_AUTH = 'tyrelink:admin-auth-changed';
 export const ADMIN_EVENT_CAMPAIGNS = 'tyrelink:campaigns-updated';
 export const ADMIN_EVENT_PRODUCTS = 'tyrelink:products-updated';
 export const ADMIN_EVENT_BRANDS = 'tyrelink:brands-updated';
@@ -26,48 +26,6 @@ export const ADMIN_EVENT_CATEGORIES = 'tyrelink:categories-updated';
 export const ADMIN_EVENT_PAYMENTS = 'tyrelink:payment-methods-updated';
 export const ADMIN_EVENT_PRICING = 'tyrelink:pricing-config-updated';
 export const ADMIN_EVENT_HOME_SECTIONS = 'tyrelink:home-sections-updated';
-
-export function getAdminSession(): AdminSession | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const session: AdminSession = JSON.parse(raw);
-
-    // Non-secret UI state only; real authorization relies on HttpOnly session cookie (12h expiry)
-    clearStoredToken();
-    const MAX_AGE = 12 * 60 * 60 * 1000;
-    if (!session.loginTime || Date.now() - session.loginTime > MAX_AGE) {
-      clearAdminSession();
-      return null;
-    }
-    return session;
-  } catch (err) {
-    console.error('Failed to parse admin session', err);
-    return null;
-  }
-}
-
-export function saveAdminSession(session: AdminSession): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    window.dispatchEvent(new CustomEvent(ADMIN_EVENT_AUTH, { detail: session }));
-  } catch (err) {
-    console.error('Failed to save admin session', err);
-  }
-}
-
-export function clearAdminSession(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(SESSION_KEY);
-    clearStoredToken();
-    window.dispatchEvent(new CustomEvent(ADMIN_EVENT_AUTH, { detail: null }));
-  } catch (err) {
-    console.error('Failed to clear admin session', err);
-  }
-}
 
 export function isEditModeActive(): boolean {
   const session = getAdminSession();
@@ -81,18 +39,6 @@ export function toggleEditMode(forceState?: boolean): boolean {
   session.editMode = typeof forceState === 'boolean' ? forceState : !session.editMode;
   saveAdminSession(session);
   return session.editMode;
-}
-
-export function subscribeAdmin(callback: (session: AdminSession | null) => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-
-  const handler = (e: Event) => {
-    const custom = e as CustomEvent<AdminSession | null>;
-    callback(custom.detail);
-  };
-
-  window.addEventListener(ADMIN_EVENT_AUTH, handler);
-  return () => window.removeEventListener(ADMIN_EVENT_AUTH, handler);
 }
 
 export function getCampaignsData(): CampaignsData {
@@ -123,6 +69,8 @@ export function isFlashSaleLive(config?: FlashSaleConfig): boolean {
  * Save Campaigns Data to Go API Backend + localStorage cache
  */
 export async function saveCampaignsData(data: CampaignsData): Promise<{ success: boolean; error?: string }> {
+  const result = await saveCampaignsToApi(data);
+  if (!result.success) return result;
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(CAMPAIGNS_KEY, JSON.stringify(data));
@@ -130,16 +78,6 @@ export async function saveCampaignsData(data: CampaignsData): Promise<{ success:
     } catch (e) {
       console.warn('Local campaign storage error', e);
     }
-  }
-  const apiRes = await saveCampaignsToApi(data);
-  if (!apiRes.success) {
-    if (apiRes.isOfflineFallback && getAdminSession()) {
-      return { success: true };
-    }
-    return {
-      success: false,
-      error: apiRes.error || 'Saved in browser only. Sign in and ensure API is connected to persist.',
-    };
   }
   return { success: true };
 }
@@ -188,6 +126,7 @@ export async function saveSingleProduct(
     ? await createAdminProduct(payload)
     : await updateAdminProduct(stampedProduct.id, payload);
 
+  if (!apiRes.success) return { success: false, error: apiRes.error || 'Product could not be saved.' };
   const savedProduct = apiRes.product || product;
   const allProducts = getLiveProducts();
   const updatedList = isNew
@@ -195,15 +134,6 @@ export async function saveSingleProduct(
     : allProducts.map((p) => (p.id === savedProduct.id ? savedProduct : p));
   setLocalProductsCache(updatedList);
 
-  if (!apiRes.success) {
-    if (apiRes.isOfflineFallback && getAdminSession()) {
-      return { success: true, product: savedProduct };
-    }
-    return {
-      success: false,
-      error: apiRes.error || 'Saved in this browser only. Sign in and connect the API to publish.',
-    };
-  }
   return { success: true, product: savedProduct };
 }
 
@@ -248,6 +178,8 @@ export async function toggleProductStock(productId: string, inStock: boolean): P
  * Delete a product from local cache, campaigns, and Go Backend API
  */
 export async function deleteLiveProduct(productId: string, permanent = false): Promise<{ success: boolean; error?: string }> {
+  const result = await deleteAdminProduct(productId, permanent);
+  if (!result.success) return result;
   const allProducts = getLiveProducts();
   const updated = allProducts.filter((p) => p.id !== productId && p.slug !== productId);
   setLocalProductsCache(updated);
@@ -268,13 +200,6 @@ export async function deleteLiveProduct(productId: string, permanent = false): P
     }
   }
 
-  const res = await deleteAdminProduct(productId, permanent);
-  if (!res.success) {
-    if (res.isOfflineFallback && getAdminSession()) {
-      return { success: true };
-    }
-    return { success: false, error: res.error || 'Could not remove from backend database' };
-  }
   return { success: true };
 }
 
@@ -406,35 +331,33 @@ export async function syncCategoriesFromApi(): Promise<CategoryInfo[]> {
 }
 
 export async function saveLiveBrands(brands: BrandInfo[]): Promise<{ success: boolean; error?: string }> {
+  try {
+    await request('/v1/admin/brands', { method: 'PUT', body: JSON.stringify({ data: brands }) });
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed saving brands' };
+  }
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(BRANDS_KEY, JSON.stringify(brands));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_BRANDS, { detail: brands }));
     } catch {}
   }
-  try {
-    await request('/v1/admin/brands', { method: 'PUT', body: JSON.stringify({ data: brands }) });
-    return { success: true };
-  } catch (err: any) {
-    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
-    return { success: false, error: err?.message || 'Failed saving brands' };
-  }
+  return { success: true };
 }
 
 export async function saveLiveCategories(categories: CategoryInfo[]): Promise<{ success: boolean; error?: string }> {
+  try {
+    await request('/v1/admin/categories', { method: 'PUT', body: JSON.stringify({ data: categories }) });
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed saving categories' };
+  }
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_CATEGORIES, { detail: categories }));
     } catch {}
   }
-  try {
-    await request('/v1/admin/categories', { method: 'PUT', body: JSON.stringify({ data: categories }) });
-    return { success: true };
-  } catch (err: any) {
-    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
-    return { success: false, error: err?.message || 'Failed saving categories' };
-  }
+  return { success: true };
 }
 
 export function subscribeBrands(callback: (brands: BrandInfo[]) => void): () => void {
@@ -473,19 +396,18 @@ export async function syncPaymentMethodsFromApi(): Promise<PaymentMethodInfo[]> 
 }
 
 export async function saveLivePaymentMethods(methods: PaymentMethodInfo[]): Promise<{ success: boolean; error?: string }> {
+  try {
+    await request('/v1/admin/payment-methods', { method: 'PUT', body: JSON.stringify({ data: methods }) });
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed saving payment methods' };
+  }
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(PAYMENT_METHODS_KEY, JSON.stringify(methods));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PAYMENTS, { detail: methods }));
     } catch {}
   }
-  try {
-    await request('/v1/admin/payment-methods', { method: 'PUT', body: JSON.stringify({ data: methods }) });
-    return { success: true };
-  } catch (err: any) {
-    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
-    return { success: false, error: err?.message || 'Failed saving payment methods' };
-  }
+  return { success: true };
 }
 
 export function subscribePaymentMethods(callback: (methods: PaymentMethodInfo[]) => void): () => void {
@@ -532,19 +454,18 @@ export async function syncPricingConfigFromApi(): Promise<StorePricingConfig> {
 }
 
 export async function saveLivePricingConfig(cfg: StorePricingConfig): Promise<{ success: boolean; error?: string }> {
+  try {
+    await request('/v1/admin/pricing-config', { method: 'PUT', body: JSON.stringify({ data: [cfg] }) });
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed saving pricing settings' };
+  }
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(PRICING_CONFIG_KEY, JSON.stringify(cfg));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PRICING, { detail: cfg }));
     } catch {}
   }
-  try {
-    await request('/v1/admin/pricing-config', { method: 'PUT', body: JSON.stringify({ data: [cfg] }) });
-    return { success: true };
-  } catch (err: any) {
-    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
-    return { success: false, error: err?.message || 'Failed saving pricing settings' };
-  }
+  return { success: true };
 }
 
 export function subscribePricingConfig(callback: (cfg: StorePricingConfig) => void): () => void {
@@ -603,19 +524,18 @@ export async function syncHomeSectionsFromApi(): Promise<HomeSectionsConfig> {
 }
 
 export async function saveLiveHomeSections(cfg: HomeSectionsConfig): Promise<{ success: boolean; error?: string }> {
+  try {
+    await request('/v1/admin/home-sections', { method: 'PUT', body: JSON.stringify({ data: [cfg] }) });
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed saving home sections' };
+  }
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify(cfg));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_HOME_SECTIONS, { detail: cfg }));
     } catch {}
   }
-  try {
-    await request('/v1/admin/home-sections', { method: 'PUT', body: JSON.stringify({ data: [cfg] }) });
-    return { success: true };
-  } catch (err: any) {
-    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
-    return { success: false, error: err?.message || 'Failed saving home sections' };
-  }
+  return { success: true };
 }
 
 export function subscribeHomeSections(callback: (cfg: HomeSectionsConfig) => void): () => void {

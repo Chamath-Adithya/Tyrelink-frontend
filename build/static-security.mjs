@@ -1,0 +1,32 @@
+import { createHash } from 'node:crypto';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Astro emits a small inline hydration runtime. Authorize its exact bytes per HTML page.
+export function staticSecurity(site, apiBase) {
+  const apiOrigin = new URL(apiBase || '/api', site).origin;
+  async function apply(directory) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) { await apply(path); continue; }
+      if (!entry.name.endsWith('.html')) continue;
+      const html = await readFile(path, 'utf8');
+      const hashes = new Set();
+      for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+        if (/\bsrc\s*=/i.test(attrs) || !body) continue;
+        hashes.add("'sha256-" + createHash('sha256').update(body.replace(/\r\n?/g, '\n')).digest('base64') + "'");
+      }
+      const policy = [
+        "default-src 'self'", "base-uri 'self'", "object-src 'none'", "form-action 'self'",
+        `script-src 'self' ${[...hashes].join(' ')}`, "script-src-attr 'none'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' https: data: blob:", "media-src 'self'", "frame-src https://www.youtube-nocookie.com",
+        `connect-src 'self'${apiOrigin === new URL(site).origin ? '' : ' ' + apiOrigin}`, "worker-src 'self'",
+      ].join('; ');
+      await writeFile(path, html.replace(/<head(\s[^>]*)?>/i, match =>
+        match + '<meta http-equiv="Content-Security-Policy" content="' + policy + '">'));
+    }
+  }
+  return { name: 'tyrelink-static-security', hooks: { 'astro:build:done': ({ dir }) => apply(fileURLToPath(dir)) } };
+}

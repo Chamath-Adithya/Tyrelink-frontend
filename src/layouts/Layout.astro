@@ -2,9 +2,9 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SEOHead from '../components/SEOHead.astro';
-import CartAndOrderModal from '../components/CartAndOrderModal';
+import CartHost from '../components/CartHost';
 import WhatsAppChatWidget from '../components/WhatsAppChatWidget';
-import AdminControlBar from '../components/admin/AdminControlBar';
+import MerchantGate from '../components/admin/MerchantGate';
 
 import type { Product } from '../types';
 import '../styles/global.css';
@@ -24,23 +24,17 @@ const { title, description, image, product, faq, breadcrumbs, itemList } = Astro
 ---
 
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="en-LK" data-theme="light" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
-    <script is:inline>document.documentElement.dataset.theme="light"; try { localStorage.removeItem("tyrelink-theme"); } catch {}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
-    <meta name="generator" content={Astro.generator} />
 
     <!-- Security & Privacy Meta Directives -->
-    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <!-- Performance & DNS Pre-fetch for CDNs -->
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link rel="dns-prefetch" href="https://images.unsplash.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
@@ -82,17 +76,18 @@ const { title, description, image, product, faq, breadcrumbs, itemList } = Astro
 
 
     <!-- Merchant Live Edit Mode & Control HUD Bar (Loads dynamically for logged-in admin) -->
-    <AdminControlBar client:load />
+    <MerchantGate client:load home={Astro.url.pathname === '/'} />
 
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-white focus:p-3">Skip to content</a>
     <Header />
-    <main class="flex-1">
+    <main id="main-content" class="flex-1">
       <slot />
     </main>
     <Footer />
-    <CartAndOrderModal client:load />
+    <CartHost client:load />
 
     <!-- Global Floating WhatsApp Support Quick Launcher & Chat Popup -->
-    <WhatsAppChatWidget client:load />
+    <WhatsAppChatWidget client:idle />
 
     <!-- =====================================================
          NEXT-LEVEL CINEMATIC SCROLL & INTERACTION ENGINE
@@ -273,16 +268,16 @@ const { title, description, image, product, faq, breadcrumbs, itemList } = Astro
 
         // Manage Service Worker: Unregister on localhost/dev to avoid stale cached pages
         if ('serviceWorker' in navigator) {
-          if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+          if (import.meta.env.DEV) {
             navigator.serviceWorker.getRegistrations().then((regs) => {
               for (const reg of regs) {
-                reg.unregister();
+                if (reg.active?.scriptURL === location.origin + '/sw.js') reg.unregister();
               }
             });
             if ('caches' in window) {
               caches.keys().then((keys) => {
                 for (const key of keys) {
-                  caches.delete(key);
+                  if (key.startsWith('tyrelink-')) caches.delete(key);
                 }
               });
             }

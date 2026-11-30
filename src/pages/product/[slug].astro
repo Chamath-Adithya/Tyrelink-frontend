@@ -9,9 +9,9 @@ import ProductAdminBar from '../../components/admin/ProductAdminBar';
 import ProductKokoBanner from '../../components/ProductKokoBanner';
 import ProductExperience from '../../components/ProductExperience';
 import ProductFaqSection from '../../components/ProductFaqSection';
-import productsData from '../../data/products.json';
+import productsData from '@catalog/products';
 import brandsData from '../../data/brands.json';
-import categoriesData from '../../data/categories.json';
+import categoriesData from '@catalog/categories';
 import type { BrandInfo, CategoryInfo, Product } from '../../types';
 import { resolveProductFaqs } from '../../utils/productFaq';
 import { findBrandMeta, findCategoryMeta } from '../../utils/taxonomyHelpers';
@@ -20,18 +20,17 @@ export function getStaticPaths() {
   return (productsData as Product[]).map(product => ({ params: { slug: product.slug }, props: { product } }));
 }
 const { product } = Astro.props as { product: Product };
-const relatedProducts = (productsData as Product[]).filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
 const brandMeta = findBrandMeta(brandsData as BrandInfo[], product.brand);
 const catMeta = findCategoryMeta(categoriesData as CategoryInfo[], product.category);
 const category = catMeta?.name || product.category.replaceAll('-', ' ');
 const faqs = resolveProductFaqs(product);
 const breadcrumbs = [
-  { name: 'Home', item: new URL('/', Astro.url).href },
-  { name: category, item: new URL(`/category/${product.category}`, Astro.url).href },
-  { name: product.title, item: Astro.url.href },
+  { name: 'Home', item: '/' },
+  { name: category, item: `/category/${product.category}/` },
+  { name: product.title, item: Astro.url.pathname },
 ];
 ---
-<Layout title={`${product.title} | TyreLink Sri Lanka`} description={`${product.shortDescription} View specifications, payment options and compare ${category} at TyreLink.`} image={product.featuredImage} product={product} breadcrumbs={breadcrumbs} faq={faqs}>
+<Layout title={`${product.title} | TyreLink Sri Lanka`} description={`${product.title}. ${product.shortDescription} Check specifications and ask TyreLink about availability.`} image={product.featuredImage} product={product} breadcrumbs={breadcrumbs} faq={faqs}>
   <article class="product-detail">
     <ProductAdminBar client:load product={product} />
     <nav class="pd-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={`/category/${product.category}`}>{category}</a><span>/</span><span aria-current="page">{product.title}</span></nav>
@@ -63,18 +62,18 @@ const breadcrumbs = [
               )}
             </a>
           </div>
-          <span class:list={['pd-stock', { 'pd-unavailable': !product.inStock }]}>{product.inStock ? 'Available to order' : 'Enquire about availability'}</span>
+          <span class:list={['pd-stock', { 'pd-unavailable': !product.inStock }]}>Confirm availability</span>
         </div>
         <h1>{product.title}</h1>
         <p class="pd-description product-speakable-summary">{product.shortDescription}</p>
         <a class="pd-spec-link" href="#product-specifications">Explore specifications ↓</a>
         <div class="pd-price-block">
           <div class="pd-price"><strong>Rs. {product.price.toLocaleString('en-US')}</strong>{product.originalPrice && product.originalPrice > product.price && <del>Rs. {product.originalPrice.toLocaleString('en-US')}</del>}</div>
-          <p class="pd-price-note">Price per item · Confirm current stock with our team</p>
+          <p class="pd-price-note">Indicative price per item · Confirm price and stock with our team</p>
           <ProductKokoBanner client:load product={product} />
         </div>
         <div id="main-buy-cta"><ProductPurchaseActions client:load product={product} /></div>
-        <div class="pd-assurance"><span>01 / Fitment guidance</span><span>02 / Islandwide flat-rate delivery</span><span>03 / Verified DOT batch dates</span></div>
+        <div class="pd-assurance"><span>01 / Fitment guidance</span><span>02 / Delivery enquiries</span><span>03 / Product specifications</span></div>
       </div>
     </div>
     <section class="pd-details" id="product-specifications" aria-labelledby="spec-title">
@@ -85,9 +84,9 @@ const breadcrumbs = [
         <dl class="pd-specs" data-pd-reveal>{Object.entries(product.specs || {}).filter(([key]) => key.toLowerCase() !== 'warranty').map(([key, value]) => <div><dt>{key}</dt><dd>{value}</dd></div>)}<div><dt>Brand</dt><dd>{product.brand}</dd></div></dl>
       </div>
     </section>
-    <div class="pd-video"><ProductVideoReview client:load productId={product.id} productTitle={product.title} youtubeId={product.youtubeReviewId} /></div>
-    <ProductExperience client:load product={product} />
-    <ProductFaqSection client:load product={product} defaultFaqs={faqs} />
+    <div class="pd-video"><ProductVideoReview client:visible productId={product.id} productTitle={product.title} youtubeId={product.youtubeReviewId} /></div>
+    <ProductExperience client:visible product={product} />
+    <ProductFaqSection client:visible product={product} defaultFaqs={faqs} />
     <MoreProducts client:visible current={product} />
   </article>
   <!-- =====================================================

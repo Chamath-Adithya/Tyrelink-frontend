@@ -31,6 +31,8 @@ export interface ProductFAQ {
 
 export interface Product {
   id: string;
+  sku?: string;
+  published?: boolean;
   slug: string;
   title: string;
   updatedAt?: string;

@@ -1,7 +1,7 @@
 ---
 import type { BrandInfo, CategoryInfo, Product } from '../types';
 import brandsData from '../data/brands.json';
-import categoriesData from '../data/categories.json';
+import categoriesData from '@catalog/categories';
 import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
 
 interface Props {
@@ -27,14 +27,14 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
 ---
 
 <div
-  onclick={`if (!event.target.closest('a, button')) window.location.href='/product/${product.slug}'`}
+  data-product-card
   class="product-card tyrelink-product-card bg-white reveal-scale w-full min-h-[168px] flex flex-row items-stretch p-3 sm:p-3.5 gap-3 sm:gap-4 group relative text-left rounded-2xl border border-slate-200/90 hover:border-[#e31b23]/70 shadow-sm hover:shadow-[0_12px_28px_rgba(15,23,42,0.1)] transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden select-none"
 >
   <!-- Admin Edit Quick Button (Shown only when Edit Mode is active) -->
   <button
     type="button"
     class="admin-edit-badge hidden z-30 absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/95 text-brand-300 border border-brand-500/60 shadow-lg text-[10px] font-bold items-center gap-1 hover:scale-105 active:scale-95 transition-all cursor-pointer backdrop-blur-md"
-    onclick={`event.preventDefault(); event.stopPropagation(); window.dispatchEvent(new CustomEvent('tyrelink:edit-product', { detail: { product: ${JSON.stringify(product).replace(/'/g, "\\'")} } }))`}
+    data-edit-product={JSON.stringify(product)}
   >
     <svg class="w-3 h-3 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
     <span>Edit</span>
@@ -78,7 +78,6 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
       aria-label={`Save ${product.title}`}
       data-save-product={product.id}
       aria-pressed="false"
-      onclick="event.preventDefault(); event.stopPropagation(); window.dispatchEvent(new CustomEvent('tyrelink:save-product', {detail:this.dataset.saveProduct}))"
     >
       <svg class="w-3.5 h-3.5 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
@@ -136,7 +135,6 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
               href="https://paykoko.com/"
               target="_blank"
               rel="noopener noreferrer"
-              onclick="event.stopPropagation()"
               class="tl-pm-koko inline-flex items-center gap-0.5 hover:opacity-80 transition-opacity"
               title="Pay with Koko (opens paykoko.com)"
             >
@@ -147,7 +145,6 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
               href="https://payzy.lk/"
               target="_blank"
               rel="noopener noreferrer"
-              onclick="event.stopPropagation()"
               class="tl-pm-payzy inline-flex items-center gap-0.5 hover:opacity-80 transition-opacity"
               title="Pay with PayZy (opens payzy.lk)"
             >
@@ -163,7 +160,6 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
           href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(waOrderMsg)}`}
           target="_blank"
           rel="noopener noreferrer"
-          onclick="event.stopPropagation()"
           title="Buy via WhatsApp"
           class="w-8 h-8 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center transition-all shadow-xs hover:scale-105 active:scale-95"
         >
@@ -191,3 +187,21 @@ window.addEventListener('tyrelink:save-product', (event:Event)=>{toggleSaved((ev
 window.addEventListener('tyrelink:shopping',syncSavedCards);document.addEventListener('astro:page-load',syncSavedCards);syncSavedCards();
 </script>
 <style>[data-save-product]:focus-visible{opacity:1;pointer-events:auto}[data-save-product][aria-pressed=true] svg{fill:currentColor}@media(hover:none){[data-save-product]{opacity:1;pointer-events:auto}}</style>
+
+<script>
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const card = event.target.closest<HTMLElement>('[data-product-card]');
+    if (!card) return;
+    const edit = event.target.closest<HTMLElement>('[data-edit-product]');
+    const save = event.target.closest<HTMLElement>('[data-save-product]');
+    if (edit?.dataset.editProduct) {
+      window.dispatchEvent(new CustomEvent('tyrelink:edit-product', { detail: { product: JSON.parse(edit.dataset.editProduct) } }));
+    } else if (save) {
+      event.preventDefault();
+      window.dispatchEvent(new CustomEvent('tyrelink:save-product', { detail: save.dataset.saveProduct }));
+    } else if (!event.target.closest('a, button')) {
+      card.querySelector<HTMLAnchorElement>('.product-image-stage')?.click();
+    }
+  });
+</script>

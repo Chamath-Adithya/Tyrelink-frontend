@@ -12,8 +12,8 @@ import {
   Edit3,
   LogOut,
 } from 'lucide-react';
-import { clearAdminSession, getAdminSession, saveAdminSession } from '../../utils/adminStore';
-import { loginAdmin, logoutAdmin, verifyAdminSession } from '../../services/authService';
+import { getAdminSession, saveAdminSession } from '../../utils/adminStore';
+import { loginAdmin, logoutAdmin, restoreAdminSession } from '../../services/authService';
 
 export default function AdminGatewayForm() {
   const [username, setUsername] = useState('admin');
@@ -26,13 +26,9 @@ export default function AdminGatewayForm() {
   const [activeUser, setActiveUser] = useState<string | null>(null);
 
   useEffect(() => {
-    const sess = getAdminSession();
-    if (!sess) return;
-    verifyAdminSession().then((ok) => {
+    restoreAdminSession(true).then((ok) => {
       if (ok) {
-        setActiveUser(sess.username || 'admin');
-      } else {
-        clearAdminSession();
+        setActiveUser(getAdminSession()?.username || 'admin');
       }
     });
   }, []);
@@ -48,7 +44,7 @@ export default function AdminGatewayForm() {
     setError(null);
 
     try {
-      const res = await loginAdmin(password.trim());
+      const res = await loginAdmin(password);
 
       if (res.success) {
         setSuccess(true);
@@ -74,14 +70,14 @@ export default function AdminGatewayForm() {
   };
 
   const handleSignOut = async () => {
-    await logoutAdmin();
-    clearAdminSession();
-    setActiveUser(null);
+    try { await logoutAdmin(); setActiveUser(null); }
+    catch { setError('Sign-out could not be confirmed. Please try again.'); }
   };
 
   if (activeUser) {
     return (
       <div className="w-full max-w-md mx-auto">
+        {error && <p role="alert">{error}</p>}
         <div className="relative rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-8 space-y-6 text-left text-white">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">

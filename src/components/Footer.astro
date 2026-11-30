@@ -1,5 +1,5 @@
 ---
-import categories from '../data/categories.json';
+import categories from '@catalog/categories';
 import paymentMethods from '../data/paymentMethods.json';
 ---
 
@@ -249,9 +249,7 @@ import paymentMethods from '../data/paymentMethods.json';
             </span>
           )
         ))}
-        <span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-emerald-400">
-          WhatsApp Verified
-        </span>
+
       </div>
     </div>
   </div>
@@ -267,12 +265,20 @@ import paymentMethods from '../data/paymentMethods.json';
       const list = JSON.parse(raw);
       if (!Array.isArray(list)) return;
       const active = list.filter((m: any) => m && m.enabled);
-      const badges = active.map((m: any) =>
-        m.image
-          ? `<span class="px-2 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300 inline-flex items-center gap-1.5" title="${m.name}"><img src="${m.image}" alt="${m.name}" class="h-3 object-contain brightness-95" />${m.isInstallment ? '<span class="text-[9px] text-neutral-400">BNPL</span>' : ''}</span>`
-          : `<span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300">${m.name}</span>`
-      ).join('');
-      wrap.innerHTML = badges + '<span class="px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-emerald-400">WhatsApp Verified</span>';
+      wrap.replaceChildren(...active.map(method => {
+        const badge = document.createElement('span');
+        badge.className = 'px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-medium text-neutral-300 inline-flex items-center gap-1.5';
+        badge.title = String(method.name);
+        if (method.image) {
+          const img = document.createElement('img');
+          img.src = method.image;
+          img.alt = badge.title;
+          img.className = 'h-3 object-contain brightness-95';
+          badge.append(img);
+          if (method.isInstallment) badge.append('BNPL');
+        } else { badge.textContent = badge.title; }
+        return badge;
+      }));
     } catch {}
   }
   syncFooterPaymentBadges();

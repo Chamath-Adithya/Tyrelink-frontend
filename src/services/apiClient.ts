@@ -6,12 +6,12 @@
 
 const getApiBaseUrl = (): string => {
   if (typeof window !== 'undefined') {
-    const envUrl = (import.meta as any).env?.PUBLIC_API_BASE_URL;
+    const envUrl = import.meta.env.PUBLIC_API_BASE_URL;
     if (envUrl) return envUrl.replace(/\/$/, '');
 
     const hostname = window.location.hostname;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return 'http://localhost:8080';
+    if (import.meta.env.DEV && (hostname === 'localhost' || hostname === '127.0.0.1')) {
+      return `http://${hostname}:8080`;
     }
   }
   return '/api';
@@ -58,7 +58,7 @@ export async function request<T = any>(
     ...(fetchOpts.headers as Record<string, string>),
   };
 
-  if (!(fetchOpts.body instanceof FormData) && !headers['Content-Type']) {
+  if (fetchOpts.body && !(fetchOpts.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -87,6 +87,9 @@ export async function request<T = any>(
       throw err;
     }
 
+    if (res.status === 401 && endpoint.startsWith('/v1/admin/') && !endpoint.endsWith('/login') && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('tyrelink:session-expired'));
+    }
     if (!res.ok) {
       const errMsg =
         typeof data === 'object' && data?.error
@@ -109,7 +112,7 @@ export async function request<T = any>(
     }
     if (err?.name === 'TypeError' && String(err?.message).toLowerCase().includes('fetch')) {
       err.isNetworkOrStaticFallback = true;
-      console.warn(`[Tyrelink API] Backend unreachable at ${url}`);
+      
     }
     throw err;
   } finally {

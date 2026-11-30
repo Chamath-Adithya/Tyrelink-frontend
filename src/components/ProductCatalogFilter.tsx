@@ -17,8 +17,8 @@ import {
   Loader2,
   Edit3
 } from 'lucide-react';
-import productsData from '../data/products.json';
-import categoriesData from '../data/categories.json';
+import productsData from '@catalog/products';
+import categoriesData from '@catalog/categories';
 import ProductCardSkeleton from './ProductCardSkeleton';
 import type { Product, PaymentMethodInfo, BrandInfo, CategoryInfo } from '../types';
 import {
@@ -75,14 +75,14 @@ export default function ProductCatalogFilter({
   useEffect(() => {
     // 1. Fetch from Go Backend API
     fetchProducts().then((res) => {
-      if (Array.isArray(res.products) && res.products.length > 0) {
+      if (Array.isArray(res.products)) {
         setProducts(res.products);
       }
     });
 
     // 2. Listen to admin updates in real time
     const handleUpdate = (e: any) => {
-      if (Array.isArray(e.detail) && e.detail.length > 0) {
+      if (Array.isArray(e.detail)) {
         setProducts(e.detail);
       }
     };

@@ -43,7 +43,7 @@ import {
 
 type PaymentMethod = string;
 
-export default function CartAndOrderModal() {
+export default function CartAndOrderModal({ intent }: { intent: { checkout?: CheckoutPayload } }) {
   const [livePaymentMethods, setLivePaymentMethods] = useState<PaymentMethodInfo[]>([]);
   const [pricingConfig, setPricingConfig] = useState<StorePricingConfig>(() => getLivePricingConfig());
   const [whatsAppConfirmed, setWhatsAppConfirmed] = useState(false);
@@ -83,55 +83,47 @@ export default function CartAndOrderModal() {
   const [courierFee, setCourierFee] = useState<number>(COURIER_CHARGE);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [handoff, setHandoff] = useState<{ url: string; saved: boolean } | null>(null);
 
   // Initialize and listen to custom events
   useEffect(() => {
     setCartItems(getCart());
 
-    const refreshFlatFee = () => {
-      getFlatDeliveryRate().then((r) => setCourierFee(r.fee)).catch(() => {});
-    };
-
     const handleCartUpdated = (e: CustomEvent<CartItem[]>) => {
       setCartItems(e.detail || getCart());
-    };
-
-    const handleOpenCart = () => {
-      setCartItems(getCart());
-      setIsCartOpen(true);
-      refreshFlatFee();
     };
 
     const handleCloseCart = () => {
       setIsCartOpen(false);
     };
 
-    const handleOpenCheckout = (e: CustomEvent<CheckoutPayload>) => {
-      if (e.detail?.items && e.detail.items.length > 0) {
-        setCheckoutItems(e.detail.items);
-        setIsFromCart(false);
-        setIsCartOpen(false);
-        setCheckoutStep(1);
-        setStepDirection('forward');
-        setErrorMessage(null);
-        setIsCheckoutOpen(true);
-        refreshFlatFee();
-      }
-    };
-
     window.addEventListener('tyrelink:cart-updated', handleCartUpdated as EventListener);
-    window.addEventListener('tyrelink:open-cart', handleOpenCart);
     window.addEventListener('tyrelink:close-cart', handleCloseCart);
-    window.addEventListener('tyrelink:open-checkout', handleOpenCheckout as EventListener);
 
     return () => {
       window.removeEventListener('tyrelink:cart-updated', handleCartUpdated as EventListener);
-      window.removeEventListener('tyrelink:open-cart', handleOpenCart);
       window.removeEventListener('tyrelink:close-cart', handleCloseCart);
-      window.removeEventListener('tyrelink:open-checkout', handleOpenCheckout as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    setHandoff(null);
+    if (intent.checkout?.items.length) {
+      setCheckoutItems(intent.checkout.items);
+      setIsFromCart(false);
+      setIsCartOpen(false);
+      setCheckoutStep(1);
+      setStepDirection('forward');
+      setErrorMessage(null);
+      setHandoff(null);
+      setIsCheckoutOpen(true);
+    } else {
+      setCartItems(getCart());
+      setIsCartOpen(true);
+    }
+    getFlatDeliveryRate().then(rate => setCourierFee(rate.fee)).catch(() => {});
+  }, [intent]);
+
 
   // Lock body scroll and hide background floating widgets when either drawer or modal is open
   useEffect(() => {
@@ -185,7 +177,8 @@ export default function CartAndOrderModal() {
     setCheckoutStep(1);
     setStepDirection('forward');
     setErrorMessage(null);
-    setIsCheckoutOpen(true);
+    setHandoff(null);
+      setIsCheckoutOpen(true);
   };
 
   const validatePhone = (num: string) => {
@@ -243,7 +236,7 @@ export default function CartAndOrderModal() {
     }
 
     setIsSubmitting(true);
-    const orderRef = `TL-${Date.now().toString().slice(-8)}`;
+    const orderRef = `TL-${crypto.randomUUID()}`;
 
     // Prepare Async Backend Payload
     const orderPayload = {
@@ -260,10 +253,13 @@ export default function CartAndOrderModal() {
       timestamp: new Date().toISOString()
     };
 
+    let saved: boolean;
     try {
-      await submitOrderLead(orderPayload);
+      ({ saved } = await submitOrderLead(orderPayload));
     } catch (err) {
-      console.warn('Backend order logging skipped, continuing to WhatsApp:', err);
+      setErrorMessage(err instanceof Error ? err.message : 'Please check your order and try again.');
+      setIsSubmitting(false);
+      return;
     }
 
     // Festive Confetti
@@ -283,7 +279,7 @@ export default function CartAndOrderModal() {
       return `${idx + 1}. *${item.title}*${upgrades}\n   Quantity: ${item.quantity} × Rs. ${item.price.toLocaleString('en-US')} = Rs. ${(item.price * item.quantity).toLocaleString('en-US')}`;
     }).join('\n\n');
 
-    const message = `*Tyrelink - NEW ORDER CONFIRMATION*
+    const message = `*TyreLink order enquiry*
 ━━━━━━━━━━━━━━━━━━━━━━━
 📦 *ORDERED ITEMS:*
 ${itemsFormatted}
@@ -291,7 +287,7 @@ ${itemsFormatted}
 ━━━━━━━━━━━━━━━━━━━━━━━
 💰 *Subtotal:* Rs. ${checkoutSubtotal.toLocaleString('en-US')}
 🚚 *Courier Delivery Charge:* Rs. ${courierFee.toLocaleString('en-US')}
-🔥 *TOTAL PAYABLE AMOUNT:* Rs. ${checkoutGrandTotal.toLocaleString('en-US')}
+🔥 *Estimated total:* Rs. ${checkoutGrandTotal.toLocaleString('en-US')}
 ━━━━━━━━━━━━━━━━━━━━━━━
 💳 *Payment Method:* ${paymentMethod}
 
@@ -305,18 +301,8 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
     const whatsappNumber = '94712500420';
     const waUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
-    setIsSuccess(true);
-
-    if (isFromCart) {
-      clearCart();
-    }
-
-    setTimeout(() => {
-      window.open(waUrl, '_blank');
-      setIsSubmitting(false);
-      setIsCheckoutOpen(false);
-      setIsSuccess(false);
-    }, 1200);
+    setHandoff({ url: waUrl, saved });
+    setIsSubmitting(false);
   };
 
   return (
@@ -596,14 +582,15 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
               )}
 
               {/* Success State */}
-              {isSuccess ? (
+              {handoff ? (
                 <div className="py-20 px-6 text-center space-y-4">
                   <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto animate-bounce shadow-lg shadow-emerald-500/20">
                     <CheckCircle2 className="w-12 h-12" />
                   </div>
                   <div className="space-y-2">
-                    <h4 className="text-2xl sm:text-3xl font-black text-slate-900 font-display">Order Prepared!</h4>
-                    <p className="text-sm sm:text-base text-slate-600 font-sinhala">WhatsApp වෙත යොමු කරමින් පවතී. කරුණාකර රැඳී සිටින්න...</p>
+                    <h4 className="text-2xl font-bold">Your enquiry is ready</h4>
+                    <p className="text-sm text-slate-600" role="status">{handoff.saved ? 'Enquiry saved. Send your message to confirm price and availability with TyreLink.' : 'The store server is unavailable. Send your enquiry directly to TyreLink on WhatsApp.'}</p>
+                    <a className="tl-button" href={handoff.url} target="_blank" rel="noopener noreferrer" onClick={() => { if (isFromCart) clearCart(); setHandoff(null); setIsCheckoutOpen(false); }}>Continue to WhatsApp</a>
                   </div>
                 </div>
               ) : (

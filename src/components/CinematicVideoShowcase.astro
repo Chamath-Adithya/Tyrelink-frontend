@@ -14,11 +14,10 @@
         <video 
           id="cinema-player"
           class="cinema-video"
-          autoplay
           loop
           muted
           playsinline
-          preload="metadata"
+          preload="none"
           poster="/videos/tyrelink-cinematic-poster.webp"
         >
           <source src="/videos/tyrelink-cinematic.mp4" type="video/mp4" />
@@ -72,15 +71,19 @@
     update();
     const conn = (navigator as any).connection;
     const lowBandwidth = Boolean(conn?.saveData || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g');
-    if (lowBandwidth) {
-      video.preload = 'none';
-      video.pause();
-    } else if (!motion.matches) {
-      video.play().catch(() => {});
-    } else {
-      video.pause();
-    }
-    cleanupCinema = () => { cancelAnimationFrame(pending); window.removeEventListener('scroll',schedule); window.removeEventListener('resize',schedule); motion.removeEventListener('change',schedule); };
+    let inView = false;
+    const syncPlayback = () => {
+      if (inView && !document.hidden && !motion.matches && !lowBandwidth) video!.play().catch(() => {});
+      else video!.pause();
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPlayback();
+    });
+    visibility.observe(video);
+    motion.addEventListener('change', syncPlayback);
+    document.addEventListener('visibilitychange', syncPlayback);
+    cleanupCinema = () => { visibility.disconnect(); video!.pause(); motion.removeEventListener('change', syncPlayback); document.removeEventListener('visibilitychange', syncPlayback); cancelAnimationFrame(pending); window.removeEventListener('scroll',schedule); window.removeEventListener('resize',schedule); motion.removeEventListener('change',schedule); };
   }
   initCinema();
   document.addEventListener('astro:page-load',initCinema);

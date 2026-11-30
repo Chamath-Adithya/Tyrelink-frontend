@@ -14,7 +14,10 @@ function createPencilButton(label: string, onClick: () => void): HTMLButtonEleme
     'tl-inline-edit-btn inline-flex items-center gap-1 ml-2 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold tracking-normal leading-none font-sans whitespace-nowrap shadow-sm transition-colors cursor-pointer align-middle';
   btn.style.letterSpacing = '0.01em';
   btn.title = label;
-  btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>${label}</span>`;
+  btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
+  const caption = document.createElement('span');
+  caption.textContent = label;
+  btn.append(caption);
   btn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -92,11 +95,14 @@ export default function ProductInlineEditor({
 
     const priceWrap = document.querySelector<HTMLElement>('.pd-price');
     if (priceWrap) {
-      const origHtml =
-        liveProduct.originalPrice && liveProduct.originalPrice > liveProduct.price
-          ? `<del>Rs. ${Number(liveProduct.originalPrice).toLocaleString('en-US')}</del>`
-          : '';
-      priceWrap.innerHTML = `<strong>Rs. ${Number(liveProduct.price).toLocaleString('en-US')}</strong>${origHtml}`;
+      const price = document.createElement('strong');
+      price.textContent = `Rs. ${Number(liveProduct.price).toLocaleString('en-US')}`;
+      priceWrap.replaceChildren(price);
+      if (liveProduct.originalPrice && liveProduct.originalPrice > liveProduct.price) {
+        const original = document.createElement('del');
+        original.textContent = `Rs. ${Number(liveProduct.originalPrice).toLocaleString('en-US')}`;
+        priceWrap.append(original);
+      }
     }
 
     const mainImg = document.querySelector<HTMLImageElement>('#gallery-main-stage img');
@@ -109,10 +115,16 @@ export default function ProductInlineEditor({
       const entries = Object.entries(liveProduct.specs || {}).filter(
         ([k]) => k.toLowerCase() !== 'warranty'
       );
-      specsDl.innerHTML =
-        entries
-          .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
-          .join('') + `<div><dt>Brand</dt><dd>${liveProduct.brand || ''}</dd></div>`;
+      entries.push(['Brand', liveProduct.brand || '']);
+      specsDl.replaceChildren(...entries.map(([key, value]) => {
+        const row = document.createElement('div');
+        const term = document.createElement('dt');
+        const detail = document.createElement('dd');
+        term.textContent = key;
+        detail.textContent = String(value);
+        row.append(term, detail);
+        return row;
+      }));
     }
 
     // 2. Remove existing inline pencil triggers before re-attaching

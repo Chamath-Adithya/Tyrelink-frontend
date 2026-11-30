@@ -1,10 +1,8 @@
 ---
 import homeSections from '../data/homeSections.json';
-import HomeSectionsInlineEditor from './admin/HomeSectionsInlineEditor';
 const { accessories, batteries } = homeSections;
 const isExt = (url: string) => /^https?:\/\//i.test(url || '');
 ---
-<HomeSectionsInlineEditor client:load />
 <section class="legacy-section reveal" id="home-accessories-section" aria-labelledby="accessories-heading">
   <div class="legacy-heading">
     <div>
@@ -13,7 +11,7 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
       <p data-hs="acc-desc">{accessories.description}</p>
     </div>
     <div class="flex items-center gap-3">
-      <button type="button" onclick="window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section',{detail:{section:'accessories'}}))" class="hs-admin-edit hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Accessories</button>
+      <button type="button" data-edit-section="accessories" class="hs-admin-edit hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Accessories</button>
       <a class="legacy-link" data-hs="acc-cta" href={accessories.ctaUrl} target={isExt(accessories.ctaUrl) ? '_blank' : undefined} rel={isExt(accessories.ctaUrl) ? 'noopener noreferrer' : undefined}>{accessories.ctaText} ↗</a>
     </div>
   </div>
@@ -35,7 +33,7 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
     <div>
       <div class="flex items-center gap-3 flex-wrap">
         <span class="legacy-kicker" data-hs="bat-kicker">{batteries.kicker}</span>
-        <button type="button" onclick="window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section',{detail:{section:'batteries'}}))" class="hs-admin-edit hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Batteries</button>
+        <button type="button" data-edit-section="batteries" class="hs-admin-edit hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Batteries</button>
       </div>
       <h2 id="battery-heading" data-hs="bat-title">{batteries.title}</h2>
       <p data-hs="bat-desc">{batteries.description}</p>
@@ -46,7 +44,8 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
 </section>
 
 <script>
-import { syncHomeSectionsFromApi } from '../utils/adminStore';
+import { safeStoreLink } from '../utils/publicUrl';
+import { isEditModeActive, syncHomeSectionsFromApi } from '../utils/adminStore';
 const media=Array.from(document.querySelectorAll<HTMLElement>('.accessories-photo,.battery-feature img'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let pending=0;
@@ -59,7 +58,7 @@ function applyCollectionsConfig(cfg: any) {
   const isExt = (u: string) => /^https?:\/\//i.test(u || '');
   const setLink = (el: HTMLAnchorElement | null, url: string, label: string) => {
     if (!el || !url) return;
-    el.href = url;
+    el.href = safeStoreLink(url);
     el.textContent = `${label} ↗`;
     if (isExt(url)) { el.target = '_blank'; el.rel = 'noopener noreferrer'; }
     else { el.removeAttribute('target'); el.removeAttribute('rel'); }
@@ -78,7 +77,7 @@ function applyCollectionsConfig(cfg: any) {
       acc.items.forEach((item: any) => {
         const a = document.createElement('a');
         a.className = 'reveal-scale revealed';
-        a.href = item.url || '/shop';
+        a.href = safeStoreLink(item.url);
         if (isExt(item.url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
         const img = document.createElement('img');
         img.src = item.image || '/hero-tyre.png';
@@ -105,11 +104,13 @@ function applyCollectionsConfig(cfg: any) {
   }
 }
 
+document.querySelectorAll<HTMLElement>('[data-edit-section]').forEach(button => {
+  button.addEventListener('click', () => window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section',
+    { detail: { section: button.dataset.editSection } })));
+});
 function syncHomeEditButtons() {
   try {
-    const raw = localStorage.getItem('tyrelink_admin_session_v2');
-    const s = raw ? JSON.parse(raw) : null;
-    const active = Boolean(s && s.editMode);
+    const active = isEditModeActive();
     document.querySelectorAll<HTMLElement>('.hs-admin-edit').forEach((el) => {
       el.classList.toggle('hidden', !active);
       el.classList.toggle('inline-flex', active);

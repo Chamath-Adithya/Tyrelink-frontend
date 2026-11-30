@@ -18,7 +18,7 @@ export function getDefaultProductFaqs(product: Pick<Product, 'title' | 'category
       {
         question: 'How do I confirm delivery charges and dispatch timing?',
         answer:
-          'We charge a single uniform flat islandwide delivery fee across Sri Lanka. Share your delivery details with our team to confirm stock and dispatch timing before payment.',
+          'Send us the product, quantity and delivery town. Our Walasmulla team can confirm the delivery charge and dispatch timing before payment.',
       },
     ];
   }
@@ -37,7 +37,7 @@ export function getDefaultProductFaqs(product: Pick<Product, 'title' | 'category
     {
       question: 'How do I confirm delivery and manufacture date?',
       answer:
-        'Our flat islandwide delivery fee and estimated dispatch timing apply everywhere in Sri Lanka. Confirm current stock and the available DOT manufacture date batch with our team before you pay.',
+        'Send your delivery town and the tyre size to TyreLink. Ask the team to confirm the delivery charge, stock and DOT manufacture date for the available batch before paying.',
     },
   ];
 }
@@ -51,6 +51,6 @@ export function resolveProductFaqs(product: Pick<Product, 'title' | 'category' |
       }))
       .filter((f) => f.question.length > 0 && f.answer.length > 0);
   }
-  return [];
+  return Array.isArray(product.faqs) ? [] : getDefaultProductFaqs(product);
 }
 

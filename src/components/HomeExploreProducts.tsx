@@ -9,8 +9,8 @@ import {
   CheckCircle2,
   Check
 } from 'lucide-react';
-import productsData from '../data/products.json';
-import categoriesData from '../data/categories.json';
+import productsData from '@catalog/products';
+import categoriesData from '@catalog/categories';
 import { addToCart } from '../utils/cartStore';
 import {
   getLivePaymentMethods,

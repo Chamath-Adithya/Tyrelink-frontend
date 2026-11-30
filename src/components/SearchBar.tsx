@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { Search, X, ArrowUpRight } from 'lucide-react';
-import productsData from '../data/products.json';
+import productsData from '@catalog/products';
 import type { Product } from '../types';
 import { fetchProducts } from '../services/productService';
 import { ADMIN_EVENT_PRODUCTS, getLiveProducts } from '../utils/adminStore';

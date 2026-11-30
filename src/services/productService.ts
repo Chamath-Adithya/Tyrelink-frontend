@@ -1,6 +1,6 @@
 import { request, isBackendUnavailableError } from './apiClient';
 import type { CampaignsData, Product } from '../types';
-import localProducts from '../data/products.json';
+import localProducts from '@catalog/products';
 
 const normalize = (p: Product & { name?: string }): Product => ({
   ...p,
@@ -63,7 +63,7 @@ export async function fetchProducts(): Promise<{ products: Product[]; isBackend:
   productsInFlight = (async () => {
     try {
       const res = await request<{ data: Product[] }>('/v1/products', { method: 'GET' });
-      if (Array.isArray(res?.data) && res.data.length > 0) {
+      if (Array.isArray(res?.data)) {
         const result = { products: res.data.map(normalize), isBackend: true };
         productsCache = { value: result, expiresAt: Date.now() + CACHE_TTL_MS };
         return result;
@@ -95,7 +95,9 @@ export async function fetchProductById(idOrSlug: string): Promise<Product | null
         productByIdCache.set(idOrSlug, { value: norm, expiresAt: Date.now() + CACHE_TTL_MS });
         return norm;
       }
-    } catch {} finally {
+    } catch (error) {
+      if (!isBackendUnavailableError(error)) return null;
+    } finally {
       productByIdInFlight.delete(idOrSlug);
     }
 

@@ -12,7 +12,7 @@ import HomeExploreProducts from '../components/HomeExploreProducts';
 import HomeClosing from '../components/HomeClosing.astro';
 import { faqs } from '../data/home-faq';
 
-import productsData from '../data/products.json';
+import productsData from '@catalog/products';
 import campaignsData from '../data/campaigns.json';
 import type { Product } from '../types';
 
@@ -33,13 +33,13 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
 ---
 
 <Layout 
-  title="Tyrelink — Sri Lanka's Trusted Tyre, Wheel & Garage Equipment Store"
-  description="Find, compare and fit tyres with confidence. 1-Click WhatsApp Quick Order, flat-rate Islandwide Cash on Delivery (COD), and verified DOT manufacture dates in Sri Lanka."
+  title="Tyres, Wheels and Garage Equipment in Sri Lanka | TyreLink"
+  description="Compare tyres by size and explore garage tools from TyreLink in Walasmulla, Sri Lanka. Ask our team about fitment, current prices, stock and delivery."
   faq={faqData}
 >
   <!-- Opening Hero & Light Marquee Stage: Unified Vortex Flow Backdrop (fades cleanly before Dark Wheel & lower sections) -->
   <div class="relative w-full overflow-x-clip bg-[#fafaf8]">
-    <HeroVortexField client:load />
+    <HeroVortexField client:idle />
 
     <!-- Hero Stage: confident, editorial, and immediately useful. -->
     <section aria-labelledby="home-hero-heading" class="relative z-20 w-full pt-3 sm:pt-5 pb-3 px-3 sm:px-6 lg:px-8 max-w-[1680px] mx-auto">
@@ -60,7 +60,7 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
   <div id="flash-deals-sticky-wrapper" class="relative md:sticky md:top-[var(--header-height,98px)] transition-[top] duration-300 ease-out z-10 w-full overflow-hidden">
     <div id="flash-deals-blur-stage" class="w-full will-change-transform will-change-[filter,opacity] transition-all duration-75">
       <ProductCarousel 
-        client:load 
+        client:visible 
         title="Today's Flash Deals" 
         sinhalaTitle="අද දවසේ සුවිශේෂී මිල අඩුකිරීම්"
         badge="FLASH DEALS"
@@ -107,7 +107,7 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
             <div class="admin-trending-controls hidden items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onclick="window.dispatchEvent(new CustomEvent('tyrelink:open-trending-modal'))"
+                data-edit-trending
                 title="Select Existing Products for Trending"
                 class="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-[11px] sm:text-xs font-black transition-all shadow-md hover:scale-105 active:scale-95 cursor-pointer"
               >
@@ -117,7 +117,7 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
 
               <button
                 type="button"
-                onclick="window.dispatchEvent(new CustomEvent('tyrelink:open-trending-modal'))"
+                data-edit-trending
                 title="Manage Trending & Best Sellers Collection"
                 class="inline-flex items-center gap-1 px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-950 border border-brand-500/50 text-brand-300 text-[11px] sm:text-xs font-bold transition-all shadow-sm hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-md"
               >
@@ -156,7 +156,7 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
     class="w-full relative z-10 border-t border-slate-200/80 bg-transparent"
   >
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6">
-        <HomeExploreProducts client:load />
+        <HomeExploreProducts client:visible />
       </div>
 
       <LegacyCollections />
@@ -174,6 +174,9 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
      Hides Flash Deals once Trending fully covers it so no bleed occurs!
      ============================================================ -->
 <script>
+  document.querySelectorAll('[data-edit-trending]').forEach(button =>
+    button.addEventListener('click', () => window.dispatchEvent(new Event('tyrelink:open-trending-modal')))
+  );
   function initScrollStackingAndBlur() {
     const stickyWrapper = document.getElementById('flash-deals-sticky-wrapper');
     const blurTarget = document.getElementById('flash-deals-blur-stage');

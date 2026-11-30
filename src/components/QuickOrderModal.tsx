@@ -55,7 +55,9 @@ export default function QuickOrderModal({
   const [paymentMethod, setPaymentMethod] = useState<string>(() => (isPaymentMethodEnabled(getLivePaymentMethods(), 'cod') ? 'Cash on Delivery' : 'Bank Transfer'));
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [handoff, setHandoff] = useState<{ url: string; saved: boolean } | null>(null);
+
+  useEffect(() => { if (!isOpen) setHandoff(null); }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -83,13 +85,14 @@ export default function QuickOrderModal({
     }
 
     setIsSubmitting(true);
-    const orderRef = `TL-${Date.now().toString().slice(-8)}`;
+    const orderRef = `TL-${crypto.randomUUID()}`;
     const flat = await getFlatDeliveryRate().catch(() => ({ town: 'Islandwide', fee: 450, estimate: '' }));
     const courierFee = flat.fee;
     const grandTotal = price + courierFee;
 
+    let saved: boolean;
     try {
-      await submitOrderLead({
+      ({ saved } = await submitOrderLead({
         orderRef,
         customerName: name.trim(),
         address: address.trim(),
@@ -101,9 +104,11 @@ export default function QuickOrderModal({
         courierCharge: courierFee,
         grandTotal,
         timestamp: new Date().toISOString(),
-      });
+      }));
     } catch (err) {
-      console.warn('Backend lead capture offline, proceeding directly to WhatsApp:', err);
+      setErrorMessage(err instanceof Error ? err.message : 'Please check your order and try again.');
+      setIsSubmitting(false);
+      return;
     }
 
     // 2. Trigger festive celebratory confetti
@@ -120,10 +125,12 @@ export default function QuickOrderModal({
       ? `\n*Selected Upgrades:* ${selectedUpgrades.join(', ')}`
       : '';
 
-    const message = `*NEW ORDER - Tyrelink*
+    const message = `*TyreLink order enquiry*
 ----------------------------------------
 *Product:* ${productTitle}${upgradesText}
-*Total Amount:* Rs. ${price.toLocaleString('en-US')}
+*Subtotal:* Rs. ${price.toLocaleString('en-US')}
+*Delivery estimate:* Rs. ${courierFee.toLocaleString('en-US')}
+*Estimated total:* Rs. ${grandTotal.toLocaleString('en-US')}
 *Order Ref:* #${orderRef}
 
 *Customer Name:* ${name}
@@ -135,13 +142,8 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
 
     const waUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
-    setIsSuccess(true);
-    setTimeout(() => {
-      window.open(waUrl, '_blank');
-      setIsSubmitting(false);
-      onClose();
-      setIsSuccess(false);
-    }, 1200);
+    setHandoff({ url: waUrl, saved });
+    setIsSubmitting(false);
   };
 
   return (
@@ -193,13 +195,14 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
           </div>
         )}
 
-        {isSuccess ? (
+        {handoff ? (
           <div className="py-12 text-center space-y-3">
             <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto animate-bounce">
               <CheckCircle2 className="w-10 h-10" />
             </div>
-            <h4 className="text-lg font-bold text-slate-900">Lead Saved Successfully!</h4>
-            <p className="text-xs text-slate-500">Opening WhatsApp to confirm your dispatch...</p>
+            <h4 className="text-lg font-bold">Your enquiry is ready</h4>
+            <p className="text-sm text-slate-600" role="status">{handoff.saved ? 'Enquiry saved. Send your message to confirm price and availability with TyreLink.' : 'The store server is unavailable. Send your enquiry directly to TyreLink on WhatsApp.'}</p>
+                    <a className="tl-button" href={handoff.url} target="_blank" rel="noopener noreferrer" onClick={() => { setHandoff(null); onClose(); }}>Continue to WhatsApp</a>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">

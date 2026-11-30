@@ -11,7 +11,7 @@ const bannerSlides = [
     title: 'The Right Tyre. Made Simple.',
     sinhala: 'ඔබේ වාහනයට ගැළපෙන ටයරය පහසුවෙන් සොයාගන්න',
     cta: 'Shop All Tyres',
-    alt: "Tyrelink — Sri Lanka's Islandwide Tyre Partner with Verified Fitment",
+    alt: "Browse tyres and garage equipment at TyreLink",
   },
   {
     id: 'banner-2',
@@ -52,24 +52,26 @@ export default function HeroCarousel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [saveDataMode, setSaveDataMode] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const SLIDE_DURATION = 5000;
 
   useEffect(() => {
     const conn = (navigator as any).connection;
-    const isNarrow = window.innerWidth < 768;
-    const isSlow = Boolean(conn?.saveData || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g');
-    setSaveDataMode(isNarrow || isSlow);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduceMotion(motion.matches || Boolean(conn?.saveData));
+    update();
+    motion.addEventListener('change', update);
+    return () => motion.removeEventListener('change', update);
   }, []);
 
   // Auto-play slide rotation (pauses on hover)
   useEffect(() => {
-    if (isHovered) return;
+    if (isHovered || reduceMotion) return;
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % bannerSlides.length);
     }, SLIDE_DURATION);
     return () => clearInterval(timer);
-  }, [isHovered]);
+  }, [isHovered, reduceMotion]);
 
   // Curved Dynamic Island Morph on Scroll
   useEffect(() => {
@@ -152,6 +154,8 @@ export default function HeroCarousel() {
           key={slide.id}
           href={slide.link}
           aria-label={slide.alt}
+          aria-hidden={idx !== current}
+          tabIndex={idx === current ? 0 : -1}
           className="absolute inset-0 w-full h-full block"
           style={{
             opacity: current === idx ? 1 : 0,
@@ -161,13 +165,9 @@ export default function HeroCarousel() {
           }}
         >
           <img
-            src={
-              idx === 0 || idx === current || !saveDataMode
-                ? saveDataMode
-                  ? slide.lowResImage
-                  : slide.image
-                : undefined
-            }
+            src={idx === current ? slide.image : undefined}
+            srcSet={idx === current ? `${slide.lowResImage} 720w, ${slide.image} 1280w` : undefined}
+            sizes="(max-width: 768px) 100vw, 1280px"
             alt={slide.alt}
             className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-700 ease-out"
             loading={idx === 0 ? 'eager' : 'lazy'}

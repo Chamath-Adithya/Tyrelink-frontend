@@ -1,7 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import ProductCatalogFilter from '../../components/ProductCatalogFilter';
-import categories from '../../data/categories.json';
+import categories from '@catalog/categories';
+import products from '@catalog/products';
 
 export async function getStaticPaths() {
   return categories.map((cat) => ({
@@ -16,17 +17,20 @@ interface Props {
 
 const { categoryInfo } = Astro.props;
 
+const itemList = products.filter(p => p.category === categoryInfo.id)
+  .map((p, index) => ({ name: p.title, url: `/product/${p.slug}/`, position: index + 1 }));
 const breadcrumbs = [
-  { name: 'Home', item: 'https://tyrelink.lk/' },
-  { name: 'Categories', item: 'https://tyrelink.lk/shop' },
-  { name: categoryInfo.name, item: Astro.url.href }
+  { name: 'Home', item: '/' },
+  { name: 'Categories', item: '/shop' },
+  { name: categoryInfo.name, item: Astro.url.pathname }
 ];
 ---
 
 <Layout
-  title={`Best ${categoryInfo.name} Price in Sri Lanka | Tyrelink`}
-  description={`Shop top-rated ${categoryInfo.name} in Sri Lanka with islandwide Cash on Delivery (COD) and fast dispatch. Fast 1-Click WhatsApp order.`}
+  title={`${categoryInfo.name} in Sri Lanka | TyreLink`}
+  description={`${categoryInfo.description} Ask TyreLink in Walasmulla about current prices and availability.`}
   breadcrumbs={breadcrumbs}
+  itemList={itemList}
 >
   <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
     

@@ -1,6 +1,7 @@
 ---
 import type { Product } from '../types';
 import { business } from '../data/business';
+import { pageUrl } from '../utils/publicUrl';
 interface Props {
   title?: string;
   description?: string;
@@ -21,11 +22,9 @@ const {
   product, faq, breadcrumbs, itemList,
 } = Astro.props;
 const origin = Astro.site?.origin || business.siteUrl;
-const canonical = new URL(canonicalUrl || Astro.url.pathname, origin);
-canonical.search = '';
-canonical.hash = '';
+const canonical = pageUrl(canonicalUrl || Astro.url.pathname, origin);
 const imageUrl = new URL(image, origin).href;
-const privatePage = Astro.url.pathname.startsWith('/admin') || Astro.url.pathname.startsWith('/merchant') || Astro.url.pathname === '/404';
+const privatePage = /^\/(?:admin|merchant)(?:\/|$)|^\/404(?:\.html|\/)?$/.test(Astro.url.pathname);
 const absolute = (url: string) => new URL(url, origin).href;
 const schemas: Record<string, unknown>[] = [
   {
@@ -40,21 +39,24 @@ const schemas: Record<string, unknown>[] = [
       opens: '08:00', closes: '17:00' }],
   },
   { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${origin}/#website`,
-    name: business.name, url: origin, inLanguage: 'en-LK' },
+    name: business.name, url: origin, inLanguage: 'en-LK', publisher: { '@id': `${origin}/#business` } },
 ];
 // Catalog prices, stock, reviews and warranties are samples until verified.
 // Do not turn them into Offer or AggregateRating structured data.
 if (product) schemas.push({
   '@context': 'https://schema.org', '@type': 'Product',
-  '@id': `${canonical.href}#product`, name: product.title,
-  description: product.shortDescription, sku: product.id,
+  '@id': `${canonical}#product`, name: product.title,
+  description: product.shortDescription, sku: product.sku || product.id, url: canonical, mainEntityOfPage: canonical,
   brand: { '@type': 'Brand', name: product.brand }, category: product.category,
+  ...(Object.keys(product.specs || {}).length && { additionalProperty: Object.entries(product.specs)
+    .filter(([name]) => name.toLowerCase() !== 'warranty')
+    .map(([name, value]) => ({ '@type': 'PropertyValue', name, value })) }),
   image: (product.images?.length ? product.images : [product.featuredImage]).map(absolute),
 });
 if (breadcrumbs?.length) schemas.push({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: breadcrumbs.map((crumb, index) => ({ '@type': 'ListItem', position: index + 1,
-    name: crumb.name, item: absolute(crumb.item) })),
+    name: crumb.name, item: pageUrl(crumb.item, origin) })),
 });
 if (faq?.length) schemas.push({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -64,18 +66,18 @@ if (faq?.length) schemas.push({
 if (itemList?.length) schemas.push({
   '@context': 'https://schema.org', '@type': 'ItemList', name: title,
   itemListElement: itemList.map(item => ({ '@type': 'ListItem', position: item.position,
-    name: item.name, url: absolute(item.url) })),
+    name: item.name, url: pageUrl(item.url, origin) })),
 });
 const jsonLd = JSON.stringify(schemas).replace(/</g, '\\u003c');
 ---
 <title>{title}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonical.href} />
+{!privatePage && <link rel="canonical" href={canonical} />}
 <meta name="robots" content={privatePage ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
 <meta name="theme-color" content="#f5f2eb" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#171817" media="(prefers-color-scheme: dark)" />
-<meta property="og:type" content={type === 'article' ? 'article' : 'website'} />
-<meta property="og:url" content={canonical.href} />
+<meta property="og:type" content={product ? 'product' : type} />
+<meta property="og:url" content={canonical} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={imageUrl} />

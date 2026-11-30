@@ -13,13 +13,12 @@ import {
 } from 'lucide-react';
 import {
   getAdminSession,
-  clearAdminSession,
   toggleEditMode,
   subscribeAdmin,
   isFlashSaleLive,
   getLiveProducts
 } from '../../utils/adminStore';
-import { logoutAdmin, verifyAdminSession } from '../../services/authService';
+import { logoutAdmin } from '../../services/authService';
 import type { AdminSession, Product } from '../../types';
 import ProductEditorModal from './ProductEditorModal';
 import FlashSaleSchedulerModal from './FlashSaleSchedulerModal';
@@ -52,14 +51,6 @@ export default function AdminControlBar() {
         document.documentElement.classList.add('tyrelink-admin-edit-mode');
       }
 
-      // Background verification with Go API
-      verifyAdminSession().then((valid) => {
-        if (!valid) {
-          clearAdminSession();
-          setSession(null);
-          document.documentElement.classList.remove('tyrelink-admin-logged-in', 'tyrelink-admin-edit-mode');
-        }
-      });
     } else if (wantsAdminMode) {
       window.location.replace('/admin');
       return;
@@ -133,8 +124,8 @@ export default function AdminControlBar() {
 
   const handleLogout = async () => {
     if (confirm('Exit Tyrelink Admin Edit Mode?')) {
-      await logoutAdmin();
-      clearAdminSession();
+      try { await logoutAdmin(); }
+      catch { window.alert('Sign-out could not be confirmed. Please try again.'); return; }
       document.documentElement.classList.remove('tyrelink-admin-logged-in');
       document.documentElement.classList.remove('tyrelink-admin-edit-mode');
       window.location.reload();

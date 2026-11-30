@@ -1,26 +1,26 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProductCatalogFilter from '../components/ProductCatalogFilter';
-import productsData from '../data/products.json';
+import productsData from '@catalog/products';
 import type { Product } from '../types';
 
 const breadcrumbs = [
-  { name: 'Home', item: 'https://tyrelink.lk/' },
-  { name: 'Shop Tyres & Equipment', item: 'https://tyrelink.lk/shop' }
+  { name: 'Home', item: '/' },
+  { name: 'Shop Tyres & Equipment', item: '/shop' }
 ];
 
 const products = productsData as Product[];
 // Build ItemList for SEO — top 20 items only to keep schema compact
 const itemListData = products.slice(0, 20).map((p, i) => ({
   name: p.title,
-  url: `https://tyrelink.lk/product/${p.slug}`,
+  url: `/product/${p.slug}/`,
   position: i + 1
 }));
 ---
 
 <Layout
   title="Shop All Tyres, Wheels & Garage Equipment | Tyrelink Sri Lanka"
-  description="Explore our full collection of genuine tyres (CEAT, DSI, Michelin, Bridgestone, Dunlop, Hankook) and garage equipment in Sri Lanka. Cash on Delivery (COD) & 1-Click WhatsApp Quick Order."
+  description="Compare tyres, wheels and workshop equipment from TyreLink in Walasmulla. Browse by size or category and ask our team for current prices and availability."
   breadcrumbs={breadcrumbs}
   itemList={itemListData}
 >
@@ -36,7 +36,7 @@ const itemListData = products.slice(0, 20).map((p, i) => ({
         All Tyres & Garage Equipment
       </h1>
       <p class="text-xs sm:text-sm text-slate-500 font-sinhala leading-relaxed">
-        දිවයින පුරා Cash on Delivery සහ 100% Genuine වගකීමක් සහිත අපගේ සියලුම භාණ්ඩ එකතුව
+        ඔබට අවශ්‍ය ටයර් සහ ගරාජ උපකරණ තෝරාගන්න. වත්මන් මිල සහ තොග තත්ත්වය අපෙන් විමසන්න.
       </p>
     </div>
 

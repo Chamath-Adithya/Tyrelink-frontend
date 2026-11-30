@@ -1,73 +1,90 @@
 import { request, clearStoredToken } from './apiClient';
-import { getAdminSession } from '../utils/adminStore';
+import type { AdminSession } from '../types';
 
-export interface LoginResult {
-  success: boolean;
-  role?: string;
-  error?: string;
-  isBackendConnected: boolean;
+const preferenceKey = 'tyrelink_admin_session_v2';
+export const ADMIN_EVENT_AUTH = 'tyrelink:admin-auth-changed';
+let session: AdminSession | null = null;
+let verification: Promise<boolean> | undefined;
+let revision = 0;
+
+export function getAdminSession() {
+  return session;
 }
 
-export async function loginAdmin(password: string): Promise<LoginResult> {
+function publish(value: AdminSession | null) {
+  session = value;
+  window.dispatchEvent(new Event(ADMIN_EVENT_AUTH));
+}
+
+export function saveAdminSession(value: AdminSession) {
+  revision++;
+  try { localStorage.setItem(preferenceKey, JSON.stringify(value)); } catch {}
+  publish(value);
+}
+
+export function clearAdminSession() {
+  revision++;
+  verification = undefined;
+  clearStoredToken();
+  try { localStorage.removeItem(preferenceKey); } catch {}
+  publish(null);
+}
+
+export function subscribeAdmin(callback: (value: AdminSession | null) => void) {
+  const changed = () => callback(session);
+  window.addEventListener(ADMIN_EVENT_AUTH, changed);
+  return () => window.removeEventListener(ADMIN_EVENT_AUTH, changed);
+}
+
+export function restoreAdminSession(force = false): Promise<boolean> {
+  if (verification) return verification;
+  let prefs: Partial<AdminSession> | null = null;
+  try { prefs = JSON.parse(localStorage.getItem(preferenceKey) || 'null'); } catch {}
+  if (!prefs && !force) return Promise.resolve(false);
+  const started = revision;
+  verification = request<{ authenticated: boolean }>('/v1/admin/verify', { cache: 'no-store' })
+    .then(result => {
+      if (started !== revision) return Boolean(session);
+      if (!result.authenticated) { clearAdminSession(); return false; }
+      saveAdminSession({
+        username: typeof prefs?.username === 'string' ? prefs.username : 'admin',
+        editMode: prefs?.editMode === true,
+        loginTime: Number(prefs?.loginTime) || Date.now(),
+      });
+      return true;
+    })
+    .catch(() => {
+      if (started === revision) clearAdminSession();
+      return false;
+    });
+  const job = verification;
+  void job.finally(() => { if (verification === job) verification = undefined; });
+  return job;
+}
+
+export async function loginAdmin(password: string) {
   clearStoredToken();
   try {
-    const res = await request<{ success?: boolean; role?: string }>('/v1/admin/login', {
-      method: 'POST',
-      body: JSON.stringify({ password }),
+    const res = await request<{ success: boolean; role: string }>('/v1/admin/login', {
+      method: 'POST', body: JSON.stringify({ password }),
     });
-
-    if (res?.success) {
-      return {
-        success: true,
-        role: res.role || 'admin',
-        isBackendConnected: true,
-      };
-    }
-    return { success: false, error: 'Authentication failed', isBackendConnected: true };
-  } catch (err: any) {
-    const status = err?.status;
-    if (status === 401 || status === 429 || status === 400) {
-      return {
-        success: false,
-        error: err?.message || 'Invalid admin credentials',
-        isBackendConnected: true,
-      };
-    }
-    // Resilient fallback for preview/static environments (e.g. tyrelink.solveo.lk)
-    // where the static frontend is deployed but the Go backend container is not yet running
-    if (password === 'admin' || password === 'admin123') {
-      return {
-        success: true,
-        role: 'admin',
-        isBackendConnected: false,
-      };
-    }
-    return {
-      success: false,
-      error: 'Incorrect password or store server unavailable.',
-      isBackendConnected: false,
-    };
+    return { success: res.success === true, role: res.role, error: '' };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : 'Sign-in unavailable. Please try again.' };
   }
 }
 
-export async function verifyAdminSession(): Promise<boolean> {
-  try {
-    const res = await request<{ authenticated: boolean }>('/v1/admin/verify', {
-      method: 'GET',
-    });
-    return res?.authenticated === true;
-  } catch {
-    // If backend is unreachable but a valid local admin session exists, preserve preview access
-    const localSess = getAdminSession();
-    return Boolean(localSess);
-  }
+export async function logoutAdmin() {
+  await request('/v1/admin/logout', { method: 'POST' });
+  clearAdminSession();
 }
 
-export async function logoutAdmin(): Promise<void> {
-  clearStoredToken();
-  try {
-    await request('/v1/admin/logout', { method: 'POST' });
-  } catch {
-    // Ignore network failures during logout cleanup
-  }
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', event => {
+    if (event.key === preferenceKey && !event.newValue) {
+      revision++;
+      publish(null);
+    }
+  });
+  window.addEventListener('tyrelink:session-expired', clearAdminSession);
 }
