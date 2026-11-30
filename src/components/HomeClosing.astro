@@ -58,12 +58,12 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
     if (!section) return;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const lines = [...section.querySelectorAll<HTMLElement>('.trust-word')];
-    const history = section.querySelector<HTMLElement>('.trust-history')!;
-    const rail = section.querySelector<HTMLElement>('.history-line i')!;
+    const history = section.querySelector<HTMLElement>('.trust-history');
+    const rail = section.querySelector<HTMLElement>('.history-line i');
     const benefits = [...section.querySelectorAll<HTMLElement>('.trust-benefit')];
-    const reviews = document.querySelector<HTMLElement>('.customer-reviews')!;
-    const reviewGrid = reviews.querySelector<HTMLElement>('.review-grid')!;
-    const cards = [...reviews.querySelectorAll<HTMLElement>('.review-story')];
+    const reviews = document.querySelector<HTMLElement>('.customer-reviews');
+    const reviewGrid = reviews?.querySelector<HTMLElement>('.review-grid') ?? null;
+    const cards = reviewGrid ? [...reviewGrid.querySelectorAll<HTMLElement>('.review-story')] : [];
     let frame = 0;
     const clamp = (value: number) => Math.max(0, Math.min(1, value));
     const ease = (value: number) => 1 - Math.pow(1 - value, 3);
@@ -71,21 +71,23 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
       const transform = getComputedStyle(el).transform;
       return el.getBoundingClientRect().top - (transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42);
     };
-    document.body.classList.add('home-background-motion');
+    if (reviews) document.body.classList.add('home-background-motion');
     const entranceStarts = new Map<HTMLElement, number>();
     function render(now = performance.now()) {
       frame = 0;
-      const viewportHeight = window.innerHeight;
-      const reviewBounds = reviews.getBoundingClientRect();
-      const arrival = clamp((viewportHeight * .85 - reviewBounds.top) / (viewportHeight * .4));
-      const departure = clamp((reviewBounds.bottom - viewportHeight * .15) / (viewportHeight * .55));
-      const intensity = media.matches ? Number(arrival > .5 && departure > .5) : Math.min(arrival, departure);
-      const background = [250, 250, 248].map((value, index) => Math.round(value + ([201, 20, 36][index] - value) * intensity));
-      document.body.style.setProperty('--cinematic-background', 'rgb(' + background.join(',') + ')');
-      const inReviews = intensity > .65;
-      document.body.classList.toggle('home-background-red', inReviews);
-      reviews.classList.toggle('reviews-active', inReviews);
-      const elements = [...lines, history, rail, ...benefits, ...cards];
+      if (reviews) {
+        const viewportHeight = window.innerHeight;
+        const reviewBounds = reviews.getBoundingClientRect();
+        const arrival = clamp((viewportHeight * .85 - reviewBounds.top) / (viewportHeight * .4));
+        const departure = clamp((reviewBounds.bottom - viewportHeight * .15) / (viewportHeight * .55));
+        const intensity = media.matches ? Number(arrival > .5 && departure > .5) : Math.min(arrival, departure);
+        const background = [250, 250, 248].map((value, index) => Math.round(value + ([201, 20, 36][index] - value) * intensity));
+        document.body.style.setProperty('--cinematic-background', 'rgb(' + background.join(',') + ')');
+        const inReviews = intensity > .65;
+        document.body.classList.toggle('home-background-red', inReviews);
+        reviews.classList.toggle('reviews-active', inReviews);
+      }
+      const elements = [...lines, ...(history ? [history] : []), ...(rail ? [rail] : []), ...benefits, ...cards];
       if (media.matches) {
         entranceStarts.clear();
         section!.classList.remove('trust-motion');
@@ -111,7 +113,7 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
         if (progress < 1) animating = true;
         return progress;
       };
-      const headingTop = section!.querySelector('h2')!.getBoundingClientRect().top;
+      const headingTop = section!.querySelector('h2')?.getBoundingClientRect().top ?? 0;
       lines.forEach((line, i) => {
         const progress = ease(entrance(line, headingTop, i * 220, 1250));
         line.style.transform = `translate3d(0,${(1-progress)*108}%,0) rotate(${(1-progress)*2}deg)`;
@@ -119,20 +121,24 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
       });
       // Each block uses its own viewport position so stacked mobile content
       // animates when reached rather than finishing while still offscreen.
-      const historyProgress = ease(entrance(history, layoutTop(history), mobile ? 0 : 260, 1400));
-      history.style.transform = `translate3d(${(1-historyProgress)*(mobile?0:110)}px,${(1-historyProgress)*64}px,0)`;
-      history.style.opacity = String(.25 + .75*historyProgress);
-      rail.style.transform = `scaleX(${historyProgress})`;
-      const gridTop = reviewGrid.getBoundingClientRect().top;
-      cards.forEach((card, i) => {
-        const top = gridTop + card.offsetTop;
-        const t = entrance(card, top, (mobile ? i % 2 : i) * 190, 1350);
-        // A controlled overshoot gives each card weight as it drops into place.
-        const drop = 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
-        const remaining = 1 - drop;
-        card.style.transform = `translate3d(0,${-remaining*(mobile?70:150)}px,0) rotate(${remaining*(i%2?8:-8)}deg) rotateX(${remaining*(mobile?0:22)}deg) scale(${1-remaining*.08})`;
-        card.style.opacity = String(clamp(t * 4));
-      });
+      if (history) {
+        const historyProgress = ease(entrance(history, layoutTop(history), mobile ? 0 : 260, 1400));
+        history.style.transform = `translate3d(${(1-historyProgress)*(mobile?0:110)}px,${(1-historyProgress)*64}px,0)`;
+        history.style.opacity = String(.25 + .75*historyProgress);
+        if (rail) rail.style.transform = `scaleX(${historyProgress})`;
+      }
+      if (reviewGrid && cards.length) {
+        const gridTop = reviewGrid.getBoundingClientRect().top;
+        cards.forEach((card, i) => {
+          const top = gridTop + card.offsetTop;
+          const t = entrance(card, top, (mobile ? i % 2 : i) * 190, 1350);
+          // A controlled overshoot gives each card weight as it drops into place.
+          const drop = 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
+          const remaining = 1 - drop;
+          card.style.transform = `translate3d(0,${-remaining*(mobile?70:150)}px,0) rotate(${remaining*(i%2?8:-8)}deg) rotateX(${remaining*(mobile?0:22)}deg) scale(${1-remaining*.08})`;
+          card.style.opacity = String(clamp(t * 4));
+        });
+      }
       benefits.forEach((item, i) => {
         const progress = ease(entrance(item, layoutTop(item), (mobile ? i % 2 : i) * 95, 780));
         item.style.transform = `translate3d(${(1-progress)*(mobile?0:(i-1.5)*30)}px,${(1-progress)*(mobile?36:90)}px,0)`;
