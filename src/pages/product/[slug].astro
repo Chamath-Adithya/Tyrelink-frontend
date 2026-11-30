@@ -38,14 +38,7 @@ const breadcrumbs = [
     <div class="pd-hero">
       <div class="pd-visual">
         <div class="pd-gallery-wrap" data-pd-reveal>
-          <div class="pd-eyebrow items-center">
-            <span class="inline-flex items-center justify-center h-7 min-w-[60px] max-w-[110px] px-2 rounded-lg bg-white border border-slate-200/80 shadow-2xs" title={product.brand}>
-              {brandMeta?.image ? (
-                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-5 w-full object-contain" />
-              ) : (
-                <span>{product.brand}</span>
-              )}
-            </span>
+          <div class="pd-eyebrow justify-end">
             <span>Made for your next journey</span>
           </div>
           <ProductImageGallery title={product.title} images={product.images?.length ? product.images : [product.featuredImage]} featuredImage={product.featuredImage} isFlashDeal={product.isFlashDeal} flashDealDiscount={product.flashDealDiscount} />
