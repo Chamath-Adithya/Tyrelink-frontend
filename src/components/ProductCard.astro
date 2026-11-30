@@ -85,48 +85,39 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
   <div class="flex-1 flex flex-col justify-between min-w-0 py-0.5">
     <div>
       <!-- Product Brand, Category & Size Strip -->
-      <div class="flex items-center gap-1.5 mb-1.5 flex-wrap pr-12">
-        <span class="inline-flex items-center justify-center h-6 min-w-[44px] max-w-[58px] px-1.5 rounded-md bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+      <div class="flex items-center gap-1.5 mb-2 flex-wrap pr-12">
+        <span class="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
           {brandMeta?.image ? (
-            <img src={brandMeta.image} alt={product.brand} class="h-4 w-full object-contain" loading="lazy" />
+            <img src={brandMeta.image} alt={product.brand} class="h-5 w-full object-contain" loading="lazy" />
           ) : (
-            <span class="text-[9px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
+            <span class="text-[10px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
           )}
         </span>
-        <span class="inline-flex items-center justify-center h-6 w-7 px-1 rounded-md bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+        <span class="inline-flex items-center justify-center h-7 w-8 px-1.5 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
           {catMeta?.image ? (
-            <img src={catMeta.image} alt={catLabel} class="w-[18px] h-[18px] object-contain" loading="lazy" />
+            <img src={catMeta.image} alt={catLabel} class="w-5 h-5 object-contain" loading="lazy" />
           ) : (
-            <span className="text-[9px] font-bold text-slate-600 truncate">{catLabel}</span>
+            <span class="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
           )}
         </span>
         {tyreSize && (
-          <span class="inline-flex items-center h-6 text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 rounded-md border border-slate-200 truncate">{tyreSize}</span>
+          <span class="inline-flex items-center h-7 text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 rounded-lg border border-slate-200 truncate">{tyreSize}</span>
         )}
       </div>
 
-      <!-- Product Title & Vehicle Fit -->
+      <!-- Product Title -->
       <a href={`/product/${product.slug}`} class="block">
-        <h3 class="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 group-hover:text-brand-600 transition-colors leading-snug font-sans">
+        <h3 class="text-sm sm:text-[15px] font-extrabold text-slate-900 line-clamp-2 group-hover:text-brand-600 transition-colors leading-snug font-sans">
           {product.title}
         </h3>
       </a>
-      {(vehicleFit || product.shortDescription) && (
-        <p class="text-[11px] text-slate-500 font-medium truncate mt-1">
-          {vehicleFit ? (
-            <>Fits: <span class="text-slate-700 font-semibold">{vehicleFit}</span></>
-          ) : (
-            product.shortDescription
-          )}
-        </p>
-      )}
     </div>
 
     <!-- Pricing & Action Footer -->
-    <div class="pt-2 mt-2 border-t border-slate-100 flex items-end justify-between gap-2">
+    <div class="pt-2.5 mt-2 border-t border-slate-100 flex items-end justify-between gap-2">
       <div class="min-w-0 flex-1">
         <div class="flex items-baseline gap-1.5 flex-wrap">
-          <span class="text-sm sm:text-base font-black text-[#e31b23] font-display tracking-tight leading-none">
+          <span class="text-base sm:text-lg font-black text-[#e31b23] font-display tracking-tight leading-none">
             Rs. {product.price.toLocaleString('en-US')}
           </span>
           {product.originalPrice && (

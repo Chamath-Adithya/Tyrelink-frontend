@@ -768,43 +768,43 @@ export default function ShoppingTools() {
 
                 <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
                   <div>
-                    <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
+                    <div className="flex items-center gap-1.5 mb-2 flex-wrap">
                       <span
-                        className="inline-flex items-center justify-center h-6 min-w-[44px] max-w-[58px] px-1.5 rounded-md bg-white border border-slate-200/90 shadow-2xs shrink-0"
+                        className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0"
                         title={p.brand}
                       >
                         {brandMeta?.image ? (
                           <img
                             src={brandMeta.image}
                             alt={p.brand}
-                            className="h-4 w-full object-contain"
+                            className="h-5 w-full object-contain"
                             loading="lazy"
                           />
                         ) : (
-                          <span className="text-[9px] font-extrabold text-slate-800 uppercase truncate">
+                          <span className="text-[10px] font-extrabold text-slate-800 uppercase truncate">
                             {p.brand}
                           </span>
                         )}
                       </span>
                       <span
-                        className="inline-flex items-center justify-center h-6 w-7 px-1 rounded-md bg-slate-50 border border-slate-200/80 shrink-0"
+                        className="inline-flex items-center justify-center h-7 w-8 px-1.5 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0"
                         title={catLabel}
                       >
                         {catMeta?.image ? (
                           <img
                             src={catMeta.image}
                             alt={catLabel}
-                            className="w-[18px] h-[18px] object-contain"
+                            className="w-5 h-5 object-contain"
                             loading="lazy"
                           />
                         ) : (
-                          <span className="text-[9px] font-bold text-slate-600 truncate">
+                          <span className="text-[10px] font-bold text-slate-600 truncate">
                             {catLabel}
                           </span>
                         )}
                       </span>
                       {tyreSize && (
-                        <span className="inline-flex items-center h-6 text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 rounded-md border border-slate-200 truncate">
+                        <span className="inline-flex items-center h-7 text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 rounded-lg border border-slate-200 truncate">
                           {tyreSize}
                         </span>
                       )}
@@ -812,14 +812,14 @@ export default function ShoppingTools() {
 
                     <a
                       href={`/product/${p.slug}`}
-                      className="block text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 hover:text-[#e31b23] transition-colors leading-snug"
+                      className="block text-sm sm:text-[15px] font-extrabold text-slate-900 line-clamp-2 hover:text-[#e31b23] transition-colors leading-snug"
                     >
                       {p.title}
                     </a>
                   </div>
 
-                  <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="text-sm font-black text-[#e31b23] font-display tracking-tight">
+                  <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span className="text-base sm:text-lg font-black text-[#e31b23] font-display tracking-tight">
                       {money(p.price)}
                     </span>
 
