@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Zap, ArrowRight, Clock, AlertTriangle, Plus, Edit3 } from 'lucide-react';
-import type { PaymentMethodInfo, Product } from '../types';
+import type { BrandInfo, CategoryInfo, PaymentMethodInfo, Product } from '../types';
 import {
   getCampaignsData,
   isFlashSaleLive,
@@ -10,7 +10,12 @@ import {
   getLivePaymentMethods,
   isPaymentMethodEnabled,
   subscribePaymentMethods,
+  getLiveBrands,
+  getLiveCategories,
+  subscribeBrands,
+  subscribeCategories,
 } from '../utils/adminStore';
+import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
 
 interface ProductCarouselProps {
   title: string;
@@ -35,10 +40,21 @@ export default function ProductCarousel({
   const [isLive, setIsLive] = useState(true);
   const [timeLeft, setTimeLeft] = useState({ h: 4, m: 35, s: 22 });
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
+  const [brandsList, setBrandsList] = useState<BrandInfo[]>([]);
+  const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>([]);
 
   useEffect(() => {
     setPaymentMethods(getLivePaymentMethods());
-    return subscribePaymentMethods(setPaymentMethods);
+    setBrandsList(getLiveBrands());
+    setCategoriesList(getLiveCategories());
+    const unsubPm = subscribePaymentMethods(setPaymentMethods);
+    const unsubBr = subscribeBrands(setBrandsList);
+    const unsubCat = subscribeCategories(setCategoriesList);
+    return () => {
+      unsubPm();
+      unsubBr();
+      unsubCat();
+    };
   }, []);
 
   const kokoEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'koko');
@@ -330,15 +346,31 @@ export default function ProductCarousel({
                     {/* Right Side: Details, Pricing & CTA */}
                     <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
                       <div>
-                        {/* Brand & Spec Strip */}
-                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                          <span className="text-brand-600 uppercase tracking-widest font-mono text-[9px] font-extrabold bg-brand-50/80 px-1.5 py-0.5 rounded border border-brand-100/60 shrink-0">{product.brand}</span>
-                          {tyreSize ? (
-                            <span className="text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 truncate">{tyreSize}</span>
-                          ) : (
-                            <span className="text-[9px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/80 truncate">GENUINE</span>
-                          )}
-                        </div>
+                        {/* Brand & Category Badges + Spec Strip */}
+                        {(() => {
+                          const brandMeta = findBrandMeta(brandsList, product.brand);
+                          const catMeta = findCategoryMeta(categoriesList, product.category);
+                          const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
+                          return (
+                            <div className="flex items-center gap-1 mb-1 flex-wrap">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+                                {brandMeta?.image && (
+                                  <img src={brandMeta.image} alt={product.brand} className="h-3 w-auto max-w-[34px] object-contain" loading="lazy" />
+                                )}
+                                <span className="text-[9px] font-extrabold text-slate-800 uppercase tracking-wide">{product.brand}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+                                {catMeta?.image && (
+                                  <img src={catMeta.image} alt={catLabel} className="w-3.5 h-3.5 object-contain rounded-xs" loading="lazy" />
+                                )}
+                                <span className="text-[9px] font-bold text-slate-600 truncate max-w-[74px]">{catLabel}</span>
+                              </span>
+                              {tyreSize && (
+                                <span className="text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 truncate">{tyreSize}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {/* Product Title */}
                         <a href={`/product/${product.slug}`} className="block">

@@ -10,15 +10,20 @@ import ProductKokoBanner from '../../components/ProductKokoBanner';
 import ProductExperience from '../../components/ProductExperience';
 import ProductFaqSection from '../../components/ProductFaqSection';
 import productsData from '../../data/products.json';
-import type { Product } from '../../types';
+import brandsData from '../../data/brands.json';
+import categoriesData from '../../data/categories.json';
+import type { BrandInfo, CategoryInfo, Product } from '../../types';
 import { resolveProductFaqs } from '../../utils/productFaq';
+import { findBrandMeta, findCategoryMeta } from '../../utils/taxonomyHelpers';
 import '../../styles/product-detail.css';
 export function getStaticPaths() {
   return (productsData as Product[]).map(product => ({ params: { slug: product.slug }, props: { product } }));
 }
 const { product } = Astro.props as { product: Product };
 const relatedProducts = (productsData as Product[]).filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
-const category = product.category.replaceAll('-', ' ');
+const brandMeta = findBrandMeta(brandsData as BrandInfo[], product.brand);
+const catMeta = findCategoryMeta(categoriesData as CategoryInfo[], product.category);
+const category = catMeta?.name || product.category.replaceAll('-', ' ');
 const faqs = resolveProductFaqs(product);
 const breadcrumbs = [
   { name: 'Home', item: new URL('/', Astro.url).href },
@@ -33,13 +38,37 @@ const breadcrumbs = [
     <div class="pd-hero">
       <div class="pd-visual">
         <div class="pd-gallery-wrap" data-pd-reveal>
-          <div class="pd-eyebrow"><span>{product.brand}</span><span>Made for your next journey</span></div>
+          <div class="pd-eyebrow">
+            <span class="inline-flex items-center gap-2">
+              {brandMeta?.image && (
+                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-5 w-auto max-w-[76px] object-contain bg-white px-1.5 py-0.5 rounded border border-slate-200/80" />
+              )}
+              <span>{product.brand}</span>
+            </span>
+            <span>Made for your next journey</span>
+          </div>
           <ProductImageGallery title={product.title} images={product.images?.length ? product.images : [product.featuredImage]} featuredImage={product.featuredImage} isFlashDeal={product.isFlashDeal} flashDealDiscount={product.flashDealDiscount} />
           <p class="pd-image-caption">Explore the details. Select the image for a closer look.</p>
         </div>
       </div>
       <div class="pd-summary" data-pd-reveal>
-        <div class="pd-eyebrow"><a href={`/category/${product.category}`}>{category}</a><span class:list={['pd-stock', { 'pd-unavailable': !product.inStock }]}>{product.inStock ? 'Available to order' : 'Enquire about availability'}</span></div>
+        <div class="pd-eyebrow">
+          <div class="flex flex-wrap items-center gap-2">
+            <a href={`/shop?brand=${encodeURIComponent(product.brand)}#catalog-products`} class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-colors normal-case tracking-normal">
+              {brandMeta?.image && (
+                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-4 sm:h-5 w-auto max-w-[68px] object-contain" />
+              )}
+              <span class="text-xs font-extrabold text-slate-800">{product.brand}</span>
+            </a>
+            <a href={`/category/${product.category}`} class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 transition-colors normal-case tracking-normal">
+              {catMeta?.image && (
+                <img data-pd-cat-img={product.category} src={catMeta.image} alt={category} class="w-4 h-4 sm:w-5 sm:h-5 object-contain rounded" />
+              )}
+              <span class="text-xs font-bold text-slate-700">{category}</span>
+            </a>
+          </div>
+          <span class:list={['pd-stock', { 'pd-unavailable': !product.inStock }]}>{product.inStock ? 'Available to order' : 'Enquire about availability'}</span>
+        </div>
         <h1>{product.title}</h1>
         <p class="pd-description product-speakable-summary">{product.shortDescription}</p>
         <a class="pd-spec-link" href="#product-specifications">Explore specifications ↓</a>
@@ -148,6 +177,38 @@ const breadcrumbs = [
         initProductScroll();
       }
       document.addEventListener('astro:page-load', initProductScroll);
+
+      function syncDetailTaxonomyImages() {
+        try {
+          const bRaw = localStorage.getItem('tyrelink_brands_override_v1');
+          if (bRaw) {
+            const brands = JSON.parse(bRaw);
+            if (Array.isArray(brands)) {
+              document.querySelectorAll('img[data-pd-brand-img]').forEach((el) => {
+                const img = el as HTMLImageElement;
+                const name = (img.dataset.pdBrandImg || '').trim().toLowerCase();
+                const match = brands.find((b) => (b.name || '').toLowerCase() === name || (b.id || '').toLowerCase() === name.replace(/\s+/g, '-'));
+                if (match?.image) img.src = match.image;
+              });
+            }
+          }
+          const cRaw = localStorage.getItem('tyrelink_categories_override_v1');
+          if (cRaw) {
+            const cats = JSON.parse(cRaw);
+            if (Array.isArray(cats)) {
+              document.querySelectorAll('img[data-pd-cat-img]').forEach((el) => {
+                const img = el as HTMLImageElement;
+                const cid = (img.dataset.pdCatImg || '').trim().toLowerCase();
+                const match = cats.find((c) => (c.id || '').toLowerCase() === cid || (c.name || '').toLowerCase() === cid.replace(/-/g, ' '));
+                if (match?.image) img.src = match.image;
+              });
+            }
+          }
+        } catch {}
+      }
+      syncDetailTaxonomyImages();
+      window.addEventListener('tyrelink:brands-updated', syncDetailTaxonomyImages);
+      window.addEventListener('tyrelink:categories-updated', syncDetailTaxonomyImages);
     })();
   </script>
 </Layout>

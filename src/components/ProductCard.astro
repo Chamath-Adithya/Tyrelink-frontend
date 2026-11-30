@@ -1,11 +1,17 @@
 ---
-import type { Product } from '../types';
+import type { BrandInfo, CategoryInfo, Product } from '../types';
+import brandsData from '../data/brands.json';
+import categoriesData from '../data/categories.json';
+import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
 
 interface Props {
   product: Product;
 }
 
 const { product } = Astro.props;
+const brandMeta = findBrandMeta(brandsData as BrandInfo[], product.brand);
+const catMeta = findCategoryMeta(categoriesData as CategoryInfo[], product.category);
+const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
 const kokoCount = product.kokoInstallmentCount || product.installmentCount || 3;
 const kokoMonthly = product.kokoInstallmentAmount || product.installmentAmount || Math.round(product.price / kokoCount);
 const payzyCount = product.payzyInstallmentCount || 4;
@@ -78,13 +84,22 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
   <!-- Right Side: Product Details, Pricing & Actions -->
   <div class="flex-1 flex flex-col justify-between min-w-0 py-0.5">
     <div>
-      <!-- Product Brand & Size Strip -->
-      <div class="flex items-center gap-1.5 mb-1 flex-wrap">
-        <span class="text-brand-600 uppercase tracking-widest font-mono text-[9px] font-black bg-red-50 px-1.5 py-0.5 rounded border border-red-200/80 shrink-0">{product.brand}</span>
-        {tyreSize ? (
+      <!-- Product Brand, Category & Size Strip -->
+      <div class="flex items-center gap-1 mb-1 flex-wrap">
+        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+          {brandMeta?.image && (
+            <img src={brandMeta.image} alt={product.brand} class="h-3 w-auto max-w-[34px] object-contain" loading="lazy" />
+          )}
+          <span class="text-[9px] font-extrabold text-slate-800 uppercase tracking-wide">{product.brand}</span>
+        </span>
+        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+          {catMeta?.image && (
+            <img src={catMeta.image} alt={catLabel} class="w-3.5 h-3.5 object-contain rounded-xs" loading="lazy" />
+          )}
+          <span class="text-[9px] font-bold text-slate-600 truncate max-w-[74px]">{catLabel}</span>
+        </span>
+        {tyreSize && (
           <span class="text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 truncate">{tyreSize}</span>
-        ) : (
-          <span class="text-[9px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/80 truncate">GENUINE</span>
         )}
       </div>
 
