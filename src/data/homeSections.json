@@ -1,0 +1,92 @@
+{
+  "accessories": {
+    "kicker": "Ready for every repair",
+    "title": "Accessories.",
+    "description": "The practical essentials that keep your vehicle and workshop moving.",
+    "ctaText": "Explore tools",
+    "ctaUrl": "/category/garage-tools",
+    "heroImage": "/images/legacy/H464abae489cf4f04bd1b26a9a6b947754.avif",
+    "items": [
+      {
+        "id": "acc-jacks",
+        "name": "Jacks",
+        "image": "/images/legacy/H464abae489cf4f04bd1b26a9a6b947754.avif",
+        "url": "/shop?q=jack#catalog-products"
+      },
+      {
+        "id": "acc-toolsets",
+        "name": "Tool sets",
+        "image": "/images/legacy/HTB1d_p.dA5E3KVjSZFCq6zuzXXaq-e1730624378651.avif",
+        "url": "/category/garage-tools"
+      },
+      {
+        "id": "acc-wrenches",
+        "name": "Impact wrenches",
+        "image": "/images/legacy/BIG-1.jpg",
+        "url": "/shop?q=wrench#catalog-products"
+      },
+      {
+        "id": "acc-machinery",
+        "name": "Machinery",
+        "image": "/images/legacy/1000022240.jpg",
+        "url": "/category/garage-equipment"
+      },
+      {
+        "id": "acc-patches",
+        "name": "Tyre & tube patches",
+        "image": "/images/legacy/tyre-and-tube-patches.webp",
+        "url": "/category/wheels"
+      },
+      {
+        "id": "acc-valves",
+        "name": "Valves",
+        "image": "/images/legacy/valves-sri-lanka.webp",
+        "url": "/shop?q=valve#catalog-products"
+      }
+    ]
+  },
+  "batteries": {
+    "kicker": "Power for your next start",
+    "title": "Batteries.",
+    "description": "Get help choosing a battery for your vehicle. Share your model with our team to confirm fitment and availability.",
+    "ctaText": "Find your battery",
+    "ctaUrl": "https://wa.me/94712500420?text=Hi%20TyreLink%2C%20please%20help%20me%20choose%20a%20battery",
+    "image": "/images/legacy/1-removebg-preview.png"
+  },
+  "featured": {
+    "kicker": "Small details. A big difference.",
+    "title": "Featured Products.",
+    "ctaText": "See the collection",
+    "ctaUrl": "/shop",
+    "items": [
+      {
+        "id": "fp-1",
+        "name": "Valve cutter",
+        "subtitle": "Ask for current price & availability",
+        "image": "/images/legacy/1000022246.png",
+        "url": "https://wa.me/94712500420?text=Hi%20TyreLink%2C%20please%20confirm%20price%20and%20stock%20for%20Valve%20cutter"
+      },
+      {
+        "id": "fp-2",
+        "name": "Dust cap valve key",
+        "subtitle": "Ask for current price & availability",
+        "image": "/images/legacy/1000022239.jpg",
+        "url": "https://wa.me/94712500420?text=Hi%20TyreLink%2C%20please%20confirm%20price%20and%20stock%20for%20Dust%20cap%20valve%20key"
+      },
+      {
+        "id": "fp-3",
+        "name": "TR 13 valve",
+        "subtitle": "Ask for current price & availability",
+        "image": "/images/legacy/valve-tr13-chambre-a-air.webp",
+        "url": "/product/heavy-duty-tr13-valve-set"
+      },
+      {
+        "id": "fp-4",
+        "name": "Air hydraulic jack",
+        "subtitle": "Ask for current price & availability",
+        "image": "/images/legacy/H464abae489cf4f04bd1b26a9a6b947754.avif",
+        "url": "https://wa.me/94712500420?text=Hi%20TyreLink%2C%20please%20confirm%20price%20and%20stock%20for%20Air%20hydraulic%20jack"
+      }
+    ]
+  }
+}

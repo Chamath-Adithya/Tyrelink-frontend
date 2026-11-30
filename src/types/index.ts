@@ -103,6 +103,41 @@ export interface StorePricingConfig {
   requireWhatsAppConfirmAtCheckout: boolean;
 }
 
+export interface HomeSectionTileItem {
+  id: string;
+  name: string;
+  subtitle?: string;
+  image: string;
+  url: string;
+}
+
+export interface HomeSectionsConfig {
+  accessories: {
+    kicker: string;
+    title: string;
+    description: string;
+    ctaText: string;
+    ctaUrl: string;
+    heroImage: string;
+    items: HomeSectionTileItem[];
+  };
+  batteries: {
+    kicker: string;
+    title: string;
+    description: string;
+    ctaText: string;
+    ctaUrl: string;
+    image: string;
+  };
+  featured: {
+    kicker: string;
+    title: string;
+    ctaText: string;
+    ctaUrl: string;
+    items: HomeSectionTileItem[];
+  };
+}
+
 export interface OrderLead {
   id?: string;
   productId: string;

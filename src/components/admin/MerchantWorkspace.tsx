@@ -46,10 +46,13 @@ import {
   saveLivePricingConfig,
   syncPricingConfigFromApi,
   bulkSaveProducts,
+  getLiveHomeSections,
+  saveLiveHomeSections,
+  syncHomeSectionsFromApi,
 } from '../../utils/adminStore';
 import { compressProductImageFile } from '../../utils/imageCompress';
 import { logoutAdmin } from '../../services/authService';
-import type { BrandInfo, CampaignsData, CategoryInfo, PaymentMethodInfo, Product, StorePricingConfig } from '../../types';
+import type { BrandInfo, CampaignsData, CategoryInfo, HomeSectionsConfig, PaymentMethodInfo, Product, StorePricingConfig } from '../../types';
 import ProductEditorModal from './ProductEditorModal';
 import AdminLeadsModal from './AdminLeadsModal';
 import {
@@ -100,6 +103,7 @@ type TabKey =
   | 'taxonomy'
   | 'payments'
   | 'pricing'
+  | 'sections'
   | 'orders'
   | 'campaigns'
   | 'reviews'
@@ -180,6 +184,8 @@ export default function MerchantWorkspace() {
   const [bulkRound100, setBulkRound100] = useState<boolean>(true);
   const [csvUpdates, setCsvUpdates] = useState<Array<{ product: AdminProductItem; newPrice: number; newOriginalPrice?: number }>>([]);
   const [applyingBulk, setApplyingBulk] = useState(false);
+  const [homeSections, setHomeSections] = useState<HomeSectionsConfig>(() => getLiveHomeSections());
+  const [savingSections, setSavingSections] = useState(false);
   const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   const [paymentForm, setPaymentForm] = useState<{
     name: string;
@@ -243,6 +249,7 @@ export default function MerchantWorkspace() {
     syncCategoriesFromApi().then(setCategoriesList).catch(() => {});
     syncPaymentMethodsFromApi().then(setPaymentMethods).catch(() => {});
     syncPricingConfigFromApi().then(setPricingConfig).catch(() => {});
+    syncHomeSectionsFromApi().then(setHomeSections).catch(() => {});
     const unsub = subscribeAdmin((s) => setHasSession(Boolean(s)));
     const params = new URLSearchParams(window.location.search);
     const requestedTab = params.get('tab') as TabKey | null;
@@ -615,6 +622,7 @@ export default function MerchantWorkspace() {
     { id: 'taxonomy', label: 'Brands & Categories', icon: <FolderTree className="w-4 h-4" />, badge: brandsList.length + categoriesList.length },
     { id: 'payments', label: 'Payment Methods', icon: <CreditCard className="w-4 h-4" />, badge: paymentMethods.filter((m) => m.enabled).length },
     { id: 'pricing', label: 'Pricing & Bulk', icon: <Percent className="w-4 h-4" /> },
+    { id: 'sections', label: 'Home Sections', icon: <ImageIcon className="w-4 h-4" /> },
     { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" />, badge: stats?.newLeads },
     { id: 'campaigns', label: 'Deals & Trending', icon: <Zap className="w-4 h-4" /> },
     { id: 'reviews', label: 'Reviews', icon: <Star className="w-4 h-4" />, badge: stats?.pendingReviews },
@@ -2280,6 +2288,378 @@ export default function MerchantWorkspace() {
                       </button>
                     </div>
                   )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* TAB: HOME SECTIONS (Accessories, Batteries, Featured Products) */}
+        {tab === 'sections' && (() => {
+          const handleSaveSections = async () => {
+            setSavingSections(true);
+            const res = await saveLiveHomeSections(homeSections);
+            setSavingSections(false);
+            if (res.success) notify('Homepage Accessories, Batteries & Featured sections saved!', 'ok');
+            else notify(res.error || 'Could not save homepage sections.', 'err');
+          };
+
+          const uploadSectionImg = async (file: File | undefined, onDone: (dataUrl: string) => void) => {
+            if (!file) return;
+            try {
+              const res = await compressProductImageFile(file, { maxDimension: 720, maxBytes: 70 * 1024 });
+              onDone(res.dataUrl);
+            } catch {
+              notify('Could not compress image.', 'err');
+            }
+          };
+
+          return (
+            <div className="space-y-6 text-xs">
+              <div className="p-5 rounded-2xl bg-[#141418] border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-base font-black text-white">Homepage Sections Editor (Accessories · Batteries · Featured)</h2>
+                  <p className="text-slate-400 mt-0.5">
+                    Edit images, titles, and click-through links (product URL, category URL, or WhatsApp link) for each homepage section.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingSections}
+                  onClick={handleSaveSections}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black uppercase tracking-wider cursor-pointer disabled:opacity-60"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{savingSections ? 'Saving...' : 'Save All Sections'}</span>
+                </button>
+              </div>
+
+              {/* 1. Accessories Section */}
+              <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-5">
+                <h3 className="text-sm font-black text-amber-400 uppercase tracking-wider">1. Accessories Section</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Title</span>
+                    <input
+                      type="text"
+                      value={homeSections.accessories.title}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, accessories: { ...p.accessories, title: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Subtitle</span>
+                    <input
+                      type="text"
+                      value={homeSections.accessories.description}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, accessories: { ...p.accessories, description: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Top Link Text</span>
+                    <input
+                      type="text"
+                      value={homeSections.accessories.ctaText}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, accessories: { ...p.accessories, ctaText: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Top Link URL</span>
+                    <input
+                      type="text"
+                      value={homeSections.accessories.ctaUrl}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, accessories: { ...p.accessories, ctaUrl: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono"
+                    />
+                  </label>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center gap-4">
+                  <img src={homeSections.accessories.heroImage} alt="Accessories Hero" className="w-24 h-16 object-contain rounded-lg bg-white p-1" />
+                  <div className="flex-1 min-w-[220px] space-y-1">
+                    <span className="text-slate-400 font-bold block">Main Left Image URL</span>
+                    <input
+                      type="text"
+                      value={homeSections.accessories.heroImage}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, accessories: { ...p.accessories, heroImage: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white font-mono"
+                    />
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload Image</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        uploadSectionImg(e.target.files?.[0], (url) =>
+                          setHomeSections((p) => ({ ...p, accessories: { ...p.accessories, heroImage: url } }))
+                        );
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {homeSections.accessories.items.map((item, idx) => (
+                    <div key={item.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+                      <div className="flex items-center gap-3">
+                        <img src={item.image} alt={item.name} className="w-14 h-14 object-contain rounded-lg bg-white p-1 shrink-0" />
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <input
+                            type="text"
+                            value={item.name}
+                            onChange={(e) =>
+                              setHomeSections((p) => ({
+                                ...p,
+                                accessories: {
+                                  ...p.accessories,
+                                  items: p.accessories.items.map((it, i) => (i === idx ? { ...it, name: e.target.value } : it)),
+                                },
+                              }))
+                            }
+                            placeholder="Label"
+                            className="w-full h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-white font-bold"
+                          />
+                          <label className="inline-flex items-center gap-1 text-[10px] text-amber-300 font-bold cursor-pointer">
+                            <Upload className="w-3 h-3" />
+                            <span>Change Photo</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                uploadSectionImg(e.target.files?.[0], (url) =>
+                                  setHomeSections((p) => ({
+                                    ...p,
+                                    accessories: {
+                                      ...p.accessories,
+                                      items: p.accessories.items.map((it, i) => (i === idx ? { ...it, image: url } : it)),
+                                    },
+                                  }))
+                                );
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <input
+                        type="text"
+                        value={item.url}
+                        onChange={(e) =>
+                          setHomeSections((p) => ({
+                            ...p,
+                            accessories: {
+                              ...p.accessories,
+                              items: p.accessories.items.map((it, i) => (i === idx ? { ...it, url: e.target.value } : it)),
+                            },
+                          }))
+                        }
+                        placeholder="Click URL (/category/... or /product/... or https://wa.me/...)"
+                        className="w-full h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-200 font-mono text-[11px]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 2. Batteries Section */}
+              <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
+                <h3 className="text-sm font-black text-emerald-400 uppercase tracking-wider">2. Batteries Banner Section</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Title</span>
+                    <input
+                      type="text"
+                      value={homeSections.batteries.title}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, batteries: { ...p.batteries, title: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Description</span>
+                    <input
+                      type="text"
+                      value={homeSections.batteries.description}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, batteries: { ...p.batteries, description: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Button Text</span>
+                    <input
+                      type="text"
+                      value={homeSections.batteries.ctaText}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, batteries: { ...p.batteries, ctaText: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-slate-400 font-bold">Button Click URL</span>
+                    <input
+                      type="text"
+                      value={homeSections.batteries.ctaUrl}
+                      onChange={(e) => setHomeSections((p) => ({ ...p, batteries: { ...p.batteries, ctaUrl: e.target.value } }))}
+                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white font-mono"
+                    />
+                  </label>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center gap-4">
+                  <img src={homeSections.batteries.image} alt="Batteries" className="w-28 h-16 object-contain rounded-lg bg-white p-1" />
+                  <input
+                    type="text"
+                    value={homeSections.batteries.image}
+                    onChange={(e) => setHomeSections((p) => ({ ...p, batteries: { ...p.batteries, image: e.target.value } }))}
+                    className="flex-1 min-w-[220px] h-9 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white font-mono"
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload Image</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        uploadSectionImg(e.target.files?.[0], (url) =>
+                          setHomeSections((p) => ({ ...p, batteries: { ...p.batteries, image: url } }))
+                        );
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* 3. Featured Products Section */}
+              <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-sm font-black text-sky-400 uppercase tracking-wider">3. Featured Products Section</h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHomeSections((p) => ({
+                        ...p,
+                        featured: {
+                          ...p.featured,
+                          items: [
+                            ...p.featured.items,
+                            {
+                              id: `fp-${Date.now()}`,
+                              name: 'New Featured Item',
+                              subtitle: 'Ask for current price & availability',
+                              image: '/hero-tyre.png',
+                              url: '/shop',
+                            },
+                          ],
+                        },
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Card</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {homeSections.featured.items.map((fp, idx) => (
+                    <div key={fp.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+                      <div className="flex items-start gap-3">
+                        <img src={fp.image} alt={fp.name} className="w-16 h-16 object-contain rounded-lg bg-white p-1 shrink-0" />
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={fp.name}
+                              onChange={(e) =>
+                                setHomeSections((p) => ({
+                                  ...p,
+                                  featured: {
+                                    ...p.featured,
+                                    items: p.featured.items.map((it, i) => (i === idx ? { ...it, name: e.target.value } : it)),
+                                  },
+                                }))
+                              }
+                              className="flex-1 h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-white font-bold"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setHomeSections((p) => ({
+                                  ...p,
+                                  featured: {
+                                    ...p.featured,
+                                    items: p.featured.items.filter((_, i) => i !== idx),
+                                  },
+                                }))
+                              }
+                              className="p-1.5 rounded-lg bg-red-600/15 hover:bg-red-600/25 text-red-400 cursor-pointer"
+                              title="Remove"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            value={fp.subtitle || ''}
+                            onChange={(e) =>
+                              setHomeSections((p) => ({
+                                ...p,
+                                featured: {
+                                  ...p.featured,
+                                  items: p.featured.items.map((it, i) => (i === idx ? { ...it, subtitle: e.target.value } : it)),
+                                },
+                              }))
+                            }
+                            placeholder="Subtitle"
+                            className="w-full h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-[11px]"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={fp.url}
+                          onChange={(e) =>
+                            setHomeSections((p) => ({
+                              ...p,
+                              featured: {
+                                ...p.featured,
+                                items: p.featured.items.map((it, i) => (i === idx ? { ...it, url: e.target.value } : it)),
+                              },
+                            }))
+                          }
+                          placeholder="Click URL (/product/... or /shop or https://wa.me/...)"
+                          className="flex-1 min-w-[180px] h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-200 font-mono text-[11px]"
+                        />
+                        <label className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold cursor-pointer">
+                          <Upload className="w-3 h-3" />
+                          <span>Photo</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              uploadSectionImg(e.target.files?.[0], (url) =>
+                                setHomeSections((p) => ({
+                                  ...p,
+                                  featured: {
+                                    ...p.featured,
+                                    items: p.featured.items.map((it, i) => (i === idx ? { ...it, image: url } : it)),
+                                  },
+                                }))
+                              );
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

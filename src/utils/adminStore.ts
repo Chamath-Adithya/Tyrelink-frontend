@@ -1,9 +1,10 @@
-import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, PaymentMethodInfo, Product, StorePricingConfig } from '../types';
+import type { AdminSession, BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, HomeSectionsConfig, PaymentMethodInfo, Product, StorePricingConfig } from '../types';
 import defaultCampaigns from '../data/campaigns.json';
 import defaultProducts from '../data/products.json';
 import defaultBrands from '../data/brands.json';
 import defaultCategories from '../data/categories.json';
 import defaultPaymentMethods from '../data/paymentMethods.json';
+import defaultHomeSections from '../data/homeSections.json';
 import { request, isBackendUnavailableError, clearStoredToken } from '../services/apiClient';
 import { createAdminProduct, updateAdminProduct, deleteAdminProduct, saveCampaignsToApi, invalidateProductCache } from '../services/productService';
 
@@ -14,6 +15,7 @@ const BRANDS_KEY = 'tyrelink_brands_override_v1';
 const CATEGORIES_KEY = 'tyrelink_categories_override_v1';
 const PAYMENT_METHODS_KEY = 'tyrelink_payment_methods_override_v1';
 const PRICING_CONFIG_KEY = 'tyrelink_pricing_config_v1';
+const HOME_SECTIONS_KEY = 'tyrelink_home_sections_override_v1';
 
 // Custom Event Names
 export const ADMIN_EVENT_AUTH = 'tyrelink:admin-auth-changed';
@@ -23,6 +25,7 @@ export const ADMIN_EVENT_BRANDS = 'tyrelink:brands-updated';
 export const ADMIN_EVENT_CATEGORIES = 'tyrelink:categories-updated';
 export const ADMIN_EVENT_PAYMENTS = 'tyrelink:payment-methods-updated';
 export const ADMIN_EVENT_PRICING = 'tyrelink:pricing-config-updated';
+export const ADMIN_EVENT_HOME_SECTIONS = 'tyrelink:home-sections-updated';
 
 export function getAdminSession(): AdminSession | null {
   if (typeof window === 'undefined') return null;
@@ -561,4 +564,55 @@ export async function bulkSaveProducts(updatedList: Product[]): Promise<{ succes
     if (res.success) okCount++;
   }
   return { success: okCount > 0, updatedCount: stamped.length };
+}
+
+export function getLiveHomeSections(): HomeSectionsConfig {
+  const fallback = defaultHomeSections as HomeSectionsConfig;
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(HOME_SECTIONS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.accessories && parsed?.batteries && parsed?.featured) {
+        return parsed as HomeSectionsConfig;
+      }
+    }
+  } catch {}
+  return fallback;
+}
+
+export async function syncHomeSectionsFromApi(): Promise<HomeSectionsConfig> {
+  try {
+    const res = await request<{ data?: HomeSectionsConfig[] }>('/v1/home-sections', { method: 'GET' });
+    if (Array.isArray(res?.data) && res.data.length > 0 && res.data[0]?.accessories) {
+      const cfg = res.data[0];
+      localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify(cfg));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_HOME_SECTIONS, { detail: cfg }));
+      return cfg;
+    }
+  } catch {}
+  return getLiveHomeSections();
+}
+
+export async function saveLiveHomeSections(cfg: HomeSectionsConfig): Promise<{ success: boolean; error?: string }> {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify(cfg));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_HOME_SECTIONS, { detail: cfg }));
+    } catch {}
+  }
+  try {
+    await request('/v1/admin/home-sections', { method: 'PUT', body: JSON.stringify({ data: [cfg] }) });
+    return { success: true };
+  } catch (err: any) {
+    if (isBackendUnavailableError(err) && getAdminSession()) return { success: true };
+    return { success: false, error: err?.message || 'Failed saving home sections' };
+  }
+}
+
+export function subscribeHomeSections(callback: (cfg: HomeSectionsConfig) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => callback((e as CustomEvent<HomeSectionsConfig>).detail);
+  window.addEventListener(ADMIN_EVENT_HOME_SECTIONS, handler);
+  return () => window.removeEventListener(ADMIN_EVENT_HOME_SECTIONS, handler);
 }

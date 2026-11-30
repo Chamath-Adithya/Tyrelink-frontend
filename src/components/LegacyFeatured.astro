@@ -1,9 +1,31 @@
 ---
 import brandsData from '../data/brands.json';
-const products=[{name:'Valve cutter',image:'1000022246.png'},{name:'Dust cap valve key',image:'1000022239.jpg'},{name:'TR 13 valve',image:'valve-tr13-chambre-a-air.webp'},{name:'Air hydraulic jack',image:'H464abae489cf4f04bd1b26a9a6b947754.avif'}];
+import homeSections from '../data/homeSections.json';
+const { featured } = homeSections;
 const brands = brandsData;
+const isExt = (url: string) => /^https?:\/\//i.test(url || '');
 ---
-<section class="legacy-section reveal"><div class="legacy-heading"><div><span class="legacy-kicker">Small details. A big difference.</span><h2>Featured Products.</h2></div><a href="/shop" class="legacy-link">See the collection ↗</a></div><div class="legacy-featured">{products.map(product=><a class="reveal-scale" href={`https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, please confirm price and stock for '+product.name)}`} target="_blank" rel="noopener noreferrer"><img src={`/images/legacy/${product.image}`} alt={product.name} width="300" height="300" loading="lazy"/><span>{product.name} ↗</span><small>Ask for current price & availability</small></a>)}</div></section>
+<section class="legacy-section reveal" id="home-featured-section">
+  <div class="legacy-heading">
+    <div>
+      <span class="legacy-kicker" data-hs="feat-kicker">{featured.kicker}</span>
+      <h2 data-hs="feat-title">{featured.title}</h2>
+    </div>
+    <div class="flex items-center gap-3">
+      <a class="hs-admin-edit hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors" href="/admin?tab=sections">✎ Edit Featured</a>
+      <a href={featured.ctaUrl} data-hs="feat-cta" class="legacy-link" target={isExt(featured.ctaUrl) ? '_blank' : undefined} rel={isExt(featured.ctaUrl) ? 'noopener noreferrer' : undefined}>{featured.ctaText} ↗</a>
+    </div>
+  </div>
+  <div class="legacy-featured" data-hs="feat-items">
+    {featured.items.map(product => (
+      <a class="reveal-scale" href={product.url} target={isExt(product.url) ? '_blank' : undefined} rel={isExt(product.url) ? 'noopener noreferrer' : undefined}>
+        <img src={product.image} alt={product.name} width="300" height="300" loading="lazy"/>
+        <span>{product.name} ↗</span>
+        <small>{product.subtitle || 'Ask for current price & availability'}</small>
+      </a>
+    ))}
+  </div>
+</section>
 <section class="brand-journey" aria-labelledby="brand-heading">
   <div class="brand-stage">
     <div class="legacy-heading"><div><span class="legacy-kicker">More choice for your journey</span><h2 id="brand-heading">We Have Tyre Brands.</h2><p>A world of choice. Find the right fit for your road.</p></div><button type="button" class="brand-pause" aria-pressed="false">Pause motion</button></div>
@@ -93,4 +115,49 @@ function syncDynamicBrands() {
 syncDynamicBrands();
 window.addEventListener('tyrelink:brands-updated', syncDynamicBrands);
 initBrandJourney();
+
+function applyFeaturedConfig(cfg: any) {
+  const feat = cfg?.featured;
+  if (!feat) return;
+  const isExt = (u: string) => /^https?:\/\//i.test(u || '');
+  const k = document.querySelector('[data-hs="feat-kicker"]'); if (k && feat.kicker) k.textContent = feat.kicker;
+  const t = document.querySelector('[data-hs="feat-title"]'); if (t && feat.title) t.textContent = feat.title;
+  const cta = document.querySelector<HTMLAnchorElement>('[data-hs="feat-cta"]');
+  if (cta && feat.ctaUrl) {
+    cta.href = feat.ctaUrl;
+    cta.textContent = `${feat.ctaText || 'See the collection'} ↗`;
+    if (isExt(feat.ctaUrl)) { cta.target = '_blank'; cta.rel = 'noopener noreferrer'; }
+    else { cta.removeAttribute('target'); cta.removeAttribute('rel'); }
+  }
+  const wrap = document.querySelector<HTMLElement>('[data-hs="feat-items"]');
+  if (wrap && Array.isArray(feat.items)) {
+    wrap.innerHTML = '';
+    feat.items.forEach((p: any) => {
+      const a = document.createElement('a');
+      a.className = 'reveal-scale visible';
+      a.href = p.url || '/shop';
+      if (isExt(p.url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      const img = document.createElement('img');
+      img.src = p.image || '/hero-tyre.png';
+      img.alt = p.name || '';
+      img.width = 300;
+      img.height = 300;
+      img.loading = 'lazy';
+      const sp = document.createElement('span');
+      sp.textContent = `${p.name || ''} ↗`;
+      const sm = document.createElement('small');
+      sm.textContent = p.subtitle || 'Ask for current price & availability';
+      a.appendChild(img);
+      a.appendChild(sp);
+      a.appendChild(sm);
+      wrap.appendChild(a);
+    });
+  }
+}
+
+try {
+  const raw = localStorage.getItem('tyrelink_home_sections_override_v1');
+  if (raw) applyFeaturedConfig(JSON.parse(raw));
+} catch {}
+window.addEventListener('tyrelink:home-sections-updated', (e: any) => applyFeaturedConfig(e.detail));
 </script>
