@@ -1,8 +1,10 @@
 ---
 import homeSections from '../data/homeSections.json';
+import HomeSectionsInlineEditor from './admin/HomeSectionsInlineEditor';
 const { accessories, batteries } = homeSections;
 const isExt = (url: string) => /^https?:\/\//i.test(url || '');
 ---
+<HomeSectionsInlineEditor client:load />
 <section class="legacy-section reveal" id="home-accessories-section" aria-labelledby="accessories-heading">
   <div class="legacy-heading">
     <div>
@@ -11,7 +13,7 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
       <p data-hs="acc-desc">{accessories.description}</p>
     </div>
     <div class="flex items-center gap-3">
-      <a class="hs-admin-edit hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors" href="/admin?tab=sections">✎ Edit Accessories</a>
+      <button type="button" onclick="window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section',{detail:{section:'accessories'}}))" class="hs-admin-edit hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Accessories</button>
       <a class="legacy-link" data-hs="acc-cta" href={accessories.ctaUrl} target={isExt(accessories.ctaUrl) ? '_blank' : undefined} rel={isExt(accessories.ctaUrl) ? 'noopener noreferrer' : undefined}>{accessories.ctaText} ↗</a>
     </div>
   </div>
@@ -33,7 +35,7 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
     <div>
       <div class="flex items-center gap-3 flex-wrap">
         <span class="legacy-kicker" data-hs="bat-kicker">{batteries.kicker}</span>
-        <a class="hs-admin-edit hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors" href="/admin?tab=sections">✎ Edit Batteries</a>
+        <button type="button" onclick="window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section',{detail:{section:'batteries'}}))" class="hs-admin-edit hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Batteries</button>
       </div>
       <h2 id="battery-heading" data-hs="bat-title">{batteries.title}</h2>
       <p data-hs="bat-desc">{batteries.description}</p>
@@ -75,7 +77,7 @@ function applyCollectionsConfig(cfg: any) {
       wrap.innerHTML = '';
       acc.items.forEach((item: any) => {
         const a = document.createElement('a');
-        a.className = 'reveal-scale visible';
+        a.className = 'reveal-scale revealed';
         a.href = item.url || '/shop';
         if (isExt(item.url)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
         const img = document.createElement('img');
