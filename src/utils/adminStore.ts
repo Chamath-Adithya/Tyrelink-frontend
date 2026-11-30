@@ -358,9 +358,17 @@ const LEGACY_CATEGORY_IMAGE_FIX: Record<string, string> = {
 };
 
 function normalizeBrandLogos(list: BrandInfo[]): BrandInfo[] {
+  const defaults = defaultBrands as BrandInfo[];
   return list.map((b) => {
     const fixed = b.image ? LEGACY_CATEGORY_IMAGE_FIX[b.image] : undefined;
-    return fixed ? { ...b, image: fixed } : b;
+    if (fixed) return { ...b, image: fixed };
+    if (!b.image || !b.image.trim()) {
+      const defMatch = defaults.find(
+        (d) => d.id.toLowerCase() === (b.id || '').toLowerCase() || d.name.toLowerCase() === (b.name || '').toLowerCase()
+      );
+      if (defMatch?.image) return { ...b, image: defMatch.image };
+    }
+    return b;
   });
 }
 
