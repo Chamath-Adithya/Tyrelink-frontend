@@ -80,9 +80,8 @@ export async function request<T = any>(
     const isJson = contentType.includes('application/json');
     const data = isJson ? await res.json() : await res.text();
 
-    // Detect static-server HTML fallback (e.g. Nginx SPA fallback on /api/* when Go API is not running)
     if (contentType.includes('text/html') || (typeof data === 'string' && data.trimStart().startsWith('<!DOCTYPE'))) {
-      const err = new Error('Go API Backend is not reachable at this origin') as any;
+      const err = new Error('Store server endpoint unavailable') as any;
       err.status = 503;
       err.isNetworkOrStaticFallback = true;
       throw err;

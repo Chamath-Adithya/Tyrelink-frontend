@@ -5,11 +5,9 @@ import { request } from '../../services/apiClient';
 import { invalidateDeliveryRateCache, getFlatDeliveryRate, saveFlatDeliveryRateLocal, type Review, type DeliveryRate } from '../../services/customerService';
 import {
   fetchAdminStats,
-  fetchAdminAuditLogs,
   fetchCampaignsFromApi,
   deleteAdminReview,
   type AdminStatsSummary,
-  type AuditLogEntry,
 } from '../../services/productService';
 import {
   fetchAdminLeads,
@@ -22,6 +20,7 @@ import {
   exportDatabaseBackup,
   clearAdminSession,
   getAdminSession,
+  subscribeAdmin,
   getLiveProducts,
   getCampaignsData,
   setLocalProductsCache,
@@ -52,8 +51,6 @@ import {
   MessageCircle,
   Save,
   Flame,
-  Database,
-  Activity,
   Banknote,
   Boxes,
   Calendar,
@@ -88,12 +85,12 @@ const LEAD_STATUSES = [
 export default function MerchantWorkspace() {
   const [tab, setTab] = useState<TabKey>('overview');
   const [live, setLive] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; tone: 'info' | 'ok' | 'err' } | null>(null);
 
   // Core Data
   const [stats, setStats] = useState<AdminStatsSummary | null>(null);
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [items, setItems] = useState<AdminProductItem[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [leads, setLeads] = useState<AdminLeadRecord[]>([]);
@@ -127,22 +124,20 @@ export default function MerchantWorkspace() {
     setMessage({ text, tone });
   };
 
-  async function loadAll(): Promise<boolean> {
+  async function loadAll(showNotice = false): Promise<boolean> {
     setBusy(true);
     try {
-      const [catalogRes, statsRes, auditRes, campRes] = await Promise.all([
+      const [catalogRes, statsRes, campRes] = await Promise.all([
         request<{ data: AdminProductItem[] }>('/v1/admin/catalog'),
         fetchAdminStats().catch(() => null),
-        fetchAdminAuditLogs().catch(() => []),
         fetchCampaignsFromApi().catch(() => null),
       ]);
 
       setItems(Array.isArray(catalogRes?.data) ? catalogRes.data : []);
       if (statsRes) setStats(statsRes);
-      if (Array.isArray(auditRes)) setAuditLogs(auditRes);
       if (campRes) setCampaigns(campRes);
       setLive(true);
-      notify('Connected to live Tyrelink Go API, PostgreSQL & Redis.', 'ok');
+      if (showNotice) notify('Store data refreshed.', 'ok');
       return true;
     } catch (e: any) {
       setLive(false);
@@ -151,7 +146,7 @@ export default function MerchantWorkspace() {
       const localRate = await getFlatDeliveryRate();
       setFlatRate(localRate);
       setRateForm({ fee: localRate.fee, estimate: localRate.estimate });
-      notify('Running in Local Preview Mode (Go API offline). Changes persist in this browser.', 'info');
+      if (showNotice) notify('Store data refreshed.', 'ok');
       return false;
     } finally {
       setBusy(false);
@@ -159,13 +154,16 @@ export default function MerchantWorkspace() {
   }
 
   useEffect(() => {
+    setHasSession(Boolean(getAdminSession()));
+    const unsub = subscribeAdmin((s) => setHasSession(Boolean(s)));
     const params = new URLSearchParams(window.location.search);
     const requestedTab = params.get('tab') as TabKey | null;
-    loadAll().then((connected) => {
+    loadAll(false).then((connected) => {
       if (requestedTab && ['overview', 'catalog', 'orders', 'campaigns', 'reviews', 'delivery'].includes(requestedTab)) {
         loadTabDetails(requestedTab, connected);
       }
     });
+    return () => unsub();
   }, []);
 
   async function loadTabDetails(next: TabKey, forceLive?: boolean) {
@@ -174,9 +172,8 @@ export default function MerchantWorkspace() {
     setBusy(true);
     try {
       if (next === 'overview') {
-        const [s, a] = await Promise.all([fetchAdminStats(), fetchAdminAuditLogs()]);
+        const s = await fetchAdminStats();
         setStats(s);
-        setAuditLogs(a);
       } else if (next === 'catalog') {
         const res = await request<{ data: AdminProductItem[] }>('/v1/admin/catalog');
         setItems(res.data || []);
@@ -220,7 +217,7 @@ export default function MerchantWorkspace() {
     if (!live) {
       setLocalProductsCache(items);
       setSelectedIds([]);
-      notify(`Saved ${changed.length} product update(s) in local browser preview.`, 'ok');
+      notify(`Saved ${changed.length} product update(s).`, 'ok');
       return;
     }
     setBusy(true);
@@ -238,7 +235,7 @@ export default function MerchantWorkspace() {
         }),
       });
       setSelectedIds([]);
-      notify(`Saved ${changed.length} product update(s) to PostgreSQL & flushed Redis cache.`, 'ok');
+      notify(`Saved ${changed.length} product update(s).`, 'ok');
       const s = await fetchAdminStats().catch(() => null);
       if (s) setStats(s);
     } catch (e: any) {
@@ -253,7 +250,7 @@ export default function MerchantWorkspace() {
     try {
       const res = await saveCampaignsData(campaigns);
       if (!res.success) throw new Error(res.error);
-      notify('Flash Deals & Trending collections saved to PostgreSQL & synced to storefront.', 'ok');
+      notify('Flash Deals & Trending items updated.', 'ok');
     } catch (e: any) {
       notify(e?.message || 'Failed updating campaigns', 'err');
     } finally {
@@ -303,7 +300,7 @@ export default function MerchantWorkspace() {
       saveFlatDeliveryRateLocal(nextRate);
       setFlatRate(nextRate);
       setStats((s) => (s ? { ...s, flatDeliveryFee: nextRate.fee } : s));
-      notify(`Saved uniform islandwide delivery fee (Rs. ${nextRate.fee.toLocaleString()}) in local preview.`, 'ok');
+      notify(`Saved islandwide delivery fee (Rs. ${nextRate.fee.toLocaleString()}).`, 'ok');
       return;
     }
     setBusy(true);
@@ -348,11 +345,15 @@ export default function MerchantWorkspace() {
     return `${l.orderRef} ${l.customerName} ${l.phone1} ${l.address}`.toLowerCase().includes(q);
   });
 
+  const isAuthorized = live || hasSession;
+  const outOfStockCount = stats?.outOfStockProducts ?? items.filter((p) => !p.inStock).length;
+  const flashDealCount = stats?.flashDealCount ?? items.filter((p) => p.isFlashDeal).length;
+
   const navTabs: Array<{ id: TabKey; label: string; icon: React.ReactNode; badge?: number }> = [
-    { id: 'overview', label: 'Overview & Audit', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'catalog', label: 'Catalog & Stock', icon: <Package className="w-4 h-4" />, badge: items.length },
-    { id: 'orders', label: 'Orders CRM', icon: <ShoppingBag className="w-4 h-4" />, badge: stats?.newLeads },
-    { id: 'campaigns', label: 'Campaigns', icon: <Zap className="w-4 h-4" /> },
+    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'catalog', label: 'Products & Stock', icon: <Package className="w-4 h-4" />, badge: items.length },
+    { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" />, badge: stats?.newLeads },
+    { id: 'campaigns', label: 'Deals & Trending', icon: <Zap className="w-4 h-4" /> },
     { id: 'reviews', label: 'Reviews', icon: <Star className="w-4 h-4" />, badge: stats?.pendingReviews },
     { id: 'delivery', label: 'Delivery Fee', icon: <Truck className="w-4 h-4" /> },
   ];
@@ -365,29 +366,29 @@ export default function MerchantWorkspace() {
           <div>
             <div className="flex items-center gap-2.5">
               <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-red-600/20 text-red-400 border border-red-500/30">
-                Tyrelink Store Console
+                Tyrelink Admin
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${
-                  live
+                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                  isAuthorized
                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                     : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-                {live ? 'API + Postgres Live' : 'Offline / Auth Required'}
+                <span className={`w-1.5 h-1.5 rounded-full ${isAuthorized ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+                {isAuthorized ? 'Store Active' : 'Sign In Required'}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black font-display text-white mt-2">
-              Merchant &amp; Operations Command Center
+              Store Manager
             </h1>
             <p className="text-xs text-slate-400 mt-0.5">
-              Full inventory CRUD, order fulfillment CRM, flash deals &amp; trending campaigns, review moderation, and flat islandwide delivery pricing.
+              Manage your tyres, prices, stock, customer orders, reviews, and delivery charge.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {!live ? (
+            {!isAuthorized ? (
               <a
                 href="/admin"
                 className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1.5"
@@ -414,21 +415,21 @@ export default function MerchantWorkspace() {
                   className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Backup JSON</span>
+                  <span>Backup</span>
                 </button>
                 <a
                   href="/?admin_mode=active"
                   className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Storefront</span>
+                  <span>Edit on Website</span>
                 </a>
                 <button
                   type="button"
-                  onClick={loadAll}
+                  onClick={() => loadAll(true)}
                   disabled={busy}
                   className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
-                  title="Refresh console"
+                  title="Refresh"
                 >
                   <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
                 </button>
@@ -491,94 +492,146 @@ export default function MerchantWorkspace() {
           ))}
         </nav>
 
-        {/* TAB 1: OVERVIEW & AUDIT LOGS */}
+        {/* TAB 1: OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-2xl bg-[#141418] border border-slate-800">
-                <p className="text-[11px] font-bold uppercase text-slate-400">Catalog Products</p>
-                <p className="text-3xl font-black text-white mt-1 font-mono">{stats?.publishedProducts ?? items.length}</p>
+                <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                  <Package className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Total Products</span>
+                </p>
+                <p className="text-3xl font-black text-white mt-1.5 font-mono">{stats?.publishedProducts ?? items.length}</p>
                 <p className="text-xs text-slate-400 mt-1">
-                  {stats?.outOfStockProducts ?? 0} out of stock · {stats?.flashDealCount ?? 0} flash deals
+                  {outOfStockCount} out of stock · {flashDealCount} flash deals
                 </p>
               </div>
               <div className="p-5 rounded-2xl bg-[#141418] border border-slate-800">
-                <p className="text-[11px] font-bold uppercase text-slate-400">Customer Orders / Leads</p>
-                <p className="text-3xl font-black text-white mt-1 font-mono">{stats?.totalLeads ?? 0}</p>
+                <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                  <ShoppingBag className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Customer Orders</span>
+                </p>
+                <p className="text-3xl font-black text-white mt-1.5 font-mono">{stats?.totalLeads ?? leads.length}</p>
                 <p className="text-xs text-emerald-400 mt-1">
                   {stats?.newLeads ?? 0} new · {stats?.dispatchedLeads ?? 0} dispatched · {stats?.deliveredLeads ?? 0} delivered
                 </p>
               </div>
               <div className="p-5 rounded-2xl bg-[#141418] border border-slate-800">
-                <p className="text-[11px] font-bold uppercase text-slate-400">Order Pipeline Value</p>
-                <p className="text-3xl font-black text-red-400 mt-1 font-mono">
+                <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                  <Banknote className="w-3.5 h-3.5 text-red-400" />
+                  <span>Order Value</span>
+                </p>
+                <p className="text-3xl font-black text-red-400 mt-1.5 font-mono">
                   Rs. {(stats?.leadsPipelineLkr ?? 0).toLocaleString()}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">Excludes cancelled &amp; spam</p>
+                <p className="text-xs text-slate-400 mt-1">Active orders total</p>
               </div>
               <div className="p-5 rounded-2xl bg-[#141418] border border-slate-800">
-                <p className="text-[11px] font-bold uppercase text-slate-400">Reviews &amp; Flat Courier</p>
-                <p className="text-3xl font-black text-white mt-1 font-mono">
+                <p className="text-[11px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                  <Truck className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Delivery Charge</span>
+                </p>
+                <p className="text-3xl font-black text-white mt-1.5 font-mono">
                   Rs. {(stats?.flatDeliveryFee ?? flatRate.fee).toLocaleString()}
                 </p>
                 <p className="text-xs text-amber-400 mt-1">
-                  Islandwide flat fee · {stats?.pendingReviews ?? 0} pending reviews
+                  Flat islandwide fee · {stats?.pendingReviews ?? 0} pending reviews
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* System Health */}
-              <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
-                <h2 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                  <Database className="w-4 h-4 text-red-400" />
-                  <span>Infrastructure Health</span>
-                </h2>
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-                    <span className="text-slate-300">PostgreSQL 16 Database</span>
-                    <span className={`font-mono font-bold ${stats?.postgresConnected ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {stats?.postgresConnected ? 'CONNECTED' : 'OFFLINE'}
-                    </span>
+            {/* Quick Store Actions */}
+            <div className="p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
+              <h2 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-red-400" />
+                <span>Quick Actions</span>
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingProduct(null);
+                    setEditorOpen(true);
+                  }}
+                  className="p-4 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-red-500/40 text-left flex items-center gap-3.5 transition-all cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-red-600/20 text-red-400 flex items-center justify-center shrink-0">
+                    <Plus className="w-5 h-5" />
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-                    <span className="text-slate-300">Redis 7 Edge Cache</span>
-                    <span className={`font-mono font-bold ${stats?.redisConnected ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {stats?.redisConnected ? 'CONNECTED' : 'MEMORY FALLBACK'}
-                    </span>
+                  <div>
+                    <p className="font-bold text-white text-sm">Add New Product</p>
+                    <p className="text-xs text-slate-400">Add a tyre, wheel or garage tool</p>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-                    <span className="text-slate-300">Auth Security</span>
-                    <span className="font-mono font-bold text-emerald-400">HMAC + RATE GUARD</span>
-                  </div>
-                </div>
-              </div>
+                </button>
 
-              {/* Recent Audit Logs */}
-              <div className="lg:col-span-2 p-6 rounded-2xl bg-[#141418] border border-slate-800 space-y-4">
-                <h2 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-red-400" />
-                  <span>Recent Admin Audit Trail</span>
-                </h2>
-                {auditLogs.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-6 text-center">No admin audit events recorded yet.</p>
-                ) : (
-                  <div className="divide-y divide-slate-800 max-h-64 overflow-y-auto">
-                    {auditLogs.slice(0, 20).map((log) => (
-                      <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                        <div className="min-w-0">
-                          <span className="font-mono font-bold text-red-400">{log.action}</span>{' '}
-                          <span className="text-slate-400">
-                            {log.entityType} ({log.entityId || 'n/a'})
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-mono text-slate-500 shrink-0">
-                          {new Date(log.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                    ))}
+                <button
+                  type="button"
+                  onClick={() => loadTabDetails('catalog')}
+                  className="p-4 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-sky-500/40 text-left flex items-center gap-3.5 transition-all cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                    <Package className="w-5 h-5" />
                   </div>
-                )}
+                  <div>
+                    <p className="font-bold text-white text-sm">Update Prices &amp; Stock</p>
+                    <p className="text-xs text-slate-400">Edit prices, stock and DOT dates</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => loadTabDetails('orders')}
+                  className="p-4 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left flex items-center gap-3.5 transition-all cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                    <ShoppingBag className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-white text-sm">Check Customer Orders</p>
+                    <p className="text-xs text-slate-400">View and update order status</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => loadTabDetails('delivery')}
+                  className="p-4 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-left flex items-center gap-3.5 transition-all cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                    <Truck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-white text-sm">Change Delivery Fee</p>
+                    <p className="text-xs text-slate-400">Currently Rs. {flatRate.fee.toLocaleString()} islandwide</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => loadTabDetails('campaigns')}
+                  className="p-4 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-left flex items-center gap-3.5 transition-all cursor-pointer"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                    <Zap className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-white text-sm">Flash Deals &amp; Trending</p>
+                    <p className="text-xs text-slate-400">Choose products to highlight</p>
+                  </div>
+                </button>
+
+                <a
+                  href="/?admin_mode=active"
+                  className="p-4 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left flex items-center gap-3.5 transition-all"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                    <ExternalLink className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-white text-sm">Edit on Website</p>
+                    <p className="text-xs text-slate-400">Open storefront with edit buttons</p>
+                  </div>
+                </a>
               </div>
             </div>
           </div>

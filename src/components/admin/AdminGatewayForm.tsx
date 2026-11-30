@@ -8,8 +8,6 @@ import {
   EyeOff,
   AlertCircle,
   CheckCircle2,
-  Server,
-  Database,
   LayoutDashboard,
   Edit3,
   LogOut,
@@ -54,7 +52,7 @@ export default function AdminGatewayForm() {
 
       if (res.success) {
         setSuccess(true);
-        setBackendStatus(res.isBackendConnected ? 'Go API Backend (Online)' : 'Local Storage Mode');
+        setBackendStatus('Store Manager Ready');
 
         saveAdminSession({
           username: username.trim(),
@@ -91,7 +89,7 @@ export default function AdminGatewayForm() {
             </div>
             <div>
               <h1 className="text-xl font-black font-display">Session Active ({activeUser})</h1>
-              <p className="text-xs text-slate-400 font-mono">Authenticated against Tyrelink Go API</p>
+              <p className="text-xs text-slate-400">Signed in to Tyrelink Store Manager</p>
             </div>
           </div>
 
@@ -235,18 +233,11 @@ export default function AdminGatewayForm() {
 
         <div className="relative z-10 mt-8 pt-6 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
           <span className="flex items-center gap-1.5">
-            <Server className="w-3.5 h-3.5 text-slate-400" />
-            <span>HMAC + Brute-Force Guard</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Protected Store Access</span>
           </span>
-          <span className="font-mono text-slate-400 flex items-center gap-1">
-            <Database className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Postgres + Redis</span>
-          </span>
+          <span className="text-slate-400">Tyrelink Admin</span>
         </div>
-      </div>
-
-      <div className="mt-5 text-center text-[11px] text-slate-500 font-mono">
-        Authenticated via server <span className="text-slate-300">TYRELINK_ADMIN_PASSWORD</span>
       </div>
     </div>
   );

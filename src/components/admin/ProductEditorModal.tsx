@@ -376,7 +376,7 @@ export default function ProductEditorModal({
                 {productToEdit ? 'Edit Tyre & Equipment Details' : 'Add New Tyre / Equipment'}
               </h2>
               <p className="text-xs text-slate-400">
-                {productToEdit ? `Updating ID: ${productToEdit.id}` : 'Syncs to Tyrelink Database & API'}
+                {productToEdit ? 'Update product price, stock, photos and details' : 'Add a new item to your Tyrelink store'}
               </p>
             </div>
           </div>

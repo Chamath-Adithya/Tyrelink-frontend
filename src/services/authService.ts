@@ -44,7 +44,7 @@ export async function loginAdmin(password: string): Promise<LoginResult> {
     }
     return {
       success: false,
-      error: 'Go API Backend is unreachable. Use password "admin" for offline preview mode or start the backend server.',
+      error: 'Incorrect password or store server unavailable.',
       isBackendConnected: false,
     };
   }
