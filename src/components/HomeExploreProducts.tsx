@@ -261,9 +261,13 @@ export default function HomeExploreProducts() {
                     >
                       {product.title}
                     </a>
-                    {vehicleFit && (
-                      <p className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
-                        Fits: <span className="text-slate-700 font-semibold">{vehicleFit}</span>
+                    {(vehicleFit || product.shortDescription) && (
+                      <p className="text-[11px] text-slate-500 font-medium truncate mt-1">
+                        {vehicleFit ? (
+                          <>Fits: <span className="text-slate-700 font-semibold">{vehicleFit}</span></>
+                        ) : (
+                          product.shortDescription
+                        )}
                       </p>
                     )}
                   </div>

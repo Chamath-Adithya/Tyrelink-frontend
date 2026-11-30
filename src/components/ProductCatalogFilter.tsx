@@ -957,7 +957,7 @@ export default function ProductCatalogFilter({
                             const catMeta = findCategoryMeta(categoriesList, product.category);
                             const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
                             return (
-                              <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
+                              <div className="flex items-center gap-1.5 mb-1.5 flex-wrap pr-12">
                                 <span className="inline-flex items-center justify-center h-6 min-w-[44px] max-w-[58px] px-1.5 rounded-md bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
                                   {brandMeta?.image ? (
                                     <img src={brandMeta.image} alt={product.brand} className="h-4 w-full object-contain" loading="lazy" />
@@ -984,9 +984,13 @@ export default function ProductCatalogFilter({
                               {product.title}
                             </h3>
                           </a>
-                          {vehicleFit && (
-                            <p className="text-[10px] text-slate-500 font-medium truncate mt-0.5">
-                              Fits: <span className="text-slate-700 font-semibold">{vehicleFit}</span>
+                          {(vehicleFit || product.shortDescription) && (
+                            <p className="text-[11px] text-slate-500 font-medium truncate mt-1">
+                              {vehicleFit ? (
+                                <>Fits: <span className="text-slate-700 font-semibold">{vehicleFit}</span></>
+                              ) : (
+                                product.shortDescription
+                              )}
                             </p>
                           )}
                         </div>
