@@ -321,7 +321,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
                     className="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0"
                   />
                   <span className="font-medium leading-snug">
-                    I have confirmed today&apos;s price &amp; stock via WhatsApp (අද දින මිල සහ තොග WhatsApp හරහා තහවුරු කර ඇත)
+                    I understand prices may vary rapidly. If not confirmed via WhatsApp beforehand, the final price may change after ordering—you can discuss, modify, or cancel anytime without issue. (භාණ්ඩයේ මිල සීඝ්‍රයෙන් වෙනස් විය හැක. WhatsApp හරහා කලින් තහවුරු කර නොමැති නම් ඇණවුමෙන් පසු මිල වෙනස් විය හැකි අතර, අවශ්‍ය නම් කතා කර වෙනස් කිරීමට හෝ cancel කිරීමට හැකිය.)
                   </span>
                 </label>
               )}

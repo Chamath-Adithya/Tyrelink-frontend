@@ -1192,8 +1192,10 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                       className="mt-1 w-4 h-4 accent-emerald-600 shrink-0"
                                     />
                                     <span className="leading-snug font-medium">
-                                      I have confirmed today&apos;s price &amp; stock via WhatsApp.{' '}
-                                      <span className="text-slate-600">(අද දින මිල සහ තොග WhatsApp හරහා තහවුරු කර ඇත)</span>
+                                      I understand prices may vary rapidly. If not confirmed via WhatsApp beforehand, the final price may change after ordering—you can discuss, modify, or cancel anytime without issue.{' '}
+                                      <span className="text-slate-600">
+                                        (භාණ්ඩයේ මිල සීඝ්‍රයෙන් වෙනස් විය හැක. WhatsApp හරහා කලින් තහවුරු කර නොමැති නම් ඇණවුමෙන් පසු මිල වෙනස් විය හැකි අතර, අවශ්‍ය නම් කතා කර වෙනස් කිරීමට හෝ cancel කිරීමට හැකිය.)
+                                      </span>
                                     </span>
                                   </label>
                                 )}

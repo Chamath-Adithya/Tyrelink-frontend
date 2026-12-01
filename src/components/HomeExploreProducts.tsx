@@ -56,8 +56,8 @@ export default function HomeExploreProducts() {
     };
   }, []);
 
-  const kokoEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'koko');
-  const payzyEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'payzy');
+  const kokoEnabled = isPaymentMethodEnabled(paymentMethods, 'koko');
+  const payzyEnabled = isPaymentMethodEnabled(paymentMethods, 'payzy');
   const [visibleCount, setVisibleCount] = useState<number>(INITIAL_BATCH);
   const [addedItemIds, setAddedItemIds] = useState<Record<string, boolean>>({});
 

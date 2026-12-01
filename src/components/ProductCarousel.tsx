@@ -57,8 +57,8 @@ export default function ProductCarousel({
     };
   }, []);
 
-  const kokoEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'koko');
-  const payzyEnabled = paymentMethods.length === 0 || isPaymentMethodEnabled(paymentMethods, 'payzy');
+  const kokoEnabled = isPaymentMethodEnabled(paymentMethods, 'koko');
+  const payzyEnabled = isPaymentMethodEnabled(paymentMethods, 'payzy');
 
   // Calculate live countdown based on campaign schedule
   const syncCampaignStatus = () => {
