@@ -75,10 +75,10 @@ export default function ProductCarousel({
       }
 
       const now = Date.now();
-      const start = new Date(cfg.startTime).getTime();
-      const end = new Date(cfg.endTime).getTime();
+      const start = cfg.startTime ? new Date(cfg.startTime).getTime() : NaN;
+      const end = cfg.endTime ? new Date(cfg.endTime).getTime() : NaN;
 
-      if (now < start || now > end) {
+      if ((!Number.isNaN(start) && now < start) || (!Number.isNaN(end) && now > end)) {
         setIsLive(false);
         const wrapper = document.getElementById('flash-deals-sticky-wrapper');
         if (wrapper && !adminActive) wrapper.style.display = 'none';
@@ -89,6 +89,11 @@ export default function ProductCarousel({
       setIsLive(true);
       const wrapper = document.getElementById('flash-deals-sticky-wrapper');
       if (wrapper) wrapper.style.display = '';
+
+      if (Number.isNaN(end)) {
+        setTimeLeft('');
+        return;
+      }
 
       const diff = Math.max(0, end - now);
       const totalSecs = Math.floor(diff / 1000);
