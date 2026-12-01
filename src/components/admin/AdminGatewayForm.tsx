@@ -1,240 +1,60 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ShieldCheck,
-  Lock,
-  User,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  AlertCircle,
-  CheckCircle2,
-  LayoutDashboard,
-  Edit3,
-  LogOut,
-} from 'lucide-react';
-import { getAdminSession, saveAdminSession } from '../../utils/adminStore';
+import { Eye, EyeOff } from 'lucide-react';
+import { saveAdminSession } from '../../utils/adminStore';
 import { loginAdmin, logoutAdmin, restoreAdminSession } from '../../services/authService';
 
 export default function AdminGatewayForm() {
-  const [username, setUsername] = useState('admin');
+  const [signedIn, setSignedIn] = useState(false);
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [backendStatus, setBackendStatus] = useState<string | null>(null);
-  const [activeUser, setActiveUser] = useState<string | null>(null);
-
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
-    restoreAdminSession(true).then((ok) => {
-      if (ok) {
-        setActiveUser(getAdminSession()?.username || 'admin');
-      }
-    });
+    let mounted = true;
+    restoreAdminSession(true).then(valid => { if (mounted) setSignedIn(valid); });
+    return () => { mounted = false; };
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!username.trim() || !password.trim()) {
-      setError('Please provide both Admin Username and Security Key');
-      return;
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    const result = await loginAdmin(password);
+    if (result.success) {
+      saveAdminSession({ username: 'admin', loginTime: Date.now(), editMode: true });
+      window.location.assign('/merchant/');
+    } else {
+      setError(result.error || 'Check your password and try again.');
+      setBusy(false);
     }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await loginAdmin(password);
-
-      if (res.success) {
-        setSuccess(true);
-        setBackendStatus('Store Manager Ready');
-
-        saveAdminSession({
-          username: username.trim(),
-          loginTime: Date.now(),
-          editMode: true,
-        });
-
-        setTimeout(() => {
-          window.location.href = '/merchant';
-        }, 700);
-      } else {
-        setError(res.error || 'Access Denied: Invalid credentials');
-      }
-    } catch (err: any) {
-      setError('Authentication error: ' + (err?.message || 'Invalid credentials'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSignOut = async () => {
-    try { await logoutAdmin(); setActiveUser(null); }
-    catch { setError('Sign-out could not be confirmed. Please try again.'); }
-  };
-
-  if (activeUser) {
-    return (
-      <div className="w-full max-w-md mx-auto">
-        {error && <p role="alert">{error}</p>}
-        <div className="relative rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-8 space-y-6 text-left text-white">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl font-black font-display">Session Active ({activeUser})</h1>
-              <p className="text-xs text-slate-400">Signed in to Tyrelink Store Manager</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3">
-            <a
-              href="/merchant"
-              className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-bold text-sm shadow-lg transition-all"
-            >
-              <span className="flex items-center gap-2.5">
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Open Store Command Center</span>
-              </span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-
-            <a
-              href="/?admin_mode=active"
-              className="flex items-center justify-between p-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-sm transition-all"
-            >
-              <span className="flex items-center gap-2.5">
-                <Edit3 className="w-4 h-4 text-amber-400" />
-                <span>Open Storefront Live Edit Mode</span>
-              </span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-red-950/40 border border-slate-800 hover:border-red-500/40 text-slate-400 hover:text-red-300 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out of Admin Session</span>
-          </button>
-        </div>
-      </div>
-    );
   }
 
-  return (
-    <div className="w-full max-w-md mx-auto">
-      <div className="relative rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-8 sm:p-10 overflow-hidden text-left">
-        <div className="relative z-10 flex flex-col items-center text-center space-y-4 mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-brand-500 p-0.5 shadow-lg shadow-brand-500/30 flex items-center justify-center">
-            <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center text-brand-400">
-              <ShieldCheck className="w-8 h-8" />
-            </div>
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-white font-display tracking-tight">
-              Merchant Gateway
-            </h1>
-            <p className="text-xs text-slate-400 mt-1 font-mono">
-              Tyrelink Central Store Control Terminal
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div className="relative z-10 mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-start gap-3 text-red-400 text-xs">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {success && (
-          <div className="relative z-10 mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col gap-1 text-emerald-400 text-xs">
-            <div className="flex items-center gap-2 font-bold">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Authorized! Opening Store Console...</span>
-            </div>
-            {backendStatus && (
-              <span className="text-[11px] text-emerald-300 pl-6">
-                {backendStatus}
-              </span>
-            )}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="relative z-10 space-y-5">
-          <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Admin Username
-            </label>
-            <div className="relative">
-              <User className="absolute left-4 top-3.5 w-4 h-4 text-slate-500" />
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. admin"
-                autoComplete="username"
-                required
-                className="w-full h-12 pl-11 pr-4 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-sm font-medium placeholder:text-slate-600 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Security Key (Password)
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-4 top-3.5 w-4 h-4 text-slate-500" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                autoComplete="current-password"
-                required
-                className="w-full h-12 pl-11 pr-11 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-sm font-medium placeholder:text-slate-600 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-3.5 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || success}
-            className="w-full h-12 mt-2 rounded-xl bg-gradient-to-r from-brand-600 via-brand-500 to-red-600 hover:from-brand-500 hover:to-red-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-brand-500/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 cursor-pointer"
-          >
-            {loading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <>
-                <span>Authenticate & Open Console</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
+  return <section className="mx-auto my-10 max-w-md sm:my-16">
+    <a href="/" className="tl-text-link">← Back to the store</a>
+    <div className="tl-panel mt-2">
+      <h1 className="text-3xl font-extrabold">{signedIn ? 'Merchant access' : 'Merchant sign-in'}</h1>
+      <p className="mt-3 text-sm leading-relaxed text-slate-600">{signedIn ? 'Your store session is active.' : 'Use your store password to manage products, enquiries and reviews.'}</p>
+      {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {signedIn ? <div className="mt-6 grid gap-2">
+        <a href="/merchant/" className="tl-button">Open merchant workspace</a>
+        <a href="/?admin_mode=active" className="tl-button-secondary">Edit the storefront</a>
+        <button type="button" className="tl-text-link" onClick={async () => {
+          try { await logoutAdmin(); setSignedIn(false); setPassword(''); setError(''); }
+          catch { setError('The server could not confirm sign-out. Try again.'); }
+        }}>Sign out</button>
+      </div> : <form onSubmit={submit} className="mt-6 space-y-4">
+        <label className="block text-sm font-bold" htmlFor="merchant-password">Store password</label>
+        <div className="relative">
+          <input id="merchant-password" name="password" type={visible ? 'text' : 'password'} required autoComplete="current-password"
+            value={password} onChange={event => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-slate-300 px-3 pr-12 text-base" />
+          <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible}
+            onClick={() => setVisible(!visible)} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-600">
+            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
-        </form>
-
-        <div className="relative z-10 mt-8 pt-6 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Protected Store Access</span>
-          </span>
-          <span className="text-slate-400">Tyrelink Admin</span>
         </div>
-      </div>
+        <button className="tl-button w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>}
     </div>
-  );
+  </section>;
 }

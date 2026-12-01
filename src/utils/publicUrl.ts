@@ -11,7 +11,7 @@ export function safeStoreLink(value: unknown) {
   if (typeof value !== 'string') return '/shop/';
   try {
     const url = new URL(value, window.location.origin);
-    if (url.origin === window.location.origin || url.protocol === 'https:') return url.href;
+    if (url.protocol === 'https:' || (url.protocol === 'http:' && url.origin === window.location.origin)) return url.href;
   } catch {}
   return '/shop/';
 }

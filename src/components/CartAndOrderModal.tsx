@@ -19,7 +19,7 @@ import {
   User,
   Zap
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import StoreDialog from './StoreDialog';
 import { submitOrderLead } from '../services/leadService';
 import { getFlatDeliveryRate } from '../services/customerService';
 import {
@@ -116,7 +116,7 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
       setStepDirection('forward');
       setErrorMessage(null);
       setHandoff(null);
-      setIsCheckoutOpen(true);
+    setIsCheckoutOpen(true);
     } else {
       setCartItems(getCart());
       setIsCartOpen(true);
@@ -124,21 +124,6 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
     getFlatDeliveryRate().then(rate => setCourierFee(rate.fee)).catch(() => {});
   }, [intent]);
 
-
-  // Lock body scroll and hide background floating widgets when either drawer or modal is open
-  useEffect(() => {
-    if (isCartOpen || isCheckoutOpen) {
-      document.body.style.overflow = 'hidden';
-      document.body.classList.add('cart-drawer-open');
-    } else {
-      document.body.style.overflow = '';
-      document.body.classList.remove('cart-drawer-open');
-    }
-    return () => {
-      document.body.style.overflow = '';
-      document.body.classList.remove('cart-drawer-open');
-    };
-  }, [isCartOpen, isCheckoutOpen]);
 
   const cartSubtotal = getCartSubtotal(cartItems);
   const cartGrandTotal = cartItems.length > 0 ? cartSubtotal + courierFee : 0;
@@ -178,7 +163,7 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
     setStepDirection('forward');
     setErrorMessage(null);
     setHandoff(null);
-      setIsCheckoutOpen(true);
+    setIsCheckoutOpen(true);
   };
 
   const validatePhone = (num: string) => {
@@ -262,15 +247,6 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
       return;
     }
 
-    // Festive Confetti
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    } catch (_) { }
-
     // Build Formatted WhatsApp Message
     const itemsFormatted = checkoutItems.map((item, idx) => {
       const upgrades = item.selectedUpgrades && item.selectedUpgrades.length > 0
@@ -311,6 +287,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
           1. SLIDE-OUT CART DRAWER
           ========================================================================= */}
       {isCartOpen && (
+        <StoreDialog titleId="cart-title" onDismiss={() => setIsCartOpen(false)}>
         <div className="fixed inset-0 z-[60] overflow-hidden">
           {/* Backdrop */}
           <div
@@ -318,7 +295,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
             className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-300"
           />
 
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
+          <div className="fixed inset-y-0 right-0 flex w-[min(100%,28rem)]">
             <div className="w-screen max-w-md bg-white/95 backdrop-blur-2xl shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-300 border-l border-white/80">
 
               {/* Drawer Header */}
@@ -328,7 +305,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                     <ShoppingBag className="w-4 h-4" />
                   </div>
                   <div>
-                    <h2 className="text-base font-black text-slate-900 font-display">Shopping Cart</h2>
+                    <h2 id="cart-title" className="text-base font-black text-slate-900 font-display">Your cart</h2>
                     <p className="text-[11px] text-slate-400 font-sinhala">ඔබ තෝරාගත් භාණ්ඩ ({cartItems.length})</p>
                   </div>
                 </div>
@@ -483,12 +460,14 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
             </div>
           </div>
         </div>
+        </StoreDialog>
       )}
 
       {/* =========================================================================
           2. ORDER NOW / CHECKOUT MODAL (2-STEP ULTRA-CLEAN UX)
           ========================================================================= */}
       {isCheckoutOpen && (
+        <StoreDialog titleId="checkout-title" onDismiss={() => setIsCheckoutOpen(false)}>
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] bg-slate-950/75 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
           <div
             className="relative w-full max-w-2xl sm:max-w-[680px] max-h-[90vh] max-h-[90dvh] flex flex-col my-auto rounded-xl bg-white shadow-2xl border border-slate-200 overflow-hidden text-left"
@@ -502,7 +481,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                       <Zap className="w-3.5 h-3.5 fill-current text-brand-500" />
                       <span>Instant Order Confirmation</span>
                     </div>
-                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 font-display mt-2 tracking-tight">
+                    <h3 id="checkout-title" className="text-xl sm:text-2xl font-black text-slate-900 font-display mt-2 tracking-tight">
                       Complete Your Order <span className="font-sinhala font-bold text-slate-600 text-sm sm:text-base">(ඇණවුම සම්පූර්ණ කරන්න)</span>
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-500 font-sinhala mt-1">
@@ -575,7 +554,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
 
               {/* Error Notification Alert */}
               {errorMessage && (
-                <div className="mx-6 sm:mx-8 mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center gap-3 text-xs sm:text-sm text-red-700 animate-in fade-in duration-200">
+                <div role="alert" className="mx-6 sm:mx-8 mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center gap-3 text-xs sm:text-sm text-red-700 animate-in fade-in duration-200">
                   <AlertCircle className="w-5 h-5 shrink-0 text-red-500" />
                   <span className="font-semibold">{errorMessage}</span>
                 </div>
@@ -614,7 +593,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
 
                         {/* Your Full Name */}
                         <div className="space-y-2.5">
-                          <label className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
+                          <label htmlFor="checkout-name" className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
                             <span className="flex items-center gap-2">
                               <User className="w-4 h-4 text-slate-400" />
                               <span>Your Full Name</span>
@@ -623,7 +602,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                             <span className="text-brand-500 font-bold">*</span>
                           </label>
                           <div className="relative">
-                            <input
+                            <input id="checkout-name" name="name" autoComplete="name"
                               type="text"
                               required
                               value={name}
@@ -636,7 +615,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
 
                         {/* Delivery Address & City */}
                         <div className="space-y-2.5">
-                          <label className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
+                          <label htmlFor="checkout-address" className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
                             <span className="flex items-center gap-2">
                               <MapPin className="w-4 h-4 text-slate-400" />
                               <span>Delivery Address & City</span>
@@ -645,7 +624,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                             <span className="text-brand-500 font-bold">*</span>
                           </label>
                           <div className="relative">
-                            <textarea
+                            <textarea id="checkout-address" name="address" autoComplete="street-address"
                               required
                               rows={3}
                               value={address}
@@ -659,14 +638,14 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                         {/* Phone Numbers Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div className="space-y-2.5">
-                            <label className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
+                            <label htmlFor="checkout-phone1" className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
                               <span className="flex items-center gap-2">
                                 <Phone className="w-4 h-4 text-slate-400" />
                                 <span>Phone 1 (Main / WhatsApp)</span>
                               </span>
                               <span className="text-brand-500 font-bold">*</span>
                             </label>
-                            <input
+                            <input id="checkout-phone1" name="phone1" autoComplete="tel"
                               type="tel"
                               required
                               value={phone1}
@@ -677,14 +656,14 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                           </div>
 
                           <div className="space-y-2.5">
-                            <label className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
+                            <label htmlFor="checkout-phone2" className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
                               <span className="flex items-center gap-2">
                                 <Phone className="w-4 h-4 text-slate-400" />
                                 <span>Phone 2 (Alternative / අමතර)</span>
                               </span>
                               <span className="text-xs text-slate-400 font-medium">(Optional)</span>
                             </label>
-                            <input
+                            <input id="checkout-phone2" name="phone2" autoComplete="section-alternate tel"
                               type="tel"
                               value={phone2}
                               onChange={(e) => setPhone2(e.target.value)}
@@ -1200,7 +1179,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                 {/* 4. Guarantee strip */}
                                 <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-600 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/70">
                                   <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-                                  <span className="font-medium">Verified Fresh DOT Batches & Safe Doorstep Dispatch.</span>
+                                  <span className="font-medium">Ask us to confirm availability and delivery timing.</span>
                                 </div>
 
                                 {pricingConfig.requireWhatsAppConfirmAtCheckout && (
@@ -1238,12 +1217,12 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                     {isSubmitting ? (
                                       <span className="flex items-center gap-2">
                                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                        <span>Confirming Order...</span>
+                                        <span>Preparing enquiry…</span>
                                       </span>
                                     ) : (
                                       <>
                                         <Send className="w-4 h-4 sm:w-5 sm:h-5" />
-                                        <span>Confirm Order via WhatsApp (ඇණවුම තහවුරු කරන්න)</span>
+                                        <span>Prepare WhatsApp enquiry</span>
                                       </>
                                     )}
                                   </button>
@@ -1258,6 +1237,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
 
                       </div>
         </div>
+        </StoreDialog>
               )}
             </>
             );

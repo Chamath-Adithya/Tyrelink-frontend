@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Fuse from 'fuse.js';
+import { buildProductSearchIndex } from '../utils/productSearch';
 import '../styles/catalog-brands.css';
 import {
   Search,
@@ -115,7 +115,7 @@ export default function ProductCatalogFilter({
   const [isLoadingBatch, setIsLoadingBatch] = useState<boolean>(false);
 
   // Compact Sticky Floating Bar on Scroll
-  const hydratedFromUrl = useRef(false);
+  const [urlReady, setUrlReady] = useState(false);
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(false);
 
@@ -166,75 +166,54 @@ export default function ProductCatalogFilter({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Read URL query parameters on initial client mount
+  // Read a shared search before reflecting the controls back into the address bar.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const q = params.get('q');
-      const cat = params.get('category');
-      const brand = params.get('brand');
-      const minP = params.get('minPrice');
-      const maxP = params.get('maxPrice');
-      const sort = params.get('sort');
-
-      if (q) setSearchQuery(q);
-      if (cat) setSelectedCategory(cat);
-      if (brand) setSelectedBrands(brand.split(','));
-      if (minP || maxP) {
-        const parsedMin = minP ? Math.max(0, parseInt(minP, 10) || 0) : 0;
-        const parsedMax = maxP ? Math.max(parsedMin, parseInt(maxP, 10) || 1000000) : 1000000;
-        setPriceRange([parsedMin, parsedMax]);
-        setMinInputStr(parsedMin.toString());
-        setMaxInputStr(parsedMax.toString());
-      }
-      if (sort) setSortBy(sort);
-      hydratedFromUrl.current = true;
-
-      // Smooth auto-scroll if redirected with #catalog-products hash
-      if (window.location.hash === '#catalog-products') {
-        setTimeout(() => {
-          const el = document.getElementById('catalog-products');
-          if (el) {
-            const headerOffset = 135;
-            const elementPosition = el.getBoundingClientRect().top;
-            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-            window.scrollTo({
-              top: Math.max(0, offsetPosition),
-              behavior: 'smooth'
-            });
-          }
-        }, 220);
-      }
-    }
-  }, []);
-
-  // Sync state to URL for bookmarkability
-  const updateUrlParams = () => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams();
-      if (searchQuery.trim()) params.set('q', searchQuery.trim());
-      if (selectedCategory !== 'all') params.set('category', selectedCategory);
-      if (selectedBrands.length > 0) params.set('brand', selectedBrands.join(','));
-      if (priceRange[0] > 0) params.set('minPrice', priceRange[0].toString());
-      if (priceRange[1] < 1000000) params.set('maxPrice', priceRange[1].toString());
-      if (sortBy !== 'featured') params.set('sort', sortBy);
-
-      const hash = window.location.hash || '';
-      const queryString = params.toString() ? `?${params.toString()}` : '';
-      const newUrl = `${window.location.pathname}${queryString}${hash}`;
-      window.history.replaceState({}, '', newUrl);
-    }
-  };
+    const params = new URLSearchParams(window.location.search);
+    setSearchQuery(params.get('q') || initialQuery);
+    setSelectedCategory(initialCategory === 'all' ? params.get('category') || 'all' : initialCategory);
+    setSelectedBrands(params.get('brand')?.split(',').filter(Boolean) || []);
+    const price = (key: string, fallback: number) => {
+      const raw = params.get(key);
+      return raw && /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : fallback;
+    };
+    const min = price('minPrice', 0);
+    const max = Math.max(min, price('maxPrice', 1000000));
+    setPriceRange([min, max]);
+    setMinInputStr(String(min));
+    setMaxInputStr(String(max));
+    const sort = params.get('sort');
+    if (sortOptions.some(option => option.id === sort)) setSortBy(sort!);
+    setFlashOnly(params.get('flash') === '1');
+    setUrlReady(true);
+  }, [initialCategory, initialQuery]);
 
   useEffect(() => {
-    if (hydratedFromUrl.current) {
-      const timer = window.setTimeout(updateUrlParams, 100);
-      setVisibleCount(BATCH_SIZE);
-      return () => window.clearTimeout(timer);
-    }
-    // Reset visible count to first batch on any filter alteration
+    if (!urlReady) return;
     setVisibleCount(BATCH_SIZE);
-  }, [searchQuery, selectedCategory, selectedBrands, priceRange, sortBy, flashOnly]);
+    const url = new URL(window.location.href);
+    const filters: Record<string, string> = {
+      q: searchQuery.trim(), category: selectedCategory === initialCategory ? '' : selectedCategory,
+      brand: selectedBrands.join(','), minPrice: priceRange[0] > 0 ? String(priceRange[0]) : '',
+      maxPrice: priceRange[1] !== 1000000 ? String(priceRange[1]) : '', sort: sortBy === 'featured' ? '' : sortBy,
+      flash: flashOnly ? '1' : '',
+    };
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }, [urlReady, initialCategory, searchQuery, selectedCategory, selectedBrands, priceRange, sortBy, flashOnly]);
+
+  function chooseCategory(id: string) {
+    if (initialCategory === 'all' || id === initialCategory) {
+      setSelectedCategory(id);
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.pathname = id === 'all' ? '/shop/' : `/category/${id}/`;
+    url.searchParams.delete('category');
+    window.location.assign(url);
+  }
 
   // Extract all distinct available brands with item counts (O(N) indexed once)
   const allBrandsWithCounts = useMemo(() => {
@@ -245,20 +224,7 @@ export default function ProductCatalogFilter({
     return Object.entries(counts).sort((a, b) => b[1] - a[1]);
   }, [products]);
 
-  // Setup Fuse.js for typo-tolerant Singlish search
-  const fuse = useMemo(() => {
-    return new Fuse(products, {
-      keys: [
-        { name: 'title', weight: 0.4 },
-        { name: 'sinhalaTitle', weight: 0.35 },
-        { name: 'brand', weight: 0.25 },
-        { name: 'category', weight: 0.25 },
-        { name: 'shortDescription', weight: 0.15 },
-      ],
-      threshold: 0.6,
-      ignoreLocation: true,
-    });
-  }, [products]);
+  const searchIndex = useMemo(() => buildProductSearchIndex(products), [products]);
 
   // Handlers for Price Range & Numerical Inputs with Strict Validation
   const handleMinInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -306,8 +272,8 @@ export default function ProductCatalogFilter({
     let list: Product[] = [...products];
 
     // 1. Full-text / Singlish fuzzy search
-    if (searchQuery.trim().length >= 2) {
-      list = fuse.search(searchQuery.trim()).map(res => res.item);
+    if (searchQuery.trim()) {
+      list = searchIndex.search(searchQuery, products.length);
     }
 
     // 2. Category filter
@@ -321,7 +287,7 @@ export default function ProductCatalogFilter({
     }
 
     // 4. Price range filter
-    list = list.filter(p => p.price >= priceRange[0] && p.price <= priceRange[1]);
+    list = list.filter(p => p.price >= priceRange[0] && (priceRange[1] === 1000000 || p.price <= priceRange[1]));
 
     // 5. Flash deals toggle
     if (flashOnly) {
@@ -345,12 +311,12 @@ export default function ProductCatalogFilter({
         break;
       case 'featured':
       default:
-        sorted.sort((a, b) => (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0));
+        if (!searchQuery.trim()) sorted.sort((a, b) => (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0));
         break;
     }
 
     return sorted;
-  }, [products, searchQuery, selectedCategory, selectedBrands, priceRange, sortBy, flashOnly, fuse]);
+  }, [products, searchQuery, selectedCategory, selectedBrands, priceRange, sortBy, flashOnly, searchIndex]);
 
   // Sliced Visible Products for Progressive Step-by-Step Batch Loading
   const visibleProducts = useMemo(() => {
@@ -374,7 +340,7 @@ export default function ProductCatalogFilter({
 
   // IntersectionObserver Sentinel for Progressive Smooth Infinite Loading
   useEffect(() => {
-    if (!hasMore || isLoadingBatch) return;
+    if (!hasMore || isLoadingBatch || !('IntersectionObserver' in window)) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -416,7 +382,7 @@ export default function ProductCatalogFilter({
   // Clear all filters
   const clearAllFilters = () => {
     setSearchQuery('');
-    setSelectedCategory('all');
+    setSelectedCategory(initialCategory);
     setSelectedBrands([]);
     setPriceRange([0, 1000000]);
     setMinInputStr('0');
@@ -429,7 +395,7 @@ export default function ProductCatalogFilter({
   const isPriceFiltered = priceRange[0] > 0 || priceRange[1] < 1000000;
 
   const hasActiveFilters = searchQuery.trim() !== '' ||
-    selectedCategory !== 'all' ||
+    selectedCategory !== initialCategory ||
     selectedBrands.length > 0 ||
     isPriceFiltered ||
     flashOnly;
@@ -453,10 +419,10 @@ export default function ProductCatalogFilter({
           <div className="relative flex-1 min-w-0">
             <Search className={`absolute left-3.5 sm:left-4 text-slate-400 transition-all pointer-events-none ${isScrolled ? 'top-2.5 sm:top-3 h-3.5 w-3.5' : 'top-3 sm:top-3.5 h-4 w-4'}`} />
             <input
-              type="text"
+              type="search" aria-label="Filter the catalogue by product or tyre size"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isScrolled ? "Search tyres, sizes, brands, tools..." : "Search tyres, tyre sizes, brands, tools..."}
+              placeholder="Filter these products"
               className={`w-full pl-9 sm:pl-11 pr-8 sm:pr-10 text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white transition-all shadow-2xs ${isScrolled
                   ? 'h-9 sm:h-10 rounded-full bg-slate-100/90 border-0'
                   : 'h-11 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-50 border border-slate-200/70'
@@ -501,7 +467,7 @@ export default function ProductCatalogFilter({
                     <div className="max-h-64 overflow-y-auto space-y-0.5 no-scrollbar">
                       <button
                         type="button"
-                        onClick={() => { setSelectedCategory('all'); setIsCategoryMenuOpen(false); }}
+                        onClick={() => { chooseCategory('all'); setIsCategoryMenuOpen(false); }}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${selectedCategory === 'all'
                             ? 'bg-slate-900 text-white'
                             : 'hover:bg-slate-50 text-slate-700'
@@ -514,7 +480,7 @@ export default function ProductCatalogFilter({
                         <button
                           key={cat.id}
                           type="button"
-                          onClick={() => { setSelectedCategory(cat.id); setIsCategoryMenuOpen(false); }}
+                          onClick={() => { chooseCategory(cat.id); setIsCategoryMenuOpen(false); }}
                           className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${selectedCategory === cat.id
                               ? 'bg-brand-500 text-white shadow-sm'
                               : 'hover:bg-slate-50 text-slate-700'
@@ -575,14 +541,14 @@ export default function ProductCatalogFilter({
                   {/* Numerical Input Boxes */}
                   <div className="grid grid-cols-2 gap-2 text-xs pt-4">
                     <div className="p-2.5 rounded-2xl bg-slate-50 focus-within:bg-white focus-within:shadow-2xs transition-all border border-slate-100">
-                      <label className="text-[10px] font-bold text-slate-400 block mb-1">Min Price (Rs.)</label>
+                      <label htmlFor="price-min" className="text-[10px] font-bold text-slate-600 block mb-1">Min Price (Rs.)</label>
                       <div className="flex items-center gap-1 font-mono font-bold text-slate-900">
                         <span className="text-slate-400 text-xs">Rs.</span>
                         <input
                           type="text"
                           inputMode="numeric"
                           pattern="[0-9]*"
-                          value={minInputStr}
+                          id="price-min" value={minInputStr}
                           onChange={handleMinInputChange}
                           placeholder="0"
                           className="w-full bg-transparent focus:outline-none font-bold text-xs"
@@ -591,14 +557,14 @@ export default function ProductCatalogFilter({
                     </div>
 
                     <div className="p-2.5 rounded-2xl bg-slate-50 focus-within:bg-white focus-within:shadow-2xs transition-all border border-slate-100">
-                      <label className="text-[10px] font-bold text-slate-400 block mb-1">Max Price (Rs.)</label>
+                      <label htmlFor="price-max" className="text-[10px] font-bold text-slate-600 block mb-1">Max Price (Rs.)</label>
                       <div className="flex items-center gap-1 font-mono font-bold text-slate-900">
                         <span className="text-slate-400 text-xs">Rs.</span>
                         <input
                           type="text"
                           inputMode="numeric"
                           pattern="[0-9]*"
-                          value={maxInputStr}
+                          id="price-max" value={maxInputStr}
                           onChange={handleMaxInputChange}
                           placeholder="1000000"
                           className="w-full bg-transparent focus:outline-none font-bold text-xs"
@@ -619,7 +585,7 @@ export default function ProductCatalogFilter({
                         }}
                       />
                       <input
-                        type="range"
+                        type="range" aria-label="Minimum price"
                         min="0"
                         max="1000000"
                         step="500"
@@ -763,7 +729,7 @@ export default function ProductCatalogFilter({
         <div className="block">
           <div className="-mx-3.5 px-3.5 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 scrollbar-none no-scrollbar scroll-smooth">
             <button
-              onClick={() => setSelectedCategory('all')}
+              onClick={() => chooseCategory('all')}
               className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${selectedCategory === 'all'
                   ? 'bg-slate-900 text-white shadow-soft'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
@@ -774,7 +740,7 @@ export default function ProductCatalogFilter({
             {categoriesList.map((cat) => (
               <button
                 key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => chooseCategory(cat.id)}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${selectedCategory === cat.id
                     ? 'bg-brand-500 text-white shadow-glow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
@@ -818,7 +784,7 @@ export default function ProductCatalogFilter({
         </details>
 
         {/* Active Filter Chips Bar - Smooth Animated Collapse when Scrolled */}
-        {hasActiveFilters && (
+        {hasActiveFilters && !isScrolled && (
           <div
             className={`transition-all duration-300 ease-in-out overflow-hidden ${isScrolled
                 ? 'max-h-0 opacity-0 -translate-y-2 pointer-events-none mt-0'
@@ -826,43 +792,17 @@ export default function ProductCatalogFilter({
               }`}
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active:</span>
-
-              {searchQuery && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-red-50 text-brand-700 text-xs font-bold">
-                    "{searchQuery}"
-                    <X className="w-3 h-3 cursor-pointer" onClick={() => setSearchQuery('')} />
-                  </span>
-              )}
-
-                  {selectedCategory !== 'all' && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">
-                      Category: {selectedCategory}
-                      <X className="w-3 h-3 cursor-pointer" onClick={() => setSelectedCategory('all')} />
-                    </span>
-                  )}
-
-                  {selectedBrands.map((b) => (
-                    <span key={b} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">
-                      Brand: {b}
-                      <X className="w-3 h-3 cursor-pointer" onClick={() => toggleBrand(b)} />
-                    </span>
-                  ))}
-
-                  {(priceRange[0] > 0 || priceRange[1] < 1000000) && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold font-mono">
-                      Rs. {priceRange[0].toLocaleString()} – Rs. {priceRange[1].toLocaleString()}
-                      <X className="w-3 h-3 cursor-pointer" onClick={() => setPricePreset(0, 1000000)} />
-                    </span>
-                  )}
-
-                  {flashOnly && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-red-50 text-red-700 text-xs font-bold">
-                      Flash Deals Only
-                      <X className="w-3 h-3 cursor-pointer" onClick={() => setFlashOnly(false)} />
-                    </span>
-                  )}
-
+              <span className="text-xs font-bold text-slate-600">Filters</span>
+              {[
+                ...(searchQuery ? [{ label: searchQuery, remove: () => setSearchQuery('') }] : []),
+                ...(selectedCategory !== initialCategory ? [{ label: currentCategoryName, remove: () => chooseCategory(initialCategory) }] : []),
+                ...selectedBrands.map(brand => ({ label: brand, remove: () => toggleBrand(brand) })),
+                ...(isPriceFiltered ? [{ label: 'Price range', remove: () => setPricePreset(0, 1000000) }] : []),
+                ...(flashOnly ? [{ label: 'Flash deals', remove: () => setFlashOnly(false) }] : []),
+              ].map(({ label, remove }, i) => <button key={i} type="button" onClick={remove} aria-label={`Remove filter: ${label}`}
+                className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-slate-100 px-3 text-xs font-bold text-slate-800">
+                {label}<X size={14} aria-hidden="true" />
+              </button>)}
                   <button
                     onClick={clearAllFilters}
                     className="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:text-red-700 ml-auto cursor-pointer"
@@ -879,7 +819,7 @@ export default function ProductCatalogFilter({
         <div id="catalog-products" className="w-full space-y-6 scroll-mt-28 sm:scroll-mt-36">
 
           <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
-            <span>
+            <span role="status" aria-live="polite">
               Showing <b className="text-slate-900">{visibleProducts.length}</b> of {filteredProducts.length} items
             </span>
           </div>
@@ -1139,17 +1079,18 @@ export default function ProductCatalogFilter({
               <div className="bg-white rounded-xl p-12 text-center shadow-[0_10px_30px_-5px_rgba(0,0,0,0.06)] space-y-4 border-0">
                 <Search className="w-12 h-12 text-slate-300 mx-auto" />
                 <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-slate-900">No matching hardware found</h3>
+                  <h3 className="text-lg font-bold text-slate-900">No products match these filters</h3>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                    Try clearing some filter criteria or search with general terms like "tyre size", "brand", or "vehicle".
+                    Try a brand or a size such as 155/70 R13. You can also clear the filters or ask our team for a stock check.
                   </p>
                 </div>
                 <button
                   onClick={clearAllFilters}
                   className="px-6 py-2.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-glow-sm transition-all"
                 >
-                  Reset All Filters
+                  Clear filters
                 </button>
+                <a className="tl-text-link block" href="/contact/">Ask about availability</a>
               </div>
           )}
 

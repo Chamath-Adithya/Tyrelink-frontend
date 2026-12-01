@@ -37,11 +37,11 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
   </ul>
 </section>
 <section class="customer-reviews" aria-labelledby="reviews-heading">
-  <div class="reviews-heading closing-reveal"><div><p class="legacy-kicker">People & their journeys</p><h2 id="reviews-heading">Customer feedback.</h2></div><p class="sample-notice">Islandwide Motorists &amp; Workshops<br />Share your experience on any product page or Google Maps.</p></div>
+  <div class="reviews-heading closing-reveal"><div><p class="legacy-kicker">People & their journeys</p><h2 id="reviews-heading">Customer feedback.</h2></div><p class="sample-notice">Illustrative customer stories<br />You can share a real experience on the product page.</p></div>
   <div class="review-grid">
     {sampleReviews.map(([initial, name, title, body], i) => <article class="review-story" style={`--step:${i}`}>
-      <span class="review-quote" aria-hidden="true">“</span><p class="sample-label">Driver story</p><h3>{title}</h3><p>{body}</p>
-      <div class="review-author"><img class="review-avatar" src={`/images/review-placeholder-${i + 1}.svg`} alt="Customer profile illustration" width="38" height="38" loading="lazy" /><div><strong>{name}</strong><small>TyreLink Customer</small></div></div>
+      <span class="review-quote" aria-hidden="true">“</span><p class="sample-label">Sample review</p><h3>{title}</h3><p>{body}</p>
+      <div class="review-author"><img class="review-avatar" src={`/images/review-placeholder-${i + 1}.svg`} alt="Customer profile illustration" width="38" height="38" loading="lazy" /><div><strong>{name}</strong><small>Illustrative profile</small></div></div>
     </article>)}
   </div>
   <div class="review-footer closing-reveal"><p>Your experience matters. Explore customer feedback on Google Maps.</p><a class="legacy-link" href={business.googleReviewUrl || business.mapsUrl} target="_blank" rel="noopener noreferrer">Find TyreLink on Google Maps ↗</a></div>

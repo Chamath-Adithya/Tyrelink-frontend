@@ -1,17 +1,21 @@
 ---
+import PageIntro from '../components/PageIntro.astro';
+import { business } from '../data/business';
 import Layout from '../layouts/Layout.astro';
-const mapsSearch = 'https://www.google.com/maps/search/?api=1&query=Tyrelink+Walasmulla+Sri+Lanka';
-const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Contact', item: '/contact' }];
+const mapsSearch = business.mapsUrl;
+const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Contact', item: '/contact/' }];
 ---
 <Layout title="Contact TyreLink | Visit us in Walasmulla" description="Contact TyreLink in Walasmulla for tyre advice, product availability and delivery enquiries. Call 071 250 0420 or speak with our team on WhatsApp." breadcrumbs={breadcrumbs}>
-  <div class="tl-container">
-    <section class="tl-section tl-split">
-      <div><p class="tl-eyebrow">A little help goes a long way</p><h1 class="tl-title">Let’s get you<br />on your way.</h1><p class="tl-copy">Not sure which tyre fits? Looking for something for your workshop? Speak with our team. We will help you take the next step.</p><div class="contact-actions"><a class="tl-button" href="https://wa.me/94712500420" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a><a class="tl-button-secondary" href="tel:+94712500420">Call our team</a></div></div>
+  <div class="store-page">
+    <PageIntro {breadcrumbs} title="Contact TyreLink" description="For a fitment check, send your tyre size or a sidewall photo. For a delivery estimate, include the product, quantity and your town.">
+      <a class="tl-button" href={business.whatsapp} target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
+      <a class="tl-button-secondary" href={`tel:${business.phone}`}>Call our team</a>
+    </PageIntro>
+    <section class="tl-split">
       <div class="tl-panel contact-details"><p class="tl-eyebrow">Visit TyreLink</p><h2>Walasmulla,<br />Sri Lanka.</h2><address>No. 69A, Thalahagamwaduwa,<br />Beliatta Road, Walasmulla 82450,<br />Sri Lanka</address><dl><div><dt>Opening hours</dt><dd>Daily · 8:00 am–5:00 pm</dd></div><div><dt>Telephone</dt><dd><a href="tel:+94712500420">071 250 0420</a><br /><a href="tel:+94472245600">047 224 5600</a></dd></div><div><dt>Email</dt><dd><a href="mailto:tyrelinkcin@gmail.com">tyrelinkcin@gmail.com</a></dd></div></dl></div>
-    </section>
-    <section class="tl-section tl-split contact-rule">
       <div class="tl-panel map-placeholder"><svg viewBox="0 0 600 280" fill="none" aria-hidden="true"><path d="M0 70H600M0 190H600M140 0V280M430 0V280M0 280L600 0" stroke="currentColor" stroke-width="2"/><path d="M300 80a37 37 0 0 0-37 37c0 30 37 65 37 65s37-35 37-65a37 37 0 0 0-37-37Z" fill="var(--tl-canvas,#f6f3ec)" stroke="currentColor" stroke-width="3"/><circle cx="300" cy="117" r="11" stroke="currentColor" stroke-width="3"/></svg><p class="tl-eyebrow">Find your way here</p><h2>We look forward<br />to seeing you.</h2><a class="tl-button-secondary" href={mapsSearch} target="_blank" rel="noopener noreferrer">Search on Google Maps ↗</a><p class="map-note">No. 69A, Thalahagamwaduwa, Beliatta Road, Walasmulla · Call 071 250 0420 for directions.</p></div>
-      <div class="contact-details"><p class="tl-eyebrow">Before you get in touch</p><h2>A few details help us<br />help you faster.</h2><ul><li>Your vehicle make, model and year.</li><li>The tyre size printed on the sidewall, or a clear photo.</li><li>The product and quantity you need.</li><li>Your town for collection or delivery advice.</li></ul><div class="review-note"><p class="tl-eyebrow">Customer experiences</p><h3>Your feedback matters.</h3><p class="tl-copy">Our Google review link and verified customer reviews will appear here once our business profile is connected. For now, share feedback directly with our team.</p><a href="mailto:tyrelinkcin@gmail.com" class="tl-button-secondary">Share your feedback ↗</a></div></div>
+    </section>
+    <section class="tl-section"><div class="contact-details"><p class="tl-eyebrow">Before you get in touch</p><h2>A few details help us<br />help you faster.</h2><ul><li>Your vehicle make, model and year.</li><li>The tyre size printed on the sidewall, or a clear photo.</li><li>The product and quantity you need.</li><li>Your town for collection or delivery advice.</li></ul><div class="review-note"><p class="tl-eyebrow">Customer experiences</p><h3>Your feedback matters.</h3><p class="tl-copy">Our Google review link and verified customer reviews will appear here once our business profile is connected. For now, share feedback directly with our team.</p><a href="mailto:tyrelinkcin@gmail.com" class="tl-button-secondary">Share your feedback ↗</a></div></div>
     </section>
   </div>
 </Layout>

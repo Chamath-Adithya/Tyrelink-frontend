@@ -1,78 +1,36 @@
 import Fuse from 'fuse.js';
 import type { Product } from '../types';
 
-/**
- * Strips separators and radial markers so queries like "1956515" or "195 65 r15"
- * match "195/65 R15" deterministically in O(1) per item.
- */
 export function normalizeTyreCode(raw: string): string {
-  return raw.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/r(?=\d{2}$)/, '');
+  return raw.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(\d)r(?=\d{2})/g, '$1');
 }
 
-export interface SearchIndex {
-  search: (query: string, limit?: number) => Product[];
-}
+const tyreSize = /\b\d{2,3}\s*\/\s*\d{2}\s*[-r ]?\s*\d{2}(?:c|lt)?\b/i;
+const fullSizeQuery = /^\d{2,3}\s*[ /-]?\s*\d{2}\s*[-r ]?\s*\d{2}(?:c|lt)?$/i;
 
-export function buildProductSearchIndex(products: Product[]): SearchIndex {
-  const prepared = products.map((p) => {
-    const sizeRaw = String((p as any).size || p.specs?.['Size'] || '');
-    const textHaystack = `${p.title} ${p.sinhalaTitle || ''} ${p.brand} ${sizeRaw} ${p.category} ${p.shortDescription || ''}`.toLowerCase();
-    const compactCode = normalizeTyreCode(`${p.title} ${sizeRaw} ${(p as any).sku || ''}`);
-    return { product: p, textHaystack, compactCode };
+export function buildProductSearchIndex(products: Product[]) {
+  const prepared = products.map(product => {
+    const size = product.specs?.Size || product.title.match(tyreSize)?.[0] || '';
+    const text = [product.title, product.sinhalaTitle, product.brand, size, product.category, product.sku, product.shortDescription].join(' ').toLowerCase();
+    return { product, text, size: normalizeTyreCode(size) };
   });
-
   const fuse = new Fuse(products, {
-    keys: [
-      { name: 'title', weight: 0.4 },
-      { name: 'sinhalaTitle', weight: 0.25 },
-      { name: 'brand', weight: 0.2 },
-      { name: 'category', weight: 0.1 },
-      { name: 'shortDescription', weight: 0.05 },
-    ],
-    threshold: 0.38,
-    distance: 80,
-    ignoreLocation: true,
-    minMatchCharLength: 2,
+    keys: ['title', 'sinhalaTitle', 'brand', 'sku', 'category', 'shortDescription'],
+    threshold: .35, ignoreLocation: true, minMatchCharLength: 2,
   });
-
   return {
-    search(rawQuery: string, limit = 6): Product[] {
-      const trimmed = rawQuery.trim();
-      if (trimmed.length < 2) return [];
-
-      const qLower = trimmed.toLowerCase();
-      const qCode = normalizeTyreCode(trimmed);
-      const scored = new Map<string, { product: Product; score: number }>();
-
-      for (const item of prepared) {
-        let bonus = 0;
-        if (qCode.length >= 4 && item.compactCode.includes(qCode)) {
-          bonus += 100;
-        }
-        if (item.textHaystack.includes(qLower)) {
-          bonus += 60;
-        }
-        if (bonus > 0) {
-          scored.set(item.product.id, { product: item.product, score: bonus });
-        }
+    search(query: string, limit = 6): Product[] {
+      const term = query.trim().toLowerCase();
+      if (!term) return [];
+      if (fullSizeQuery.test(term)) {
+        const size = normalizeTyreCode(term);
+        return prepared.filter(item => item.size === size).slice(0, limit).map(item => item.product);
       }
-
-      const fuseHits = fuse.search(trimmed);
-      for (const hit of fuseHits) {
-        const prev = scored.get(hit.item.id);
-        const fScore = 40;
-        if (prev) {
-          prev.score += fScore;
-        } else {
-          scored.set(hit.item.id, { product: hit.item, score: fScore });
-        }
+      const matches = new Set(prepared.filter(item => item.text.includes(term)).map(item => item.product));
+      if (term.length > 1 && matches.size < limit) {
+        for (const { item } of fuse.search(term)) matches.add(item);
       }
-
-      return Array.from(scored.values())
-        .sort((a, b) => b.score - a.score)
-        .slice(0, limit)
-        .map((x) => x.product);
+      return [...matches].slice(0, limit);
     },
   };
 }
-

@@ -15,19 +15,22 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install Dependencies
         run: npm ci
 
       - name: Security Advisory Audit
-        run: npm audit --omit=dev --audit-level=critical || true
+        run: npm audit --audit-level=high
 
       - name: Build Static Storefront
+        env:
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+          TYRELINK_CATALOG_API_URL: ${{ vars.TYRELINK_CATALOG_API_URL }}
         run: npm run build
 
       - name: Upload Build Artifact
@@ -54,26 +57,16 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
-          mkdir -p ~/.ssh
-          echo "$VPS_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
-
-          # Sync built static assets directly to VPS webroot (dedicated preview domain)
-          rsync -avz --delete -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" dist/ "$VPS_USER@$VPS_HOST:/var/www/tyrelink.solveo.lk/"
-
-          # Ensure Nginx configuration is validated and reloaded smoothly
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" "nginx -t && systemctl reload nginx"
+          set -euo pipefail
+          : "${VPS_KNOWN_HOSTS:?Set the verified VPS SSH host key before deploying}"
+          install -m 700 -d ~/.ssh
+          umask 077
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -avz --delay-updates --delete-delay -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" dist/ "$VPS_USER@$VPS_HOST:/var/www/tyrelink.solveo.lk/"
 
       - name: Health Check Smoke Test
         run: |
-          echo "Waiting 3 seconds for edge propagation..."
-          sleep 3
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" https://tyrelink.solveo.lk/ || true)
-          echo "Storefront URL: https://tyrelink.solveo.lk/ (HTTP Response: $HTTP_CODE)"
-          if [ "$HTTP_CODE" -eq 200 ] || [ "$HTTP_CODE" -eq 301 ] || [ "$HTTP_CODE" -eq 302 ]; then
-            echo "✅ Deployment verified successfully!"
-          else
-            echo "⚠️ Health check returned HTTP $HTTP_CODE (DNS or edge cache may take a minute)"
-          fi
+          curl --fail --silent --show-error --location --retry 3 --max-time 20 https://tyrelink.solveo.lk/ --output /dev/null

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShoppingBag } from 'lucide-react';
-import { getCart, getCartCount, openCartDrawer, type CartItem } from '../utils/cartStore';
+import { getCartCount, openCartDrawer, type CartItem } from '../utils/cartStore';
 
 export default function CartNavButton() {
   const [count, setCount] = useState(0);
@@ -27,8 +27,9 @@ export default function CartNavButton() {
     <button
       onClick={openCartDrawer}
       type="button"
-      className="relative flex items-center gap-2 p-2.5 sm:px-3.5 sm:py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-all border border-slate-200/80 hover:border-brand-500/40 shadow-2xs group cursor-pointer"
-      aria-label="View Shopping Cart"
+      className="relative flex min-h-11 min-w-11 justify-center items-center gap-2 p-2.5 sm:px-3.5 sm:py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-all border border-slate-200/80 hover:border-brand-500/40 shadow-2xs group cursor-pointer"
+      aria-label={count ? `View cart, ${count} items` : "View cart"}
+      aria-haspopup="dialog"
     >
       <div className={`relative ${bump ? 'scale-125 transition-transform duration-200' : ''}`}>
         <ShoppingBag className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-slate-700 group-hover:text-brand-600 transition-colors" />

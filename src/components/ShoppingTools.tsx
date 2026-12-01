@@ -9,7 +9,6 @@ import {
   Plus,
   RotateCcw,
   Share2,
-  Sparkles,
   ExternalLink,
 } from 'lucide-react';
 import productsData from '@catalog/products';
@@ -64,7 +63,7 @@ export default function ShoppingTools() {
     setPaymentMethods(getLivePaymentMethods());
 
     fetchProducts().then(({ products: data }) => {
-      if (active && data.length) setProducts(data);
+      if (active) setProducts(data);
     });
 
     const onProductsUpdate = (e: Event) => {
@@ -260,24 +259,10 @@ export default function ShoppingTools() {
       : `${location.origin}/tools?compare=${compare.map(encodeURIComponent).join(',')}`;
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 text-slate-900">
-      {/* Page Header matching Tyrelink editorial style */}
-      <header className="mb-8 sm:mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-200/80 text-[#e31b23] text-[10px] font-black uppercase tracking-widest mb-3">
-          <Sparkles className="w-3 h-3" />
-          <span>Your Next Journey, Considered</span>
-        </div>
-        <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-[1.08]">
-          A little clarity. <span className="text-slate-400">A better choice.</span>
-        </h1>
-        <p className="text-sm sm:text-base text-slate-500 mt-2.5 max-w-2xl">
-          Find your exact tyre size, compare products side by side, or keep your favourites close.
-        </p>
-      </header>
-
+    <div className="text-slate-900">
       {/* Navigation Tabs */}
       <nav
-        className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 border-b border-slate-200 no-scrollbar"
+        className="store-tool-tabs flex flex-wrap items-center gap-2 pb-3 mb-6 border-b border-slate-200"
         aria-label="Shopping tools"
       >
         {(

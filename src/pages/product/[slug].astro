@@ -1,4 +1,5 @@
 ---
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Layout from '../../layouts/Layout.astro';
 import MoreProducts from '../../components/MoreProducts';
 import ProductVideoReview from '../../components/ProductVideoReview';
@@ -33,7 +34,7 @@ const breadcrumbs = [
 <Layout title={`${product.title} | TyreLink Sri Lanka`} description={`${product.title}. ${product.shortDescription} Check specifications and ask TyreLink about availability.`} image={product.featuredImage} product={product} breadcrumbs={breadcrumbs} faq={faqs}>
   <article class="product-detail">
     <ProductAdminBar client:load product={product} />
-    <nav class="pd-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={`/category/${product.category}`}>{category}</a><span>/</span><span aria-current="page">{product.title}</span></nav>
+    <div class="pd-breadcrumb"><Breadcrumbs items={breadcrumbs} /></div>
     <div class="pd-hero">
       <div class="pd-visual">
         <div class="pd-gallery-wrap" data-pd-reveal>

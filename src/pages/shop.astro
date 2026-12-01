@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../components/PageIntro.astro';
 import Layout from '../layouts/Layout.astro';
 import ProductCatalogFilter from '../components/ProductCatalogFilter';
 import productsData from '@catalog/products';
@@ -6,11 +7,11 @@ import type { Product } from '../types';
 
 const breadcrumbs = [
   { name: 'Home', item: '/' },
-  { name: 'Shop Tyres & Equipment', item: '/shop' }
+  { name: 'Shop', item: '/shop/' }
 ];
 
 const products = productsData as Product[];
-// Build ItemList for SEO — top 20 items only to keep schema compact
+// Match the published catalogue order.
 const itemListData = products.slice(0, 20).map((p, i) => ({
   name: p.title,
   url: `/product/${p.slug}/`,
@@ -24,53 +25,10 @@ const itemListData = products.slice(0, 20).map((p, i) => ({
   breadcrumbs={breadcrumbs}
   itemList={itemListData}
 >
-  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-7 sm:space-y-10">
-    
-    <!-- Page Header Banner -->
-    <div class="text-left space-y-2 sm:space-y-3 border-b border-slate-200/60 pb-4.5 sm:pb-7 reveal-blur">
-      <div class="section-badge">
-        <span class="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span>
-        Tyre & Equipment Storefront — {productsData.length} Products
-      </div>
-      <h1 class="text-2xl sm:text-4xl font-black text-slate-900 font-display tracking-tight leading-tight">
-        All Tyres & Garage Equipment
-      </h1>
-      <p class="text-xs sm:text-sm text-slate-500 font-sinhala leading-relaxed">
-        ඔබට අවශ්‍ය ටයර් සහ ගරාජ උපකරණ තෝරාගන්න. වත්මන් මිල සහ තොග තත්ත්වය අපෙන් විමසන්න.
-      </p>
-    </div>
-
-    <!-- Interactive Filter & Catalog Grid Island -->
+  <div class="store-page">
+    <PageIntro {breadcrumbs} title="Tyres & garage equipment" description="Search by tyre size, brand or product name. Open a product to check its specifications and enquire about availability.">
+      <a class="tl-button-secondary" href="/tools/">Find my tyre size <span aria-hidden="true">↗</span></a>
+    </PageIntro>
     <ProductCatalogFilter client:load initialCategory="all" />
-
   </div>
-
-  <!-- Dynamic Smooth Hash Anchor Anchor Scroll Manager -->
-  <script>
-    (function () {
-      function checkAnchorScroll() {
-        if (window.location.hash === '#catalog-products') {
-          setTimeout(() => {
-            const target = document.getElementById('catalog-products');
-            if (target) {
-              const headerOffset = 135;
-              const elementPosition = target.getBoundingClientRect().top;
-              const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-              window.scrollTo({
-                top: Math.max(0, offsetPosition),
-                behavior: 'smooth'
-              });
-            }
-          }, 180);
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', checkAnchorScroll);
-      } else {
-        checkAnchorScroll();
-      }
-      document.addEventListener('astro:page-load', checkAnchorScroll);
-    })();
-  </script>
 </Layout>

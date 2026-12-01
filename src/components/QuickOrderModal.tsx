@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, Truck, Send, AlertCircle, Phone, MapPin, User, CreditCard } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import StoreDialog from './StoreDialog';
 import { submitOrderLead } from '../services/leadService';
 import { getFlatDeliveryRate } from '../services/customerService';
 import {
@@ -111,15 +111,6 @@ export default function QuickOrderModal({
       return;
     }
 
-    // 2. Trigger festive celebratory confetti
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    } catch (_) { }
-
     // 3. Format clean WhatsApp Message
     const upgradesText = selectedUpgrades.length > 0
       ? `\n*Selected Upgrades:* ${selectedUpgrades.join(', ')}`
@@ -147,9 +138,10 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
   };
 
   return (
+    <StoreDialog titleId="quick-enquiry-title" onDismiss={onClose}>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-lg rounded-xl bg-white/95 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl border border-white/80 overflow-hidden"
+        className="relative w-full max-w-lg rounded-xl bg-white/95 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl border border-white/80 max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Top Bar */}
@@ -165,13 +157,11 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
             <div>
               <div className="flex items-center gap-1.5">
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-100 text-brand-700">
-                    1-Click Fast Checkout
+                    Product enquiry
                   </span>
-                  <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-0.5">
-                    <ShieldCheck className="w-3 h-3" /> Zero Leakage
-                  </span>
+
               </div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-1 line-clamp-1">
+              <h3 id="quick-enquiry-title" className="text-sm sm:text-base font-bold text-slate-900 mt-1 line-clamp-1">
                 {productTitle}
               </h3>
               <p className="text-xs font-black text-brand-600">
@@ -189,7 +179,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
         </div>
 
         {errorMessage && (
-          <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 flex items-center gap-2 text-xs text-red-700">
+          <div role="alert" className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 flex items-center gap-2 text-xs text-red-700">
             <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
             <span>{errorMessage}</span>
           </div>
@@ -207,12 +197,12 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="quick-name" className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
                 <User className="w-3.5 h-3.5 text-slate-400" />
                 <span>Full Name (සම්පූර්ණ නම)</span>
                 <span className="text-red-500">*</span>
               </label>
-              <input
+              <input id="quick-name" name="name" autoComplete="name"
                 type="text"
                 required
                 value={name}
@@ -223,12 +213,12 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
             </div>
 
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
+              <label htmlFor="quick-address" className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
                 <MapPin className="w-3.5 h-3.5 text-slate-400" />
                 <span>Delivery Address & City (භාණ්ඩය ලැබිය යුතු ලිපිනය සහ නගරය)</span>
                 <span className="text-red-500">*</span>
               </label>
-              <textarea
+              <textarea id="quick-address" name="address" autoComplete="street-address"
                 required
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
@@ -240,12 +230,12 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="quick-phone1" className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
                   <Phone className="w-3.5 h-3.5 text-slate-400" />
                   <span>Mobile 1 (Main / WhatsApp)</span>
                   <span className="text-red-500">*</span>
                 </label>
-                <input
+                <input id="quick-phone1" name="phone1" autoComplete="tel"
                   type="tel"
                   required
                   value={phone1}
@@ -255,11 +245,11 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
                 />
               </div>
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="quick-phone2" className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
                   <Phone className="w-3.5 h-3.5 text-slate-400" />
                   <span>Mobile 2 (Alternative)</span>
                 </label>
-                <input
+                <input id="quick-phone2" name="phone2" autoComplete="section-alternate tel"
                   type="tel"
                   value={phone2}
                   onChange={(e) => setPhone2(e.target.value)}
@@ -357,5 +347,6 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
         )}
       </div>
     </div>
+    </StoreDialog>
   );
 }

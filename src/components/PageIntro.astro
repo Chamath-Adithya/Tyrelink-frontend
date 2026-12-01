@@ -1,0 +1,30 @@
+---
+import Breadcrumbs from './Breadcrumbs.astro';
+interface Props {
+  breadcrumbs: { name: string; item: string }[];
+  title: string;
+  description: string;
+  sinhala?: string;
+}
+const { breadcrumbs, title, description, sinhala } = Astro.props;
+---
+<header class="store-intro">
+  <Breadcrumbs items={breadcrumbs} />
+  <div class="store-intro-row">
+    <div>
+      <h1>{title}</h1>
+      {sinhala && <p class="store-sinhala" lang="si">{sinhala}</p>}
+      <p class="store-summary">{description}</p>
+    </div>
+    {Astro.slots.has('default') && <div class="store-intro-actions"><slot /></div>}
+  </div>
+</header>
+<style>
+  .store-intro { padding-block: clamp(1rem,2.6vw,2.3rem) clamp(1.5rem,3vw,2.6rem); border-bottom: 1px solid var(--line); margin-bottom: clamp(1.35rem,3vw,2.5rem); }
+  .store-intro-row { display: flex; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; margin-top: clamp(1rem,2vw,1.7rem); }
+  h1 { color: var(--ink); font-size: clamp(2.15rem,4.1vw,4rem); line-height: 1.06; letter-spacing: -.05em; text-wrap: balance; }
+  .store-summary { margin-top: .7rem; max-width: 65ch; font-size: clamp(.92rem,1.2vw,1.05rem); line-height: 1.65; color: #555d64; }
+  .store-sinhala { margin-top: .65rem; font: 600 .96rem/1.6 'Noto Sans Sinhala',sans-serif; color: #555d64; }
+  .store-intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; flex-shrink: 0; }
+  @media(max-width:850px) { .store-intro-row { align-items: start; flex-direction: column; } }
+</style>

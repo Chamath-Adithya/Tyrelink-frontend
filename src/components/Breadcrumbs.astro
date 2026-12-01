@@ -1,0 +1,18 @@
+---
+interface Props { items: { name: string; item: string }[] }
+const { items } = Astro.props;
+---
+<nav aria-label="Breadcrumb" class="store-crumbs">
+  <ol>
+    {items.map((crumb, i) => <li>{i === items.length - 1
+      ? <span aria-current="page">{crumb.name}</span>
+      : <a href={crumb.item}>{crumb.name}</a>}</li>)}
+  </ol>
+</nav>
+<style>
+  ol { list-style: none; padding: 0; margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .65rem; font-size: .77rem; color: #525961; }
+  li { display: inline; overflow-wrap: anywhere; }
+  li + li::before { content: '/'; color: #9b9d9e; padding-right: .65rem; }
+  a { padding-block: .35rem; } a:hover { color: #b51c27; text-decoration: underline; }
+  [aria-current] { color: var(--ink); font-weight: 700; }
+</style>

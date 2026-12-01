@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../../components/PageIntro.astro';
 import Layout from '../../layouts/Layout.astro';
 import ProductCatalogFilter from '../../components/ProductCatalogFilter';
 import categories from '@catalog/categories';
@@ -21,7 +22,7 @@ const itemList = products.filter(p => p.category === categoryInfo.id)
   .map((p, index) => ({ name: p.title, url: `/product/${p.slug}/`, position: index + 1 }));
 const breadcrumbs = [
   { name: 'Home', item: '/' },
-  { name: 'Categories', item: '/shop' },
+  { name: 'Shop', item: '/shop/' },
   { name: categoryInfo.name, item: Astro.url.pathname }
 ];
 ---
@@ -32,34 +33,10 @@ const breadcrumbs = [
   breadcrumbs={breadcrumbs}
   itemList={itemList}
 >
-  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-    
-    <!-- Breadcrumbs -->
-    <nav class="flex items-center gap-2 text-xs text-slate-400 overflow-x-auto whitespace-nowrap font-medium reveal">
-      <a href="/" class="hover:text-brand-600 transition-colors">Home</a>
-      <span class="text-slate-300">/</span>
-      <a href="/shop" class="hover:text-brand-600 transition-colors">Categories</a>
-      <span class="text-slate-300">/</span>
-      <span class="text-slate-800 font-bold">{categoryInfo.name}</span>
-    </nav>
-
-    <!-- Header Stage -->
-    <div class="border-b border-slate-200/60 pb-7 space-y-3 text-left reveal-blur">
-      <div class="section-badge">
-        <span class="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span>
-        Category Showcase
-      </div>
-      <h1 class="text-3xl sm:text-4xl font-black text-slate-900 font-display tracking-tight">
-        {categoryInfo.name}
-        <span class="text-slate-400 font-medium text-xl ml-2">({categoryInfo.sinhalaName})</span>
-      </h1>
-      <p class="text-xs sm:text-sm text-slate-500 max-w-2xl">
-        {categoryInfo.description}
-      </p>
-    </div>
-
-    <!-- Interactive Filter & Catalog Grid Island (Pre-Filtered) -->
+  <div class="store-page">
+    <PageIntro {breadcrumbs} title={categoryInfo.name} sinhala={categoryInfo.sinhalaName} description={categoryInfo.description}>
+      <a class="tl-button-secondary" href="/shop/">Browse all products <span aria-hidden="true">↗</span></a>
+    </PageIntro>
     <ProductCatalogFilter client:load initialCategory={categoryInfo.id} />
-
   </div>
 </Layout>
