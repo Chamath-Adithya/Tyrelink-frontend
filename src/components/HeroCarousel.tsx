@@ -99,7 +99,7 @@ export default function HeroCarousel() {
             const shadowBlur = Math.round(50 + progress * 40);
             const shadowAlpha = (0.10 + progress * 0.16).toFixed(2);
 
-            container.style.borderRadius = `${currentRadius.toFixed(1)}px`;
+            container.style.borderRadius = `0px 0px ${currentRadius.toFixed(1)}px ${currentRadius.toFixed(1)}px`;
             container.style.transform = `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)}) translateY(${translateY.toFixed(1)}px)`;
             container.style.boxShadow = `0 ${shadowSpread}px ${shadowBlur}px rgba(0, 0, 0, ${shadowAlpha})`;
           }
