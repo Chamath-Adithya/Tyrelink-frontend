@@ -129,9 +129,9 @@ export default function ProductExperience({ product }: { product: Product }) {
         const el = document.getElementById('reviews');
         if (el) {
           const y = el.getBoundingClientRect().top + window.scrollY - 90;
-          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+          window.scrollTo({ top: Math.max(0, y), behavior: 'instant' as ScrollBehavior });
         }
-      }, 150);
+      }, 250);
       setTimeout(() => setFormOpen(true), 650);
     }
   }, []);
