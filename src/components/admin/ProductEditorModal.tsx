@@ -230,8 +230,8 @@ export default function ProductEditorModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || price <= 0 || !featuredImage.trim()) {
-      setError('Please provide Product Title, Valid Price, and Featured Image URL.');
+    if (!title.trim() || !featuredImage.trim()) {
+      setError('Please provide Product Title and Featured Image URL.');
       return;
     }
 
@@ -293,7 +293,7 @@ export default function ProductEditorModal({
           warranty: '',
           isFlashDeal: Boolean(isFlashDeal),
           isBestSeller: Boolean(isBestSeller),
-          priceOnRequest: Boolean(priceOnRequest),
+          priceOnRequest: Boolean(priceOnRequest) || price <= 0,
           shortDescription: shortDescription.trim() || title.trim(),
           specs: specsObj,
           faqs: faqs
@@ -336,7 +336,7 @@ export default function ProductEditorModal({
           isFeatured: true,
           isFlashDeal: Boolean(isFlashDeal),
           isBestSeller: Boolean(isBestSeller),
-          priceOnRequest: Boolean(priceOnRequest),
+          priceOnRequest: Boolean(priceOnRequest) || price <= 0,
           shortDescription: shortDescription.trim() || title.trim(),
           specs: specsObj,
           faqs: faqs
