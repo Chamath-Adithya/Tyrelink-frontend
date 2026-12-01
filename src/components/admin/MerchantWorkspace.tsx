@@ -137,6 +137,9 @@ export default function MerchantWorkspace() {
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out' | 'unpublished'>('all');
   const [leadFilter, setLeadFilter] = useState('all');
   const [leadSearch, setLeadSearch] = useState('');
+  const [leadDateFilter, setLeadDateFilter] = useState<'all' | 'today' | '7d' | '30d'>('all');
+  const [leadPaymentFilter, setLeadPaymentFilter] = useState('all');
+  const [repeatBuyersOnly, setRepeatBuyersOnly] = useState(false);
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<AdminProductItem | null>(null);
@@ -409,12 +412,38 @@ export default function MerchantWorkspace() {
     return `${p.title} ${p.brand} ${p.category} ${p.size || ''} ${p.sku || ''}`.toLowerCase().includes(q);
   });
 
+  const phoneCounts = leads.reduce<Record<string, number>>((acc, l) => {
+    const p = (l.phone1 || '').replace(/\D/g, '').slice(-9);
+    if (p) acc[p] = (acc[p] || 0) + 1;
+    return acc;
+  }, {});
+  const uniqueCustomerCount = Object.keys(phoneCounts).length;
+  const repeatCustomerCount = Object.values(phoneCounts).filter((c) => c > 1).length;
+
   const filteredLeads = leads.filter((l) => {
     if (leadFilter !== 'all' && l.status !== leadFilter) return false;
+    if (leadPaymentFilter !== 'all' && (l.paymentMethod || '') !== leadPaymentFilter) return false;
+    if (repeatBuyersOnly) {
+      const p = (l.phone1 || '').replace(/\D/g, '').slice(-9);
+      if (!p || (phoneCounts[p] || 0) < 2) return false;
+    }
+    if (leadDateFilter !== 'all') {
+      const ts = new Date(l.timestamp || l.createdAt || '').getTime();
+      if (!Number.isNaN(ts)) {
+        const ageDays = (Date.now() - ts) / 86400000;
+        if (leadDateFilter === 'today' && ageDays > 1) return false;
+        if (leadDateFilter === '7d' && ageDays > 7) return false;
+        if (leadDateFilter === '30d' && ageDays > 30) return false;
+      }
+    }
     if (!leadSearch.trim()) return true;
     const q = leadSearch.toLowerCase();
     return `${l.orderRef} ${l.customerName} ${l.phone1} ${l.address}`.toLowerCase().includes(q);
   });
+
+  const filteredRevenue = filteredLeads.reduce((sum, l) => sum + Number(l.grandTotal ?? l.price ?? 0), 0);
+  const avgOrderValue = filteredLeads.length > 0 ? Math.round(filteredRevenue / filteredLeads.length) : 0;
+  const paymentMethodsInLeads = Array.from(new Set(leads.map((l) => l.paymentMethod).filter(Boolean)));
 
   const isAuthorized = live;
   const outOfStockCount = stats?.outOfStockProducts ?? items.filter((p) => !p.inStock).length;
@@ -1051,6 +1080,38 @@ export default function MerchantWorkspace() {
         {/* TAB 3: ORDERS CRM */}
         {tab === 'orders' && (
           <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="p-4 rounded-2xl bg-[#141418] border border-slate-800">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unique Customers</p>
+                <p className="text-xl font-black text-white mt-1">{uniqueCustomerCount}</p>
+                <p className="text-[11px] text-emerald-400 mt-0.5">{repeatCustomerCount} repeat buyers</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#141418] border border-slate-800">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Matching Orders</p>
+                <p className="text-xl font-black text-white mt-1">{filteredLeads.length}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">of {leads.length} total leads</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#141418] border border-slate-800">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Filtered Order Value</p>
+                <p className="text-xl font-black text-red-400 mt-1">Rs. {filteredRevenue.toLocaleString('en-US')}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Avg Rs. {avgOrderValue.toLocaleString('en-US')}</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#141418] border border-slate-800 flex flex-col justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Customer Filter</p>
+                <button
+                  type="button"
+                  onClick={() => setRepeatBuyersOnly((v) => !v)}
+                  className={`mt-2 px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer text-left ${
+                    repeatBuyersOnly
+                      ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40'
+                      : 'bg-slate-950 text-slate-300 border-slate-800'
+                  }`}
+                >
+                  {repeatBuyersOnly ? '✓ Repeat Buyers Only' : 'Show Repeat Buyers Only'}
+                </button>
+              </div>
+            </div>
+
             <div className="p-4 rounded-2xl bg-[#141418] border border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {(['all', ...LEAD_STATUSES] as const).map((st) => (
@@ -1068,12 +1129,34 @@ export default function MerchantWorkspace() {
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={leadDateFilter}
+                  onChange={(e) => setLeadDateFilter(e.target.value as any)}
+                  className="h-9 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                >
+                  <option value="all">All Dates</option>
+                  <option value="today">Today</option>
+                  <option value="7d">Last 7 Days</option>
+                  <option value="30d">Last 30 Days</option>
+                </select>
+                <select
+                  value={leadPaymentFilter}
+                  onChange={(e) => setLeadPaymentFilter(e.target.value)}
+                  className="h-9 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                >
+                  <option value="all">All Payments</option>
+                  {paymentMethodsInLeads.map((pm) => (
+                    <option key={pm} value={pm}>
+                      {pm}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="text"
                   value={leadSearch}
                   onChange={(e) => setLeadSearch(e.target.value)}
-                  placeholder="Search orders..."
+                  placeholder="Search name, phone, town..."
                   className="h-9 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
                 />
                 <button

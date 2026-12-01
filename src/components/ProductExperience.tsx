@@ -608,7 +608,7 @@ export default function ProductExperience({ product }: { product: Product }) {
       ) : null}
 
       {/* Production-Grade Customer Reviews Section */}
-      <section className="experience-reviews" aria-labelledby="product-reviews-title">
+      <section id="reviews" className="experience-reviews scroll-mt-24" aria-labelledby="product-reviews-title">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#deded8]">
           <div>
             <span className="experience-eyebrow">CUSTOMER REVIEWS</span>
