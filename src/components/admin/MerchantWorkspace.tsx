@@ -692,7 +692,15 @@ export default function MerchantWorkspace() {
         )}
 
         {/* Navigation Tabs */}
-        <nav aria-label="Merchant console sections" className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <nav
+          aria-label="Merchant console sections"
+          onWheel={(e) => {
+            if (e.deltaY !== 0) {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }
+          }}
+          className="flex items-center gap-2 overflow-x-auto pb-2.5 [scrollbar-width:thin] [scrollbar-color:#3f3f46_transparent]"
+        >
           {navTabs.map((t) => (
             <button
               key={t.id}
