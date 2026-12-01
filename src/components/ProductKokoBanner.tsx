@@ -14,10 +14,9 @@ interface ProductKokoBannerProps {
 
 export default function ProductKokoBanner({ product: initialProduct }: ProductKokoBannerProps) {
   const [product, setProduct] = useState<Product>(initialProduct);
-  const [methods, setMethods] = useState<PaymentMethodInfo[]>(() => getLivePaymentMethods());
+  const [methods, setMethods] = useState<PaymentMethodInfo[]>([]);
 
   useEffect(() => {
-    setMethods(getLivePaymentMethods());
     syncPaymentMethodsFromApi().then(setMethods).catch(() => {});
     const unsubP = subscribePaymentMethods(setMethods);
 
