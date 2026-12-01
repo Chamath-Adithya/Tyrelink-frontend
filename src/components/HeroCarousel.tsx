@@ -142,7 +142,7 @@ export default function HeroCarousel() {
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[430px] sm:h-[510px] md:h-[590px] lg:h-[650px] rounded-[2rem] overflow-hidden bg-slate-950 shadow-[0_28px_80px_rgba(13,15,18,0.24)] border border-white/15 group select-none cursor-pointer will-change-transform transition-[transform,box-shadow] duration-150 ease-out"
+      className="relative w-full h-[430px] sm:h-[510px] md:h-[590px] lg:h-[650px] rounded-b-[2rem] rounded-t-none overflow-hidden bg-slate-950 shadow-[0_28px_80px_rgba(13,15,18,0.24)] border-0 group select-none cursor-pointer will-change-transform transition-[transform,box-shadow] duration-150 ease-out"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onTouchStart={handleTouchStart}
