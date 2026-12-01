@@ -125,10 +125,11 @@ export default function ProductExperience({ product }: { product: Product }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('review') === '1') {
       setHighlightReviewBtn(true);
-      setFormOpen(true);
-      setTimeout(() => {
+      const scrollNow = () => {
         document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 200);
+      };
+      setTimeout(scrollNow, 150);
+      setTimeout(() => setFormOpen(true), 550);
     }
   }, []);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
