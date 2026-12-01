@@ -69,4 +69,4 @@ jobs:
 
       - name: Health Check Smoke Test
         run: |
-          curl --fail --silent --show-error --location --retry 3 --max-time 20 https://tyrelink.solveo.lk/ --output /dev/null
+          curl --fail --silent --show-error --location --retry 3 --max-time 20 -A "Mozilla/5.0" https://tyrelink.solveo.lk/ --output /dev/null
