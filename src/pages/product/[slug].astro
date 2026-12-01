@@ -86,7 +86,7 @@ const breadcrumbs = [
       </div>
     </section>
     <div class="pd-video"><ProductVideoReview client:load productId={product.id} productTitle={product.title} youtubeId={product.youtubeReviewId} /></div>
-    <ProductExperience client:visible product={product} />
+    <ProductExperience client:load product={product} />
     <ProductFaqSection client:visible product={product} defaultFaqs={faqs} />
     <MoreProducts client:visible current={product} />
   </article>
