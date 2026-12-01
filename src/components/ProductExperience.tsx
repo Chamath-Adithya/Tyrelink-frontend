@@ -129,7 +129,6 @@ export default function ProductExperience({ product }: { product: Product }) {
         document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
       setTimeout(scrollNow, 150);
-      setTimeout(() => setFormOpen(true), 550);
     }
   }, []);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
