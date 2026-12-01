@@ -105,12 +105,7 @@ export default function FlashSaleSchedulerModal({
   });
 
   const handleSave = async () => {
-    if (!startTime || !endTime) {
-      setError('Please set both Start Time and End Time.');
-      return;
-    }
-
-    if (new Date(endTime).getTime() <= new Date(startTime).getTime()) {
+    if (startTime && endTime && new Date(endTime).getTime() <= new Date(startTime).getTime()) {
       setError('End Time must be after Start Time.');
       return;
     }
