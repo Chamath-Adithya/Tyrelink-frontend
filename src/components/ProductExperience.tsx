@@ -125,10 +125,14 @@ export default function ProductExperience({ product }: { product: Product }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get('review') === '1') {
       setHighlightReviewBtn(true);
-      const scrollNow = () => {
-        document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      };
-      setTimeout(scrollNow, 150);
+      setTimeout(() => {
+        const el = document.getElementById('reviews');
+        if (el) {
+          const y = el.getBoundingClientRect().top + window.scrollY - 90;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      }, 150);
+      setTimeout(() => setFormOpen(true), 650);
     }
   }, []);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
