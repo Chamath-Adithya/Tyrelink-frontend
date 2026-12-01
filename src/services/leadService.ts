@@ -44,15 +44,21 @@ export interface AdminLeadRecord {
   }>;
 }
 
-export async function submitOrderLead(payload: OrderLeadPayload): Promise<{ saved: boolean }> {
+type OrderQuote = Pick<OrderLeadPayload, 'items' | 'subtotal' | 'courierCharge' | 'grandTotal'>;
+
+export async function submitOrderLead(payload: OrderLeadPayload): Promise<{ saved: boolean; quote: OrderQuote }> {
   try {
-    const res = await request<{ leadId: string }>('/v1/order-leads', {
+    const res = await request<{ leadId: string } & Partial<OrderQuote>>('/v1/order-leads', {
       method: 'POST', body: JSON.stringify(payload),
     });
     if (!res?.leadId) throw new Error('The store could not confirm this enquiry.');
-    return { saved: true };
+    const quote = Array.isArray(res.items) && typeof res.subtotal === 'number' &&
+      typeof res.courierCharge === 'number' && typeof res.grandTotal === 'number'
+      ? { items: res.items, subtotal: res.subtotal, courierCharge: res.courierCharge, grandTotal: res.grandTotal }
+      : payload;
+    return { saved: true, quote };
   } catch (err) {
-    if (isBackendUnavailableError(err)) return { saved: false };
+    if (isBackendUnavailableError(err)) return { saved: false, quote: payload };
     throw err;
   }
 }

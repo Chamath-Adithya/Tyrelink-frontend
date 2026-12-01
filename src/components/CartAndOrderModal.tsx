@@ -238,9 +238,9 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
       timestamp: new Date().toISOString()
     };
 
-    let saved: boolean;
+    let result: Awaited<ReturnType<typeof submitOrderLead>>;
     try {
-      ({ saved } = await submitOrderLead(orderPayload));
+      result = await submitOrderLead(orderPayload);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Please check your order and try again.');
       setIsSubmitting(false);
@@ -248,7 +248,8 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
     }
 
     // Build Formatted WhatsApp Message
-    const itemsFormatted = checkoutItems.map((item, idx) => {
+    const { saved, quote } = result;
+    const itemsFormatted = quote.items.map((item, idx) => {
       const upgrades = item.selectedUpgrades && item.selectedUpgrades.length > 0
         ? ` (${item.selectedUpgrades.join(', ')})`
         : '';
@@ -261,9 +262,9 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
 ${itemsFormatted}
 
 ━━━━━━━━━━━━━━━━━━━━━━━
-💰 *Subtotal:* Rs. ${checkoutSubtotal.toLocaleString('en-US')}
-🚚 *Courier Delivery Charge:* Rs. ${courierFee.toLocaleString('en-US')}
-🔥 *Estimated total:* Rs. ${checkoutGrandTotal.toLocaleString('en-US')}
+💰 *Subtotal:* Rs. ${quote.subtotal.toLocaleString('en-US')}
+🚚 *Courier Delivery Charge:* Rs. ${quote.courierCharge.toLocaleString('en-US')}
+🔥 *Estimated total:* Rs. ${quote.grandTotal.toLocaleString('en-US')}
 ━━━━━━━━━━━━━━━━━━━━━━━
 💳 *Payment Method:* ${paymentMethod}
 

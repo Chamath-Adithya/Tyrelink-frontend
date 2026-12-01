@@ -90,9 +90,9 @@ export default function QuickOrderModal({
     const courierFee = flat.fee;
     const grandTotal = price + courierFee;
 
-    let saved: boolean;
+    let result: Awaited<ReturnType<typeof submitOrderLead>>;
     try {
-      ({ saved } = await submitOrderLead({
+      result = await submitOrderLead({
         orderRef,
         customerName: name.trim(),
         address: address.trim(),
@@ -104,7 +104,7 @@ export default function QuickOrderModal({
         courierCharge: courierFee,
         grandTotal,
         timestamp: new Date().toISOString(),
-      }));
+      });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Please check your order and try again.');
       setIsSubmitting(false);
@@ -116,12 +116,13 @@ export default function QuickOrderModal({
       ? `\n*Selected Upgrades:* ${selectedUpgrades.join(', ')}`
       : '';
 
+    const { saved, quote } = result;
     const message = `*TyreLink order enquiry*
 ----------------------------------------
-*Product:* ${productTitle}${upgradesText}
-*Subtotal:* Rs. ${price.toLocaleString('en-US')}
-*Delivery estimate:* Rs. ${courierFee.toLocaleString('en-US')}
-*Estimated total:* Rs. ${grandTotal.toLocaleString('en-US')}
+*Product:* ${quote.items[0].title}${upgradesText}
+*Subtotal:* Rs. ${quote.subtotal.toLocaleString('en-US')}
+*Delivery estimate:* Rs. ${quote.courierCharge.toLocaleString('en-US')}
+*Estimated total:* Rs. ${quote.grandTotal.toLocaleString('en-US')}
 *Order Ref:* #${orderRef}
 
 *Customer Name:* ${name}
