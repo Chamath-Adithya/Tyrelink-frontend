@@ -118,11 +118,13 @@ export default function ProductExperience({ product }: { product: Product }) {
   const [sortMode, setSortMode] = useState<'newest' | 'highest'>('newest');
   const [formOpen, setFormOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [highlightReviewBtn, setHighlightReviewBtn] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('review') === '1') {
+      setHighlightReviewBtn(true);
       setFormOpen(true);
       setTimeout(() => {
         document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -631,8 +633,15 @@ export default function ProductExperience({ product }: { product: Product }) {
             </button>
             <button
               type="button"
-              onClick={() => setFormOpen((o) => !o)}
-              className="px-5 py-3 rounded-xl bg-[#18191b] hover:bg-[#e31b23] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              onClick={() => {
+                setHighlightReviewBtn(false);
+                setFormOpen((o) => !o);
+              }}
+              className={`px-5 py-3 rounded-xl text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                highlightReviewBtn
+                  ? 'bg-[#e31b23] animate-pulse ring-4 ring-red-500/40 shadow-lg shadow-red-500/30'
+                  : 'bg-[#18191b] hover:bg-[#e31b23]'
+              }`}
             >
               {formOpen ? 'Close Review Form ×' : 'Write a Review ＋'}
             </button>
@@ -715,12 +724,26 @@ export default function ProductExperience({ product }: { product: Product }) {
 
         {/* Review Submission Form */}
         {formOpen && (
-          <div className="mb-8 p-6 rounded-2xl bg-white border border-[#deded8] shadow-sm">
-            <h3 className="text-base font-black text-[#18191b] mb-1">Share Your Experience</h3>
-            <p className="text-xs text-[#676b64] mb-4">
-              Help fellow motorists choose with confidence. Your review goes live right after moderation.
-            </p>
-            <form onSubmit={sendReview} className="space-y-4 max-w-2xl">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setFormOpen(false);
+            }}
+          >
+            <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 rounded-2xl bg-white border border-[#deded8] shadow-2xl">
+              <button
+                type="button"
+                aria-label="Close review dialog"
+                onClick={() => setFormOpen(false)}
+                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold cursor-pointer"
+              >
+                ×
+              </button>
+              <h3 className="text-lg font-black text-[#18191b] mb-1 pr-8">Share Your Experience</h3>
+              <p className="text-xs text-[#676b64] mb-4">
+                Help fellow motorists choose with confidence. Your review goes live right after moderation.
+              </p>
+              <form onSubmit={sendReview} className="space-y-4">
               <div className="review-fields">
                 <label>
                   Your Name
@@ -810,6 +833,7 @@ export default function ProductExperience({ product }: { product: Product }) {
                 </p>
               )}
             </form>
+            </div>
           </div>
         )}
 
