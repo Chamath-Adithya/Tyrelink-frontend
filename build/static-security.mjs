@@ -19,10 +19,10 @@ export function staticSecurity(site, apiBase) {
       }
       const policy = [
         "default-src 'self'", "base-uri 'self'", "object-src 'none'", "form-action 'self'",
-        `script-src 'self' ${[...hashes].join(' ')}`, "script-src-attr 'none'",
+        `script-src 'self' https://static.cloudflareinsights.com 'sha256-xtlOjUGBJXc02wPs1QJQXcAJj8f3Snoav02l4Ul6KvE=' ${[...hashes].join(' ')}`, "script-src-attr 'none'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' https: data: blob:", "media-src 'self'", "frame-src https://www.youtube-nocookie.com",
-        `connect-src 'self'${apiOrigin === new URL(site).origin ? '' : ' ' + apiOrigin}`, "worker-src 'self'",
+        `connect-src 'self' https://cloudflareinsights.com${apiOrigin === new URL(site).origin ? '' : ' ' + apiOrigin}`, "worker-src 'self'",
       ].join('; ');
       await writeFile(path, html.replace(/<head(\s[^>]*)?>/i, match =>
         match + '<meta http-equiv="Content-Security-Policy" content="' + policy + '">'));
