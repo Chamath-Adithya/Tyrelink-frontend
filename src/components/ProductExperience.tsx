@@ -117,6 +117,18 @@ export default function ProductExperience({ product }: { product: Product }) {
   const [filterMode, setFilterMode] = useState<'all' | 'photos'>('all');
   const [sortMode, setSortMode] = useState<'newest' | 'highest'>('newest');
   const [formOpen, setFormOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('review') === '1') {
+      setFormOpen(true);
+      setTimeout(() => {
+        document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 200);
+    }
+  }, []);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   const localPendingKey = `tyrelink_my_pending_review_${product.id}`;
@@ -602,13 +614,29 @@ export default function ProductExperience({ product }: { product: Product }) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setFormOpen((o) => !o)}
-            className="px-5 py-3 rounded-xl bg-[#18191b] hover:bg-[#e31b23] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0 self-start lg:self-auto"
-          >
-            {formOpen ? 'Close Review Form ×' : 'Write a Review ＋'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start lg:self-auto">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window === 'undefined') return;
+                const url = `${window.location.origin}${window.location.pathname}?review=1#reviews`;
+                navigator.clipboard?.writeText(url).then(() => {
+                  setShareCopied(true);
+                  setTimeout(() => setShareCopied(false), 2500);
+                }).catch(() => {});
+              }}
+              className="px-4 py-3 rounded-xl border border-[#d6d7d0] bg-white hover:border-[#18191b] text-[#18191b] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              {shareCopied ? 'Review Link Copied ✓' : 'Share Review Link'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFormOpen((o) => !o)}
+              className="px-5 py-3 rounded-xl bg-[#18191b] hover:bg-[#e31b23] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              {formOpen ? 'Close Review Form ×' : 'Write a Review ＋'}
+            </button>
+          </div>
         </div>
 
         {/* Rating Breakdown Histogram & Filters */}
