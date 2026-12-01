@@ -386,10 +386,15 @@ export function isPaymentMethodEnabled(methods: PaymentMethodInfo[], id: string)
 export async function syncPaymentMethodsFromApi(): Promise<PaymentMethodInfo[]> {
   try {
     const res = await request<{ data?: PaymentMethodInfo[] }>('/v1/payment-methods', { method: 'GET' });
-    if (Array.isArray(res?.data) && res.data.length > 0) {
-      localStorage.setItem(PAYMENT_METHODS_KEY, JSON.stringify(res.data));
-      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PAYMENTS, { detail: res.data }));
-      return res.data;
+    const list = Array.isArray((res as any)?.data?.data)
+      ? (res as any).data.data
+      : Array.isArray(res?.data)
+        ? res.data
+        : null;
+    if (list && list.length > 0) {
+      localStorage.setItem(PAYMENT_METHODS_KEY, JSON.stringify(list));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_PAYMENTS, { detail: list }));
+      return list;
     }
   } catch {}
   return getLivePaymentMethods();
