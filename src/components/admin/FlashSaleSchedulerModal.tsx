@@ -122,8 +122,8 @@ export default function FlashSaleSchedulerModal({
       const currentCampaigns = getCampaignsData();
       const updatedFlashSale: FlashSaleConfig = {
         isActive,
-        startTime: new Date(startTime).toISOString(),
-        endTime: new Date(endTime).toISOString(),
+        startTime: startTime ? new Date(startTime).toISOString() : '',
+        endTime: endTime ? new Date(endTime).toISOString() : '',
         productIds: selectedProductIds,
       };
 
