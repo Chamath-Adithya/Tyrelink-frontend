@@ -78,8 +78,9 @@ export default function ProductVideoReview({
     let active = true;
     if (productId) {
       request<{ youtubeReviewId?: string }>(`/v1/products/${encodeURIComponent(productId)}`)
-        .then((p) => {
-          if (active && p.youtubeReviewId !== undefined) setActiveYoutubeId(p.youtubeReviewId || null);
+        .then((res) => {
+          const prod = (res as any)?.data?.data || res?.data || res;
+          if (active && prod?.youtubeReviewId !== undefined) setActiveYoutubeId(prod.youtubeReviewId || null);
         })
         .catch(() => {});
     }

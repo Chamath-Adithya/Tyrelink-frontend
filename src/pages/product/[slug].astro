@@ -85,7 +85,7 @@ const breadcrumbs = [
         <dl class="pd-specs" data-pd-reveal>{Object.entries(product.specs || {}).filter(([key]) => key.toLowerCase() !== 'warranty').map(([key, value]) => <div><dt>{key}</dt><dd>{value}</dd></div>)}<div><dt>Brand</dt><dd>{product.brand}</dd></div></dl>
       </div>
     </section>
-    <div class="pd-video"><ProductVideoReview client:visible productId={product.id} productTitle={product.title} youtubeId={product.youtubeReviewId} /></div>
+    <div class="pd-video"><ProductVideoReview client:load productId={product.id} productTitle={product.title} youtubeId={product.youtubeReviewId} /></div>
     <ProductExperience client:visible product={product} />
     <ProductFaqSection client:visible product={product} defaultFaqs={faqs} />
     <MoreProducts client:visible current={product} />
