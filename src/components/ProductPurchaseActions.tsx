@@ -20,6 +20,13 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
   const [added, setAdded] = useState(false);
   const [quantity, setQuantity] = useState(1);
 
+  const lastUpdatedText = (() => {
+    const raw = liveProduct.updatedAt || '2026-11-30T00:00:00Z';
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return 'Nov 30, 2026';
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  })();
+
   useEffect(() => {
     setPricingConfig(getLivePricingConfig());
     syncPricingConfigFromApi().then(setPricingConfig).catch(() => {});
@@ -66,19 +73,12 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
       if (isPriceHidden) {
         priceNote.textContent = 'Daily market pricing · Message us on WhatsApp for today’s exact price & stock';
       } else if (isIndicative) {
-        priceNote.textContent = 'Indicative price per item · Confirm today’s exact price via WhatsApp';
+        priceNote.textContent = `Indicative price as of ${lastUpdatedText} (${lastUpdatedText} දිනට පැවති මිල) · Confirm via WhatsApp`;
       } else {
-        priceNote.textContent = 'Price per item · Confirm current stock with our team';
+        priceNote.textContent = `Price as of ${lastUpdatedText} (${lastUpdatedText} දිනට පැවති මිල) · Confirm current stock with our team`;
       }
     }
-  }, [isPriceHidden, isIndicative, liveProduct.price]);
-
-  const lastUpdatedText = (() => {
-    const raw = liveProduct.updatedAt || '2026-11-30T00:00:00Z';
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return 'Nov 30, 2026';
-    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  })();
+  }, [isPriceHidden, isIndicative, liveProduct.price, lastUpdatedText]);
 
   const available = liveProduct.inStock && liveProduct.stockCount !== 0;
   const maxLimit = Math.min(liveProduct.maxOrderQuantity || 3, liveProduct.stockCount ?? 999);
