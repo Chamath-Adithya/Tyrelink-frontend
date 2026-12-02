@@ -7,12 +7,24 @@ const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Contact', item: '/con
 ---
 <Layout title="Contact TyreLink | Visit us in Walasmulla" description="Contact TyreLink in Walasmulla for tyre advice, product availability and delivery enquiries. Call 071 250 0420 or speak with our team on WhatsApp." breadcrumbs={breadcrumbs}>
   <div class="store-page">
-    <PageIntro {breadcrumbs} title="Contact TyreLink" description="For a fitment check, send your tyre size or a sidewall photo. For a delivery estimate, include the product, quantity and your town.">
-      <a class="tl-button" href={business.whatsapp} target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
-      <a class="tl-button-secondary" href={`tel:${business.phone}`}>Call our team</a>
-    </PageIntro>
-    <section class="tl-split">
-      <div class="tl-panel contact-details"><p class="tl-eyebrow">Visit TyreLink</p><h2>Walasmulla,<br />Sri Lanka.</h2><address>No. 69A, Thalahagamwaduwa,<br />Beliatta Road, Walasmulla 82450,<br />Sri Lanka</address><dl><div><dt>Opening hours</dt><dd>Daily · 8:00 am–5:00 pm</dd></div><div><dt>Telephone</dt><dd><a href="tel:+94712500420">071 250 0420</a><br /><a href="tel:+94472245600">047 224 5600</a></dd></div><div><dt>Email</dt><dd><a href="mailto:tyrelinkcin@gmail.com">tyrelinkcin@gmail.com</a></dd></div></dl></div>
+    <PageIntro {breadcrumbs} title="Contact TyreLink" description="For a fitment check, send your tyre size or a sidewall photo. For a delivery estimate, include the product, quantity and your town." />
+    <section class="tl-split !items-stretch">
+      <div class="tl-panel contact-details flex flex-col justify-between">
+        <div>
+          <p class="tl-eyebrow">Visit TyreLink</p>
+          <h2>Walasmulla,<br />Sri Lanka.</h2>
+          <address>No. 69A, Thalahagamwaduwa,<br />Beliatta Road, Walasmulla 82450,<br />Sri Lanka</address>
+          <dl>
+            <div><dt>Opening hours</dt><dd>Daily · 8:00 am–5:00 pm</dd></div>
+            <div><dt>Telephone</dt><dd><a href="tel:+94712500420">071 250 0420</a><br /><a href="tel:+94472245600">047 224 5600</a></dd></div>
+            <div><dt>Email</dt><dd><a href="mailto:tyrelinkcin@gmail.com">tyrelinkcin@gmail.com</a></dd></div>
+          </dl>
+        </div>
+        <div class="contact-actions pt-6 border-t border-[var(--tl-line,#ddd9d0)]">
+          <a class="tl-button" href={business.whatsapp} target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
+          <a class="tl-button-secondary" href={`tel:${business.phone}`}>Call our team</a>
+        </div>
+      </div>
       <div class="tl-panel map-placeholder !p-0 overflow-hidden flex flex-col">
         <iframe
           title="Tyrelink (PVT) Ltd — Walasmulla Location Map"
