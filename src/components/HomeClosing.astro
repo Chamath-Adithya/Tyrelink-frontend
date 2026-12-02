@@ -9,10 +9,10 @@ const sampleReviews = [
   ['R', 'SUV Owner · Kurunegala', 'Support for the everyday journey.', 'Sending a photo of my tyre sidewall on WhatsApp made confirming the replacement quick and accurate.'],
 ];
 const benefits = [
-  ['High quality', 'Tyres, tubes and accessories for everyday driving and workshop use.'],
-  ['Current prices', 'Ask us for current prices and options that fit your budget.'],
-  ['Right fitment', 'Our team helps you match the exact tyre size and batch for your vehicle.'],
-  ['Delivery enquiries', 'Share your town and the items you need to confirm the delivery charge.'],
+  ['High quality', 'Tyres, tubes and accessories for everyday driving and workshop use.', '/images/trust/quality.webp'],
+  ['Current prices', 'Ask us for current prices and options that fit your budget.', '/images/trust/prices.webp'],
+  ['Right fitment', 'Our team helps you match the exact tyre size and batch for your vehicle.', '/images/trust/fitment.webp'],
+  ['Delivery enquiries', 'Share your town and the items you need to confirm the delivery charge.', '/images/trust/delivery.webp'],
 ];
 const images = ['yokohama-tyres.jpg', '1-removebg-preview.png', 'H464abae489cf4f04bd1b26a9a6b947754.avif'];
 const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink, I would like to place an order');
@@ -33,7 +33,30 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
     </div>
   </div>
   <ul class="benefits">
-    {benefits.map(([title, description], i) => <li class="trust-benefit" style={`--step:${i}`}><span class="benefit-number">0{i + 1}<span aria-hidden="true">↗</span></span><h3>{title}</h3><p>{description}</p></li>)}
+    {benefits.map(([title, description, image], i) => (
+      <li class="trust-benefit group rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col" style={`--step:${i}`}>
+        <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
+          <img
+            src={image}
+            alt={title}
+            width="800"
+            height="447"
+            loading="lazy"
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/85 text-white text-[11px] font-black tracking-wider backdrop-blur-sm">
+            0{i + 1}
+          </span>
+        </div>
+        <div class="p-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <h3 class="text-base font-black text-slate-900 tracking-tight">{title}</h3>
+            <span class="text-red-600 text-xs font-bold" aria-hidden="true">↗</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">{description}</p>
+        </div>
+      </li>
+    ))}
   </ul>
 </section>
 <section class="customer-reviews" aria-labelledby="reviews-heading">
