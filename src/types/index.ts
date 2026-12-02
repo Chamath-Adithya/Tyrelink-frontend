@@ -113,6 +113,55 @@ export interface HomeSectionTileItem {
   url: string;
 }
 
+export interface HomeTrustItem {
+  id: string;
+  title: string;
+  description: string;
+  image: string;
+}
+
+export interface HomeTrustSectionConfig {
+  kicker: string;
+  titleLine1: string;
+  titleLine2: string;
+  description: string;
+  ctaText: string;
+  ctaUrl: string;
+  items: HomeTrustItem[];
+}
+
+export interface HomeWhatsappOrderConfig {
+  kicker: string;
+  title: string;
+  description: string;
+  ctaText: string;
+  images: string[];
+}
+
+export interface AboutApproachItem {
+  id: string;
+  kicker: string;
+  title: string;
+  description: string;
+  image: string;
+}
+
+export interface AboutPageSectionConfig {
+  heroImage: string;
+  heroBadge: string;
+  approachKicker: string;
+  approachTitle: string;
+  approaches: AboutApproachItem[];
+}
+
+export interface ContactPageSectionConfig {
+  locationTitle: string;
+  address: string;
+  openingHours: string;
+  phones: string[];
+  email: string;
+}
+
 export interface HomeSectionsConfig {
   accessories: {
     kicker: string;
@@ -138,6 +187,10 @@ export interface HomeSectionsConfig {
     ctaUrl: string;
     items: HomeSectionTileItem[];
   };
+  trust?: HomeTrustSectionConfig;
+  whatsappOrder?: HomeWhatsappOrderConfig;
+  about?: AboutPageSectionConfig;
+  contact?: ContactPageSectionConfig;
 }
 
 export interface OrderLead {

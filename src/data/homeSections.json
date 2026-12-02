@@ -88,6 +88,87 @@
         "url": "https://wa.me/94712500420?text=Hi%20TyreLink%2C%20please%20confirm%20price%20and%20stock%20for%20Air%20hydraulic%20jack"
       }
     ]
+  },
+  "trust": {
+    "kicker": "TyreLink · Since 1994",
+    "titleLine1": "Good advice.",
+    "titleLine2": "Every mile ahead.",
+    "description": "Why choose us? Because finding the right fit should feel simple. From our beginnings as CIN Distributors, we’ve helped drivers and workshops across Sri Lanka move forward.",
+    "ctaText": "Get to know TyreLink",
+    "ctaUrl": "/about",
+    "items": [
+      {
+        "id": "trust-quality",
+        "title": "High quality",
+        "description": "Tyres, tubes and accessories for everyday driving and workshop use.",
+        "image": "/images/trust/quality.webp"
+      },
+      {
+        "id": "trust-prices",
+        "title": "Current prices",
+        "description": "Ask us for current prices and options that fit your budget.",
+        "image": "/images/trust/prices.webp"
+      },
+      {
+        "id": "trust-fitment",
+        "title": "Right fitment",
+        "description": "Our team helps you match the exact tyre size and batch for your vehicle.",
+        "image": "/images/trust/fitment.webp"
+      },
+      {
+        "id": "trust-delivery",
+        "title": "Delivery enquiries",
+        "description": "Share your town and the items you need to confirm the delivery charge.",
+        "image": "/images/trust/delivery.webp"
+      }
+    ]
+  },
+  "whatsappOrder": {
+    "kicker": "Instant WhatsApp Order",
+    "title": "Not sure what fits? We’ll help you choose.",
+    "description": "Send us your vehicle model or a photo of your tyre sidewall.",
+    "ctaText": "Chat on WhatsApp",
+    "images": [
+      "/images/legacy/yokohama-tyres.jpg",
+      "/images/legacy/1-removebg-preview.png",
+      "/images/legacy/H464abae489cf4f04bd1b26a9a6b947754.avif"
+    ]
+  },
+  "about": {
+    "heroImage": "/images/about-showroom.webp",
+    "heroBadge": "Walasmulla · Since 1994",
+    "approachKicker": "The TyreLink approach",
+    "approachTitle": "More care. Less guesswork.",
+    "approaches": [
+      {
+        "id": "about-1",
+        "kicker": "01 / Choose with confidence",
+        "title": "Advice that makes sense.",
+        "description": "Tell us your tyre size, vehicle and everyday driving needs. We will help you check the options before you order.",
+        "image": "/images/trust/fitment.webp"
+      },
+      {
+        "id": "about-2",
+        "kicker": "02 / Know what you are buying",
+        "title": "Details before decisions.",
+        "description": "Confirm the current price, availability and DOT manufacture date with our team.",
+        "image": "/images/trust/quality.webp"
+      },
+      {
+        "id": "about-3",
+        "kicker": "03 / Keep things personal",
+        "title": "A real conversation.",
+        "description": "Contact us directly for product questions, collection arrangements or delivery information. No customer account needed.",
+        "image": "/images/trust/delivery.webp"
+      }
+    ]
+  },
+  "contact": {
+    "locationTitle": "Walasmulla,\nSri Lanka.",
+    "address": "No. 69A, Thalahagamwaduwa, Beliatta Road, Walasmulla 82450, Sri Lanka",
+    "openingHours": "Daily · 8:00 am–5:00 pm",
+    "phones": ["071 250 0420", "047 224 5600"],
+    "email": "tyrelinkcin@gmail.com"
   }
 }
 

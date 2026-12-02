@@ -1,24 +1,23 @@
 ---
 import { business } from '../data/business';
+import homeSections from '../data/homeSections.json';
 import CinematicVideoShowcase from './CinematicVideoShowcase.astro';
 import { faqs } from '../data/home-faq';
 import { googleReviewsSummary, verifiedGoogleReviews } from '../data/reviews';
-const benefits = [
-  ['High quality', 'Tyres, tubes and accessories for everyday driving and workshop use.', '/images/trust/quality.webp'],
-  ['Current prices', 'Ask us for current prices and options that fit your budget.', '/images/trust/prices.webp'],
-  ['Right fitment', 'Our team helps you match the exact tyre size and batch for your vehicle.', '/images/trust/fitment.webp'],
-  ['Delivery enquiries', 'Share your town and the items you need to confirm the delivery charge.', '/images/trust/delivery.webp'],
-];
-const images = ['yokohama-tyres.jpg', '1-removebg-preview.png', 'H464abae489cf4f04bd1b26a9a6b947754.avif'];
+const trust = homeSections.trust;
+const whatsappOrder = homeSections.whatsappOrder;
 const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink, I would like to place an order');
 ---
 <section class="home-trust" aria-labelledby="home-trust-title">
   <div class="trust-intro">
     <div class="trust-heading">
-      <p class="legacy-kicker">TyreLink · Since 1994</p>
-      <h2 id="home-trust-title"><span class="trust-line"><span class="trust-word">Good advice.</span></span><span class="trust-line"><span class="trust-word trust-word-muted">Every mile ahead.</span></span></h2>
-      <p>Why choose us? Because finding the right fit should feel simple. From our beginnings as CIN Distributors, we’ve helped drivers and workshops across Sri Lanka move forward.</p>
-      <a class="legacy-link" href="/about">Get to know TyreLink ↗</a>
+      <div class="flex items-center gap-3 flex-wrap">
+        <p class="legacy-kicker !mb-0" data-tr="kicker">{trust.kicker}</p>
+        <button type="button" data-edit-section="trust" class="hs-admin-edit hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Good Advice</button>
+      </div>
+      <h2 id="home-trust-title"><span class="trust-line"><span class="trust-word" data-tr="line1">{trust.titleLine1}</span></span><span class="trust-line"><span class="trust-word trust-word-muted" data-tr="line2">{trust.titleLine2}</span></span></h2>
+      <p data-tr="desc">{trust.description}</p>
+      <a class="legacy-link" data-tr="cta" href={trust.ctaUrl}>{trust.ctaText} ↗</a>
     </div>
     <div class="trust-history" style="--step:1">
       <span class="history-label">Our journey</span>
@@ -27,13 +26,15 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
       <div class="history-line" aria-hidden="true"><i></i></div>
     </div>
   </div>
-  <ul class="benefits">
-    {benefits.map(([title, description, image], i) => (
-      <li class="trust-benefit group rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col" style={`--step:${i}`}>
+  <ul class="benefits" data-tr="items">
+    {trust.items.map((item, i) => (
+      <li class="trust-benefit group rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col relative" style={`--step:${i}`}>
+        <button type="button" data-edit-section="trust" aria-label={`Edit ${item.title}`} class="hs-admin-edit hidden absolute top-3 right-3 z-20 inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900/90 hover:bg-[#e31b23] text-white text-xs font-bold shadow-lg cursor-pointer">✎</button>
         <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
           <img
-            src={image}
-            alt={title}
+            data-tr-img={i}
+            src={item.image}
+            alt={item.title}
             width="800"
             height="447"
             loading="lazy"
@@ -45,10 +46,10 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
         </div>
         <div class="p-5 flex-1 flex flex-col">
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <h3 class="text-base font-black !text-slate-900 tracking-tight">{title}</h3>
+            <h3 data-tr-title={i} class="text-base font-black !text-slate-900 tracking-tight">{item.title}</h3>
             <span class="!text-red-600 text-xs font-bold" aria-hidden="true">↗</span>
           </div>
-          <p class="text-xs !text-slate-600 leading-relaxed">{description}</p>
+          <p data-tr-desc={i} class="text-xs !text-slate-600 leading-relaxed">{item.description}</p>
         </div>
       </li>
     ))}
@@ -106,13 +107,14 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
 <section id="ready-to-order-section" class="home-order" aria-labelledby="home-order-title">
   <div class="order-inner">
     <div class="order-copy reveal-left">
-      <p class="legacy-kicker">Instant WhatsApp Order</p>
-      <h2 id="home-order-title">Not sure what fits? We’ll help you choose.</h2>
-      <p>Send us your vehicle model or a photo of your tyre sidewall.</p>
-      <a class="tl-button" href={orderUrl} target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a>
+      <p class="legacy-kicker" data-wo="kicker">{whatsappOrder.kicker}</p>
+      <h2 id="home-order-title" data-wo="title">{whatsappOrder.title}</h2>
+      <p data-wo="desc">{whatsappOrder.description}</p>
+      <a class="tl-button" data-wo="cta" href={orderUrl} target="_blank" rel="noopener noreferrer">{whatsappOrder.ctaText} ↗</a>
     </div>
-    <div class="order-media reveal-right">
-      <div class="order-images" aria-hidden="true">{images.map((image, i) => <img src={`/images/legacy/${image}`} alt="" loading="lazy" style={`--delay:${i * 5}s`} />)}</div>
+    <div class="order-media reveal-right relative">
+      <button type="button" data-edit-section="whatsappOrder" class="hs-admin-edit hidden absolute top-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-[#e31b23] text-white text-[11px] font-bold shadow-lg cursor-pointer">✎ Edit Images</button>
+      <div class="order-images" data-wo="images" aria-hidden="true">{whatsappOrder.images.map((image, i) => <img src={image} alt="" loading="lazy" style={`--delay:${i * 5}s`} />)}</div>
       <button type="button" hidden class="order-pause" aria-pressed="false">Pause images</button>
     </div>
   </div>
@@ -244,6 +246,58 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
       toggle.setAttribute('aria-pressed', String(paused));
     });
   }
+
+  import { getLiveHomeSections, syncHomeSectionsFromApi } from '../utils/adminStore';
+
+  function applyClosingConfig(cfg: any) {
+    if (!cfg) return;
+    const tr = cfg.trust;
+    if (tr) {
+      const k = document.querySelector<HTMLElement>('[data-tr="kicker"]');
+      if (k && tr.kicker) k.textContent = tr.kicker;
+      const l1 = document.querySelector<HTMLElement>('[data-tr="line1"]');
+      if (l1 && tr.titleLine1) l1.textContent = tr.titleLine1;
+      const l2 = document.querySelector<HTMLElement>('[data-tr="line2"]');
+      if (l2 && tr.titleLine2) l2.textContent = tr.titleLine2;
+      const d = document.querySelector<HTMLElement>('[data-tr="desc"]');
+      if (d && tr.description) d.textContent = tr.description;
+      if (Array.isArray(tr.items)) {
+        tr.items.forEach((item: any, idx: number) => {
+          const img = document.querySelector<HTMLImageElement>(`[data-tr-img="${idx}"]`);
+          if (img && item.image) img.src = item.image;
+          const ti = document.querySelector<HTMLElement>(`[data-tr-title="${idx}"]`);
+          if (ti && item.title) ti.textContent = item.title;
+          const de = document.querySelector<HTMLElement>(`[data-tr-desc="${idx}"]`);
+          if (de && item.description) de.textContent = item.description;
+        });
+      }
+    }
+    const wo = cfg.whatsappOrder;
+    if (wo) {
+      const k = document.querySelector<HTMLElement>('[data-wo="kicker"]');
+      if (k && wo.kicker) k.textContent = wo.kicker;
+      const t = document.querySelector<HTMLElement>('[data-wo="title"]');
+      if (t && wo.title) t.textContent = wo.title;
+      const d = document.querySelector<HTMLElement>('[data-wo="desc"]');
+      if (d && wo.description) d.textContent = wo.description;
+      const wrap = document.querySelector<HTMLElement>('[data-wo="images"]');
+      if (wrap && Array.isArray(wo.images) && wo.images.length > 0) {
+        wrap.innerHTML = '';
+        wo.images.forEach((src: string, i: number) => {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.style.setProperty('--delay', `${i * 5}s`);
+          wrap.appendChild(img);
+        });
+      }
+    }
+  }
+
+  applyClosingConfig(getLiveHomeSections());
+  syncHomeSectionsFromApi().then(applyClosingConfig).catch(() => {});
+  window.addEventListener('tyrelink:home-sections-updated', (e: any) => applyClosingConfig(e.detail));
 </script>
 <style>
   .home-trust,.order-inner{width:min(1240px,calc(100% - 40px));margin:auto;padding-block:clamp(48px,7vw,100px)}

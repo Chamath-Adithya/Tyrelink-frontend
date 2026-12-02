@@ -1,9 +1,16 @@
 ---
 import PageIntro from '../components/PageIntro.astro';
 import { business } from '../data/business';
+import homeSections from '../data/homeSections.json';
 import Layout from '../layouts/Layout.astro';
+const contact = homeSections.contact;
 const mapsSearch = business.mapsUrl;
 const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Contact', item: '/contact/' }];
+const formatTelHref = (p: string) => {
+  const digits = p.replace(/[^0-9+]/g, '');
+  if (digits.startsWith('0')) return `tel:+94${digits.slice(1)}`;
+  return `tel:${digits}`;
+};
 ---
 <Layout title="Contact TyreLink | Visit us in Walasmulla" description="Contact TyreLink in Walasmulla for tyre advice, product availability and delivery enquiries. Call 071 250 0420 or speak with our team on WhatsApp." breadcrumbs={breadcrumbs}>
   <div class="store-page">
@@ -11,18 +18,26 @@ const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Contact', item: '/con
     <section class="tl-split !items-stretch">
       <div class="tl-panel contact-details flex flex-col justify-between">
         <div>
-          <p class="tl-eyebrow">Visit TyreLink</p>
-          <h2>Walasmulla,<br />Sri Lanka.</h2>
-          <address>No. 69A, Thalahagamwaduwa,<br />Beliatta Road, Walasmulla 82450,<br />Sri Lanka</address>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p class="tl-eyebrow !mb-0">Visit TyreLink</p>
+            <button type="button" data-edit-section="contact" class="hs-admin-edit hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit Contact Info</button>
+          </div>
+          <h2 data-ct="location">{contact.locationTitle.split('\n').map((line, i) => (<>{i > 0 && <br />}{line}</>))}</h2>
+          <address data-ct="address">{contact.address}</address>
           <dl>
-            <div><dt>Opening hours</dt><dd>Daily · 8:00 am–5:00 pm</dd></div>
-            <div><dt>Telephone</dt><dd><a href="tel:+94712500420">071 250 0420</a><br /><a href="tel:+94472245600">047 224 5600</a></dd></div>
-            <div><dt>Email</dt><dd><a href="mailto:tyrelinkcin@gmail.com">tyrelinkcin@gmail.com</a></dd></div>
+            <div><dt>Opening hours</dt><dd data-ct="hours">{contact.openingHours}</dd></div>
+            <div>
+              <dt>Telephone</dt>
+              <dd data-ct="phones">
+                {contact.phones.map((phone, i) => (<>{i > 0 && <br />}<a href={formatTelHref(phone)}>{phone}</a></>))}
+              </dd>
+            </div>
+            <div><dt>Email</dt><dd><a data-ct="email" href={`mailto:${contact.email}`}>{contact.email}</a></dd></div>
           </dl>
         </div>
         <div class="contact-actions pt-6 border-t border-[var(--tl-line,#ddd9d0)]">
           <a class="tl-button" href={business.whatsapp} target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
-          <a class="tl-button-secondary" href={`tel:${business.phone}`}>Call our team</a>
+          <a class="tl-button-secondary" data-ct="primary-call" href={formatTelHref(contact.phones[0] || business.phone)}>Call our team</a>
         </div>
       </div>
       <div class="tl-panel map-placeholder !p-0 overflow-hidden flex flex-col">
@@ -47,3 +62,50 @@ const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Contact', item: '/con
 <style>
 .contact-actions{display:flex;flex-wrap:wrap;gap:1rem;margin-top:2rem}.contact-details h2,.map-placeholder h2{font-size:clamp(2rem,4vw,3.2rem);line-height:1.1;margin:1rem 0 2rem}.contact-details address{font-style:normal;line-height:1.8}.contact-details dl{margin-top:2rem}.contact-details dl>div{display:grid;grid-template-columns:1fr 1.5fr;gap:1rem;padding:1.25rem 0;border-top:1px solid var(--tl-line,#ddd9d0)}dt{opacity:.65}dd{margin:0;overflow-wrap:anywhere}.contact-rule{border-top:1px solid var(--tl-line,#ddd9d0)}.map-placeholder{overflow:hidden}.map-placeholder svg{width:100%;opacity:.5}.map-note{font-size:.8rem;line-height:1.6;max-width:40ch;margin-top:1.5rem;opacity:.65}.contact-details ul{list-style:disc;padding-left:1.2rem;line-height:2}.review-note{margin-top:3rem;padding-top:2rem;border-top:1px solid var(--tl-line,#ddd9d0)}.review-note h3{font-size:1.6rem;margin-bottom:1rem}.review-note .tl-button-secondary{margin-top:1.5rem}
 </style>
+<script>
+  import { getLiveHomeSections, syncHomeSectionsFromApi } from '../utils/adminStore';
+
+  function formatTelHref(p: string) {
+    const digits = String(p || '').replace(/[^0-9+]/g, '');
+    return digits.startsWith('0') ? `tel:+94${digits.slice(1)}` : `tel:${digits}`;
+  }
+
+  function applyContactConfig(cfg: any) {
+    const c = cfg?.contact;
+    if (!c) return;
+    const locEl = document.querySelector<HTMLElement>('[data-ct="location"]');
+    if (locEl && c.locationTitle) {
+      locEl.textContent = '';
+      String(c.locationTitle).split('\n').forEach((line: string, i: number) => {
+        if (i > 0) locEl.appendChild(document.createElement('br'));
+        locEl.appendChild(document.createTextNode(line));
+      });
+    }
+    const addrEl = document.querySelector<HTMLElement>('[data-ct="address"]');
+    if (addrEl && c.address) addrEl.textContent = c.address;
+    const hrsEl = document.querySelector<HTMLElement>('[data-ct="hours"]');
+    if (hrsEl && c.openingHours) hrsEl.textContent = c.openingHours;
+    const phonesEl = document.querySelector<HTMLElement>('[data-ct="phones"]');
+    if (phonesEl && Array.isArray(c.phones) && c.phones.length > 0) {
+      phonesEl.textContent = '';
+      c.phones.forEach((ph: string, i: number) => {
+        if (i > 0) phonesEl.appendChild(document.createElement('br'));
+        const a = document.createElement('a');
+        a.href = formatTelHref(ph);
+        a.textContent = ph;
+        phonesEl.appendChild(a);
+      });
+      const callBtn = document.querySelector<HTMLAnchorElement>('[data-ct="primary-call"]');
+      if (callBtn) callBtn.href = formatTelHref(c.phones[0]);
+    }
+    const emailEl = document.querySelector<HTMLAnchorElement>('[data-ct="email"]');
+    if (emailEl && c.email) {
+      emailEl.textContent = c.email;
+      emailEl.href = `mailto:${c.email}`;
+    }
+  }
+
+  applyContactConfig(getLiveHomeSections());
+  syncHomeSectionsFromApi().then(applyContactConfig).catch(() => {});
+  window.addEventListener('tyrelink:home-sections-updated', (e: any) => applyContactConfig(e.detail));
+</script>

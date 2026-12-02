@@ -90,6 +90,27 @@ const { title, description, image, product, faq, breadcrumbs, itemList } = Astro
     <!-- Global Floating WhatsApp Support Quick Launcher & Chat Popup -->
     <WhatsAppChatWidget client:idle />
 
+    <script>
+      import { isEditModeActive } from '../utils/adminStore';
+      function syncEditSectionButtons() {
+        const active = isEditModeActive();
+        document.querySelectorAll<HTMLElement>('.hs-admin-edit').forEach((el) => {
+          el.classList.toggle('hidden', !active);
+          if (el.dataset.hsBound === '1') return;
+          el.dataset.hsBound = '1';
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const sec = el.getAttribute('data-edit-section');
+            if (sec) window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section', { detail: { section: sec } }));
+          });
+        });
+      }
+      syncEditSectionButtons();
+      window.addEventListener('tyrelink:admin-session-changed', syncEditSectionButtons);
+      document.addEventListener('astro:page-load', syncEditSectionButtons);
+    </script>
+
     <!-- =====================================================
          NEXT-LEVEL CINEMATIC SCROLL & INTERACTION ENGINE
          ===================================================== -->

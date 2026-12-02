@@ -484,15 +484,45 @@ export async function bulkSaveProducts(updatedList: Product[]): Promise<{ succes
   return { success: okCount > 0, updatedCount: stamped.length };
 }
 
+export function mergeHomeSections(raw?: Partial<HomeSectionsConfig> | null): HomeSectionsConfig {
+  const fb = defaultHomeSections as HomeSectionsConfig;
+  if (!raw || typeof raw !== 'object') return fb;
+  return {
+    accessories: { ...fb.accessories, ...(raw.accessories || {}) },
+    batteries: { ...fb.batteries, ...(raw.batteries || {}) },
+    featured: { ...fb.featured, ...(raw.featured || {}) },
+    trust: {
+      ...fb.trust!,
+      ...(raw.trust || {}),
+      items: Array.isArray(raw.trust?.items) && raw.trust.items.length > 0 ? raw.trust.items : fb.trust!.items,
+    },
+    whatsappOrder: {
+      ...fb.whatsappOrder!,
+      ...(raw.whatsappOrder || {}),
+      images: Array.isArray(raw.whatsappOrder?.images) && raw.whatsappOrder.images.length > 0 ? raw.whatsappOrder.images : fb.whatsappOrder!.images,
+    },
+    about: {
+      ...fb.about!,
+      ...(raw.about || {}),
+      approaches: Array.isArray(raw.about?.approaches) && raw.about.approaches.length > 0 ? raw.about.approaches : fb.about!.approaches,
+    },
+    contact: {
+      ...fb.contact!,
+      ...(raw.contact || {}),
+      phones: Array.isArray(raw.contact?.phones) && raw.contact.phones.length > 0 ? raw.contact.phones : fb.contact!.phones,
+    },
+  };
+}
+
 export function getLiveHomeSections(): HomeSectionsConfig {
-  const fallback = defaultHomeSections as HomeSectionsConfig;
+  const fallback = mergeHomeSections(null);
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = localStorage.getItem(HOME_SECTIONS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed?.accessories && parsed?.batteries && parsed?.featured) {
-        return parsed as HomeSectionsConfig;
+        return mergeHomeSections(parsed as Partial<HomeSectionsConfig>);
       }
     }
   } catch {}
@@ -503,7 +533,7 @@ export async function syncHomeSectionsFromApi(): Promise<HomeSectionsConfig> {
   try {
     const res = await request<{ data?: HomeSectionsConfig[] }>('/v1/home-sections', { method: 'GET' });
     if (Array.isArray(res?.data) && res.data.length > 0 && res.data[0]?.accessories) {
-      const cfg = res.data[0];
+      const cfg = mergeHomeSections(res.data[0]);
       localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify(cfg));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_HOME_SECTIONS, { detail: cfg }));
       return cfg;
