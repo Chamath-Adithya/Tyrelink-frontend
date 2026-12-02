@@ -1,7 +1,14 @@
 ---
 import PageIntro from '../components/PageIntro.astro';
+import { business } from '../data/business';
 import Layout from '../layouts/Layout.astro';
 const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Our story', item: '/about/' }];
+const sampleReviews = [
+  ['Driver · Colombo', 'Finding the right fit felt simple.', 'The team explained the options clearly and helped me confirm which tyre size fits my vehicle before dispatch.'],
+  ['Motorist · Kandy', 'Helpful advice, without the rush.', 'I could ask about load rating, tread pattern and compare the choices before placing an order.'],
+  ['Garage Partner · Galle', 'A straightforward workshop experience.', 'It was easy to check stock availability and arrange delivery straight to our tyre bay.'],
+  ['SUV Owner · Kurunegala', 'Support for the everyday journey.', 'Sending a photo of my tyre sidewall on WhatsApp made confirming the replacement quick and accurate.'],
+];
 ---
 <Layout title="Our story | TyreLink, Walasmulla" description="Meet TyreLink: a Sri Lankan tyre, tube and vehicle accessory business with roots in CIN Distributors, established in 1994." breadcrumbs={breadcrumbs}>
   <div class="store-page">
@@ -61,6 +68,34 @@ const breadcrumbs = [{ name: 'Home', item: '/' }, { name: 'Our story', item: '/a
             <p class="tl-copy">Contact us directly for product questions, collection arrangements or delivery information. No customer account needed.</p>
           </div>
         </article>
+      </div>
+    </section>
+    <section class="tl-section story-rule" aria-labelledby="about-reviews-heading">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="tl-eyebrow">People &amp; their journeys</p>
+          <h2 id="about-reviews-heading" class="tl-title">Customer feedback.</h2>
+        </div>
+        <a class="text-xs font-bold text-slate-700 hover:text-red-600 border-b border-red-600 pb-1 self-start sm:self-auto" href={business.googleReviewUrl || business.mapsUrl} target="_blank" rel="noopener noreferrer">Find TyreLink on Google Maps ↗</a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {sampleReviews.map(([name, title, body], i) => (
+          <article class="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-sm flex flex-col justify-between gap-5">
+            <div>
+              <span class="text-3xl leading-none font-serif text-red-600 block mb-2" aria-hidden="true">“</span>
+              <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Sample review</p>
+              <h3 class="text-base font-black text-slate-900 mb-2">{title}</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">{body}</p>
+            </div>
+            <div class="flex items-center gap-3 pt-3 border-t border-slate-100">
+              <img src={`/images/review-placeholder-${i + 1}.svg`} alt="Customer profile illustration" width="38" height="38" loading="lazy" class="rounded-full shrink-0" />
+              <div>
+                <strong class="block text-xs font-bold text-slate-900">{name}</strong>
+                <small class="text-[11px] text-slate-500">Illustrative profile</small>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
     <section class="tl-section tl-split story-rule">
