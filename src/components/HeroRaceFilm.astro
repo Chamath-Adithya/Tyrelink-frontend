@@ -8,27 +8,125 @@ const opening = heroFilmScenes[0];
   data-hero-film
   data-desktop={heroFilmAssets.desktop}
   data-mobile={hasMobileFilm ? heroFilmAssets.mobile : undefined}
-  class="hero-film relative isolate w-full h-[430px] sm:h-[510px] md:h-[590px] lg:h-[650px] overflow-hidden rounded-b-[2rem] bg-slate-950 text-white shadow-[0_28px_80px_rgba(13,15,18,0.24)]"
+  class="hero-film"
 >
-  <img src={heroFilmAssets.poster} alt="" fetchpriority="high" class="film-picture" />
-  <video loop playsinline preload="none" aria-hidden="true" class="film-picture" hidden></video>
-  <div class="film-shade"></div>
+  <div class="film-media" aria-hidden="true">
+    <video loop playsinline preload="none" class="film-picture"></video>
+    <img src={heroFilmAssets.poster} width="1280" height="720" alt="" fetchpriority="high" class="film-picture" />
+    <div class="film-shade"></div>
+  </div>
   <div class="film-content">
-    <h2 data-film-title class="max-w-xl text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.02] tracking-tight">{opening.title}</h2>
-    <a data-film-link href={opening.href} class="tl-button w-fit">{opening.cta}</a>
+    <h2 data-film-title class="film-title">
+      <span data-film-line>{opening.title[0]}</span>
+      <span data-film-line>{opening.title[1]}</span>
+    </h2>
+    <a data-film-link href={opening.href} class="tl-button film-link">
+      <span data-film-cta>{opening.cta}</span>
+      <span aria-hidden="true">→</span>
+    </a>
   </div>
   <button type="button" data-film-playback class="film-control" hidden>Play video</button>
 </div>
 
 <style>
-  .film-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .film-shade { position: absolute; inset: 0; background: linear-gradient(90deg,#080a0ce8,#080a0c90 42%,transparent 78%); pointer-events: none; }
-  .film-content { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 1.3rem; padding-inline: clamp(1.5rem,5vw,4rem); pointer-events: none; }
-  .film-content a { pointer-events: auto; }
-  .film-control { position: absolute; right: 1rem; top: 1rem; padding: 0 .8rem; min-height: 44px; font-size: .76rem; font-weight: 750; color: white; background: #101217e0; border: 1px solid #ffffff55; border-radius: .75rem; }
-  @media(max-width:639px) {
-    .film-content { justify-content: end; padding-bottom: 4rem; gap: .8rem; }
-    .film-shade { background: linear-gradient(0deg,#080a0cf0,#080a0c85 35%,transparent 70%); }
+  .hero-film {
+    --film-ink: #101115;
+    --film-gutter: clamp(1.25rem, 5.1vw, 9rem);
+    --film-target: clamp(3rem, 3.5vw, 5.25rem);
+    position: relative;
+    isolation: isolate;
+    min-height: 26rem;
+    height: clamp(26rem, min(68vh, 57vw), 84rem);
+    height: clamp(26rem, min(68svh, 57vw), 84rem);
+    overflow: hidden;
+    border-radius: 0 0 clamp(1.25rem, 2vw, 2.5rem) clamp(1.25rem, 2vw, 2.5rem);
+    color: white;
+    background: #101115;
+    box-shadow: 0 22px 65px #0d0f1833;
+  }
+
+  .film-media, .film-picture, .film-shade { position: absolute; top: 0; right: 0; height: 100%; }
+  .film-media { width: 84%; }
+  .film-picture, .film-shade { width: 100%; }
+  .film-picture { object-fit: cover; }
+  .film-shade {
+    background:
+      linear-gradient(90deg, var(--film-ink) 0%, #101115e8 14%, #101115ad 27%, #10111526 49%, transparent 62%),
+      linear-gradient(0deg, #101115a0, transparent 42%);
+    pointer-events: none;
+  }
+
+  .film-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    width: 58%;
+    height: 100%;
+    padding: 0 0 clamp(4.75rem, 6vw, 9rem) var(--film-gutter);
+    gap: clamp(.9rem, 1.7vw, 2.5rem);
+    pointer-events: none;
+  }
+
+  .film-title {
+    margin: 0;
+    color: white;
+    font-size: 3rem;
+    font-size: clamp(2.5rem, 5.2vw, 9rem);
+    font-weight: 800;
+    letter-spacing: -.055em;
+    line-height: 1.04;
+    text-shadow: 0 3px 22px #08090c66;
+  }
+
+  .film-title span { display: block; }
+  .film-link {
+    min-height: var(--film-target);
+    padding: .55em 1.15em;
+    font-size: clamp(.95rem, 1.13vw, 1.7rem);
+    background: #c91727;
+    pointer-events: auto;
+  }
+
+  .film-link:hover { background: #aa1421; }
+  .film-link:focus, .film-control:focus {
+    outline: 3px solid white;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 8px #101115;
+  }
+
+  .film-control {
+    position: absolute;
+    top: clamp(.75rem, 1.6vw, 2.5rem);
+    right: clamp(.75rem, 1.6vw, 2.5rem);
+    min-height: var(--film-target);
+    padding: 0 1em;
+    border: 1px solid #ffffff73;
+    border-radius: .75rem;
+    color: white;
+    background: #101115eb;
+    font-size: clamp(.85rem, .9vw, 1.4rem);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  @media (max-width: 1024px) and (orientation: portrait), (max-width: 540px) {
+    .hero-film { height: auto; min-height: 0; }
+    .film-media { position: relative; width: 100%; height: 0; padding-top: 56.25%; }
+    .film-shade { background: linear-gradient(0deg, var(--film-ink), transparent 24%); }
+    .film-content { width: auto; height: auto; padding: .5rem var(--film-gutter) 3.5rem; }
+    .film-title { font-size: clamp(2rem, 7.2vw, 4rem); }
+  }
+
+  @media (min-width: 541px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 540px) {
+    .hero-film { min-height: 16rem; height: min(76vh, 55vw); }
+    .film-content { padding-bottom: 3.15rem; gap: .7rem; }
+    .film-title { font-size: clamp(1.65rem, 5vw, 3rem); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .film-link { transition: none; }
   }
 </style>
 
@@ -37,49 +135,61 @@ const opening = heroFilmScenes[0];
 
   const hero = document.querySelector<HTMLElement>('[data-hero-film]');
   const video = hero?.querySelector('video');
+  const poster = hero?.querySelector('img');
   const title = hero?.querySelector<HTMLElement>('[data-film-title]');
+  const lines = title?.querySelectorAll<HTMLElement>('[data-film-line]');
   const link = hero?.querySelector<HTMLAnchorElement>('[data-film-link]');
+  const cta = link?.querySelector<HTMLElement>('[data-film-cta]');
   const button = hero?.querySelector<HTMLButtonElement>('[data-film-playback]');
 
-  if (hero && video && title && link && button) {
+  if (hero && video && poster && title && lines?.length === 2 && link && cta && button) {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
     let inView = !('IntersectionObserver' in window);
     let playbackChoice: boolean | undefined;
     let failed = false;
     let frameRequest: number | undefined;
+    let titleMotion: Animation | undefined;
     let currentScene = heroFilmSceneAt(0);
 
-    function showScene(time: number) {
+    const showScene = (time: number) => {
       const scene = heroFilmSceneAt(time);
       if (scene === currentScene) return;
       currentScene = scene;
-      title!.textContent = scene.title;
-      link!.textContent = scene.cta;
-      link!.href = scene.href;
-    }
+      lines[0].textContent = scene.title[0];
+      lines[1].textContent = scene.title[1];
+      cta.textContent = scene.cta;
+      link.href = scene.href;
+      titleMotion?.cancel();
+      if (!motion.matches) {
+        titleMotion = title.animate?.(
+          [{ opacity: .7, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 240, easing: 'ease-out' },
+        );
+      }
+    };
 
-    async function updatePlayback() {
+    const updatePlayback = async () => {
       const shouldPlay = playbackChoice ?? !(motion.matches || connection?.saveData);
       if (failed || !shouldPlay || !inView || document.hidden || document.activeElement === link) {
-        video!.pause();
+        video.pause();
         return;
       }
-      if (!video!.getAttribute('src')) {
-        const isMobile = matchMedia('(max-width: 639px)').matches;
-        video!.src = (isMobile && hero!.dataset.mobile) || hero!.dataset.desktop!;
+      if (!video.getAttribute('src')) {
+        const useSmallFilm = matchMedia('(max-width: 767px)').matches;
+        video.src = (useSmallFilm && hero.dataset.mobile) || hero.dataset.desktop!;
       }
       try {
-        await video!.play();
+        await video.play();
       } catch (error) {
         if (!(error instanceof DOMException && error.name === 'AbortError')) playbackChoice = false;
       }
-    }
+    };
 
-    function trackFrame(_: number, frame: VideoFrameCallbackMetadata) {
+    const trackFrame = (_: number, frame: VideoFrameCallbackMetadata) => {
       showScene(frame.mediaTime);
-      frameRequest = video!.requestVideoFrameCallback(trackFrame);
-    }
+      frameRequest = video.requestVideoFrameCallback(trackFrame);
+    };
 
     button.hidden = false;
     button.addEventListener('click', () => {
@@ -87,7 +197,8 @@ const opening = heroFilmScenes[0];
       void updatePlayback();
     });
     video.addEventListener('playing', () => {
-      video.hidden = false;
+      poster.hidden = true;
+      showScene(video.currentTime);
       button.textContent = 'Pause video';
       if (video.requestVideoFrameCallback && frameRequest === undefined) {
         frameRequest = video.requestVideoFrameCallback(trackFrame);
@@ -103,9 +214,10 @@ const opening = heroFilmScenes[0];
     video.addEventListener('timeupdate', () => {
       if (frameRequest === undefined) showScene(video.currentTime);
     });
+    video.addEventListener('seeked', () => showScene(video.currentTime));
     video.addEventListener('error', () => {
       failed = true;
-      video.hidden = true;
+      poster.hidden = false;
       button.hidden = true;
       showScene(0);
     });
@@ -113,11 +225,12 @@ const opening = heroFilmScenes[0];
     link.addEventListener('focus', sync);
     link.addEventListener('blur', () => requestAnimationFrame(sync));
     document.addEventListener('visibilitychange', sync);
-    motion.addEventListener('change', sync);
-    connection?.addEventListener('change', sync);
+    if (motion.addEventListener) motion.addEventListener('change', sync);
+    else motion.addListener(sync);
+    connection?.addEventListener?.('change', sync);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry]) => {
-        inView = entry.isIntersecting;
+        inView = entry.intersectionRatio >= 0.15;
         sync();
       }, { threshold: 0.15 }).observe(hero);
     } else {

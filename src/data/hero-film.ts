@@ -4,15 +4,17 @@ export const heroFilmAssets = {
   poster: '/videos/tyrelink-hero-race-poster.webp',
 };
 
-// Cue times are seconds from the first frame of the edited master.
+// Match the cuts in both exports. Each headline has two lines at every viewport size.
 export const heroFilmScenes = [
-  { start: 0, title: 'Tyres for the road ahead.', cta: 'Shop tyres', href: '/shop/' },
-  { start: 2.25, title: 'Find your tyre size.', cta: 'Find my tyre size', href: '/tools/' },
-  { start: 4.5, title: 'Tools for the tyre bay.', cta: 'Explore garage tools', href: '/category/garage-tools/' },
-  { start: 8.75, title: 'Equip your workshop.', cta: 'Browse garage equipment', href: '/category/garage-equipment/' },
-  { start: 12.75, title: 'Tyres for the road ahead.', cta: 'Shop tyres', href: '/shop/' },
+  { start: 0, title: ['Grip for the', 'road ahead.'], cta: 'Shop tyres', href: '/shop/' },
+  { start: 4.5, title: ['The right tools', 'for the job.'], cta: 'Shop garage tools', href: '/category/garage-tools/' },
+  { start: 8.75, title: ['Equip your', 'tyre workshop.'], cta: 'Shop equipment', href: '/category/garage-equipment/' },
+  { start: 12.75, title: ['Find the right', 'fit for your car.'], cta: 'Find my tyre size', href: '/tools/' },
 ] as const;
 
 export function heroFilmSceneAt(time: number) {
-  return heroFilmScenes.findLast(scene => scene.start <= time) ?? heroFilmScenes[0];
+  for (let index = heroFilmScenes.length - 1; index > 0; index--) {
+    if (time >= heroFilmScenes[index].start) return heroFilmScenes[index];
+  }
+  return heroFilmScenes[0];
 }
