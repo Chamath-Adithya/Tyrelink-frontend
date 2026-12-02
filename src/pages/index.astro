@@ -265,4 +265,21 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
     initScrollStackingAndBlur();
   }
   document.addEventListener('astro:page-load', initScrollStackingAndBlur);
+
+  async function syncTrendingVisibility() {
+    const trendingEl = document.getElementById('trending-stacking-section');
+    if (!trendingEl) return;
+    try {
+      const res = await fetch('/api/v1/products');
+      if (!res.ok) return;
+      const json = await res.json();
+      const list = Array.isArray(json?.data) ? json.data : Array.isArray(json?.products) ? json.products : null;
+      if (Array.isArray(list)) {
+        const featured = list.filter((p) => p?.isFeatured || p?.is_featured);
+        trendingEl.style.display = list.length === 0 || featured.length === 0 ? 'none' : '';
+      }
+    } catch {}
+  }
+  syncTrendingVisibility();
+  document.addEventListener('astro:page-load', syncTrendingVisibility);
 </script>
