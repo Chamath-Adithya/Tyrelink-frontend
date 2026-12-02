@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Check, RotateCcw, ArrowRight } from 'lucide-react';
+import { Check, RotateCcw, ArrowRight, ChevronDown } from 'lucide-react';
+import '../styles/home-taxonomy.css';
 import defaultCategories from '@catalog/categories';
 import defaultBrands from '@catalog/brands';
 import type { BrandInfo, CategoryInfo } from '../types';
@@ -11,6 +12,23 @@ import {
   syncCategoriesFromApi,
   syncBrandsFromApi,
 } from '../utils/adminStore';
+
+function CategoryCardContent({ category, selected }: { category: CategoryInfo; selected: boolean }) {
+  return (
+    <>
+      {selected && (
+        <span aria-hidden="true" className="absolute z-10 top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#e11d2a] text-white flex items-center justify-center">
+          <Check className="w-3 h-3 stroke-[3]" />
+        </span>
+      )}
+      <img className="taxonomy-card-photo" src={category.image || '/hero-tyre.png'} alt="" loading="lazy" />
+      <span className="taxonomy-category-caption">
+        <strong>{category.name}</strong>
+        <small>{category.itemCount || '10+'} Items</small>
+      </span>
+    </>
+  );
+}
 
 export default function ConcentricCategoryBrandWheel() {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -24,6 +42,7 @@ export default function ConcentricCategoryBrandWheel() {
   const [viewportWidth, setViewportWidth] = useState(1440);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const desktop = viewportWidth >= 1024;
 
   useEffect(() => {
     setCategoriesList(getLiveCategories());
@@ -46,8 +65,9 @@ export default function ConcentricCategoryBrandWheel() {
   }, []);
 
   useEffect(() => {
+    if (!desktop || !window.matchMedia('(min-width: 1024px)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let animId = 0;
-    let startTime = performance.now();
+    const startTime = performance.now();
     const tick = (now: number) => {
       const elapsed = (now - startTime) / 1000;
       setMarqueeDrift(Math.sin(elapsed * 0.7) * 16);
@@ -55,7 +75,7 @@ export default function ConcentricCategoryBrandWheel() {
     };
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, []);
+  }, [desktop]);
 
   useEffect(() => {
     let ticking = false;
@@ -102,17 +122,11 @@ export default function ConcentricCategoryBrandWheel() {
     setSelectedBrands([]);
   };
 
-  const handleGo = () => {
-    const params = new URLSearchParams();
-    if (selectedCategories.length > 0) {
-      params.set('category', selectedCategories[0]);
-    }
-    if (selectedBrands.length > 0) {
-      params.set('brand', selectedBrands.join(','));
-    }
-    const qs = params.toString();
-    window.location.href = qs ? `/shop?${qs}#catalog-products` : '/shop#catalog-products';
-  };
+  const params = new URLSearchParams();
+  if (selectedCategories.length) params.set('category', selectedCategories[0]);
+  if (selectedBrands.length) params.set('brand', selectedBrands.join(','));
+  const query = params.toString();
+  const shopHref = `/shop/${query ? `?${query}` : ''}#catalog-products`;
 
   const hasSelection = selectedCategories.length > 0 || selectedBrands.length > 0;
 
@@ -126,7 +140,7 @@ export default function ConcentricCategoryBrandWheel() {
   const innerProgress = Math.min(1, Math.max(0, (progress - 0.3) / 0.65));
 
   // Background transitions from light (#fafaf8) to dark workshop (#0b0b0d) as user scrolls into wheel
-  const bgDarkness = Math.min(1, Math.max(0, progress * 1.4));
+  const bgDarkness = desktop ? Math.min(1, Math.max(0, progress * 1.4)) : 0;
 
   return (
     <div
@@ -135,25 +149,6 @@ export default function ConcentricCategoryBrandWheel() {
         backgroundColor: `rgba(11, 11, 13, ${bgDarkness.toFixed(3)})`,
       }}
     >
-      <nav className="lg:hidden overflow-x-auto no-scrollbar" aria-label="Browse categories">
-        <div className="category-marquee-track gap-3 px-4 py-4">
-          {[0, 1, 2, 3].map(copy => categoriesList.map(cat => (
-            <a
-              key={copy + '-' + cat.id}
-              href={'/category/' + cat.id + '/'}
-              className="taxonomy-category-card taxonomy-marquee-card"
-              aria-hidden={copy ? true : undefined}
-              tabIndex={copy ? -1 : undefined}
-            >
-              <img className="taxonomy-card-photo" src={cat.image || '/hero-tyre.png'} alt="" loading="lazy" />
-              <span className="taxonomy-category-caption">
-                <strong>{cat.name}</strong>
-                <small>{cat.itemCount || '10+'} Items</small>
-              </span>
-            </a>
-          )))}
-        </div>
-      </nav>
       {/* Workshop SVG Keyframe Animations */}
       <style>{`
         .ws-fb{transform-box:fill-box;transform-origin:center}
@@ -356,16 +351,7 @@ export default function ConcentricCategoryBrandWheel() {
                   }}
                   className="taxonomy-category-card absolute z-20 w-[152px] will-change-transform"
                 >
-                  {isSelected && (
-                    <span aria-hidden="true" className="absolute z-10 top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#e11d2a] text-white flex items-center justify-center">
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    </span>
-                  )}
-                  <img className="taxonomy-card-photo" src={cat.image || '/hero-tyre.png'} alt="" loading="lazy" />
-                  <span className="taxonomy-category-caption">
-                    <strong>{cat.name}</strong>
-                    <small>{cat.itemCount || '10+'} Items</small>
-                  </span>
+                  <CategoryCardContent category={cat} selected={isSelected} />
                 </button>
               );
             })}
@@ -444,7 +430,7 @@ export default function ConcentricCategoryBrandWheel() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleGo}
+                  onClick={() => { window.location.href = shopHref; }}
                   className="px-3.5 py-1.5 rounded-xl bg-[#e11d2a] hover:bg-red-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
                 >
                   <span>Go</span>
@@ -474,78 +460,64 @@ export default function ConcentricCategoryBrandWheel() {
         </div>
       </div>
 
-      {/* Mobile / Tablet Compact Multi-Select Grid + Clear & Go */}
-      <div className="lg:hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm mt-4">
-        <div>
-          <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">
-            Select Categories
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {categoriesList.map((cat) => {
-              const isSelected = selectedCategories.includes(cat.id);
+        <div className="home-taxonomy-mobile lg:hidden">
+          <h2 id="home-taxonomy-categories">Shop by category</h2>
+          <div className="home-taxonomy-category-grid" role="group" aria-labelledby="home-taxonomy-categories">
+            {categoriesList.map(category => {
+              const selected = selectedCategories[0] === category.id;
               return (
                 <button
-                  key={cat.id}
+                  key={category.id}
                   type="button"
-                  onClick={() => toggleCategory(cat.id)}
-                  aria-pressed={isSelected}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 active:scale-95 cursor-pointer flex items-center gap-1.5 ${
-                    isSelected
-                      ? 'bg-[#e31b23] text-white border-[#e31b23] shadow-sm scale-[1.02]'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
-                  }`}
+                  className="taxonomy-category-card home-taxonomy-category-card"
+                  aria-pressed={selected}
+                  onClick={() => setSelectedCategories(previous => previous[0] === category.id ? [] : [category.id])}
                 >
-                  {cat.image && <img className="taxonomy-chip-photo" src={cat.image} alt="" loading="lazy" />}
-                  {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                  <span>{cat.name}</span>
+                  <CategoryCardContent category={category} selected={selected} />
                 </button>
               );
             })}
           </div>
-        </div>
 
-        <div>
-          <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">
-            Select Brands
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {brandsList.map((brand) => {
-              const isSelected = selectedBrands.includes(brand.name);
-              return (
-                <button
-                  key={brand.id}
-                  type="button"
-                  onClick={() => toggleBrand(brand.name)}
-                  aria-pressed={isSelected}
-                  aria-label={brand.name}
-                  className="taxonomy-brand-card relative w-[88px] h-11"
-                >
-                  {brand.image ? <img className="taxonomy-logo" src={brand.image} alt="" loading="lazy" /> : brand.name}
-                </button>
-              );
-            })}
+          {brandsList.length > 0 && (
+            <details className="home-taxonomy-brands">
+              <summary>
+                <span>Filter by brand</span>
+                <span className="home-taxonomy-brand-count">
+                  {selectedBrands.length ? `${selectedBrands.length} selected` : `${brandsList.length} brands`}
+                </span>
+                <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              <div className="home-taxonomy-brand-grid">
+                {brandsList.map(brand => {
+                  const selected = selectedBrands.includes(brand.name);
+                  return (
+                    <button
+                      key={brand.id}
+                      type="button"
+                      className="taxonomy-brand-card home-taxonomy-brand"
+                      aria-pressed={selected}
+                      onClick={() => toggleBrand(brand.name)}
+                    >
+                      {brand.image && <img className="taxonomy-logo" src={brand.image} alt="" loading="lazy" />}
+                      <span>{brand.name}</span>
+                      {selected && <Check className="home-taxonomy-brand-check" size={16} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
+          )}
+
+          <div className="home-taxonomy-actions">
+            {hasSelection && (
+              <button type="button" className="home-taxonomy-clear" onClick={handleClear}>Clear filters</button>
+            )}
+            <a className="home-taxonomy-submit" href={shopHref}>
+              View products <ArrowRight size={17} aria-hidden="true" />
+            </a>
           </div>
         </div>
-
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={handleClear}
-            disabled={!hasSelection}
-            className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-40"
-          >
-            Clear
-          </button>
-          <button
-            type="button"
-            onClick={handleGo}
-            className="px-5 py-2 rounded-xl bg-[#e31b23] text-white text-xs font-bold flex items-center gap-1.5"
-          >
-            <span>Go</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
       </div>
     </div>
   );

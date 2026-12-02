@@ -18,7 +18,7 @@ export const business = {
   postalCode: '82450',
   openingHours: 'Daily, 8:00 AM – 5:00 PM',
   founded: '1994',
-  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Tyrelink+Walasmulla+Sri+Lanka',
+  mapsUrl: 'https://maps.app.goo.gl/rZCiUzF8EMck5Q4N6',
   mapsVerified: false,
   googlePlaceId: '',
   googleReviewUrl: '',

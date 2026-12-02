@@ -13,11 +13,6 @@
   transition: box-shadow 180ms, border-color 180ms;
 }
 
-.taxonomy-marquee-card {
-  position: relative;
-  flex: 0 0 clamp(158px, 31vw, 224px);
-}
-
 .taxonomy-card-photo,
 .taxonomy-category-card::after {
   position: absolute;
@@ -126,8 +121,4 @@
   padding: 3px 4px;
   object-fit: contain;
   background: #eeefec;
-}
-
-@media (max-width: 640px), (prefers-reduced-motion: reduce) {
-  .taxonomy-marquee-card[aria-hidden='true'] { display: none; }
 }

@@ -455,25 +455,6 @@
   animation-play-state: paused;
 }
 
-.category-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marqueeScroll 36s linear infinite;
-  will-change: transform;
-}
-
-@media (max-width: 640px) {
-  .category-marquee-track {
-    animation: none !important;
-    touch-action: pan-x;
-  }
-}
-
-.category-marquee-track:hover,
-.category-marquee-track:active {
-  animation-play-state: paused;
-}
-
 /* =====================================================
    BUTTON EFFECTS  
    ===================================================== */
