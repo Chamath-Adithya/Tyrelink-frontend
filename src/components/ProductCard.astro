@@ -1,6 +1,6 @@
 ---
 import type { BrandInfo, CategoryInfo, Product } from '../types';
-import brandsData from '../data/brands.json';
+import brandsData from '@catalog/brands';
 import categoriesData from '@catalog/categories';
 import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
 
@@ -90,16 +90,16 @@ const waOrderMsg = `Hello Tyrelink, I want to order ${product.brand} ${product.t
     <div>
       <!-- Product Brand & Category Strip -->
       <div class="flex items-center gap-1.5 mb-2 flex-nowrap pr-12">
-        <span class="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+        <span class="taxonomy-product-mark taxonomy-product-logo" title={product.brand}>
           {brandMeta?.image ? (
-            <img src={brandMeta.image} alt={product.brand} class="h-5 w-full object-contain" loading="lazy" />
+            <img src={brandMeta.image} alt={product.brand} loading="lazy" />
           ) : (
             <span class="text-[10px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
           )}
         </span>
-        <span class="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+        <span class="taxonomy-product-mark taxonomy-product-photo" title={catLabel}>
           {catMeta?.image ? (
-            <img src={catMeta.image} alt={catLabel} class="h-5 w-full object-contain" loading="lazy" />
+            <img src={catMeta.image} alt={catLabel} loading="lazy" />
           ) : (
             <span class="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
           )}

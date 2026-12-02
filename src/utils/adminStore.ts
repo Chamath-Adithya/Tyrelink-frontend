@@ -1,8 +1,12 @@
 import type { BrandInfo, CampaignsData, CategoryInfo, FlashSaleConfig, HomeSectionsConfig, PaymentMethodInfo, Product, StorePricingConfig } from '../types';
 import defaultCampaigns from '../data/campaigns.json';
 import defaultProducts from '@catalog/products';
-import defaultBrands from '../data/brands.json';
+import defaultBrands from '@catalog/brands';
 import defaultCategories from '@catalog/categories';
+import brandArtwork from '../data/brands.json';
+import categoryArtwork from '../data/categories.json';
+import previousImages from '../data/legacy-taxonomy-images.json';
+import { resolveTaxonomyImages } from './taxonomyImages.mjs';
 import defaultPaymentMethods from '../data/paymentMethods.json';
 import defaultHomeSections from '../data/homeSections.json';
 import { request } from '../services/apiClient';
@@ -276,40 +280,19 @@ function readLocalList<T>(key: string, fallback: T[]): T[] {
   return fallback;
 }
 
-const LEGACY_CATEGORY_IMAGE_FIX: Record<string, string> = {
-  '/images/legacy/u-h-wheel.webp': '/images/brands/dunlop.svg',
-  '/images/legacy/yes-tube-sri-lanka.webp': '/images/legacy/DSI-TYRE-SRI-LANKA.jpg',
-  '/images/legacy/jcb-tyre.webp': '/images/legacy/hankook-tyres.png',
-};
-
-function normalizeBrandLogos(list: BrandInfo[]): BrandInfo[] {
-  const defaults = defaultBrands as BrandInfo[];
-  return list.map((b) => {
-    const fixed = b.image ? LEGACY_CATEGORY_IMAGE_FIX[b.image] : undefined;
-    if (fixed) return { ...b, image: fixed };
-    if (!b.image || !b.image.trim()) {
-      const defMatch = defaults.find(
-        (d) => d.id.toLowerCase() === (b.id || '').toLowerCase() || d.name.toLowerCase() === (b.name || '').toLowerCase()
-      );
-      if (defMatch?.image) return { ...b, image: defMatch.image };
-    }
-    return b;
-  });
-}
-
 export function getLiveBrands(): BrandInfo[] {
-  return normalizeBrandLogos(readLocalList<BrandInfo>(BRANDS_KEY, defaultBrands as BrandInfo[]));
+  return resolveTaxonomyImages(readLocalList<BrandInfo>(BRANDS_KEY, defaultBrands), brandArtwork, previousImages.brands);
 }
 
 export function getLiveCategories(): CategoryInfo[] {
-  return readLocalList<CategoryInfo>(CATEGORIES_KEY, defaultCategories as CategoryInfo[]);
+  return resolveTaxonomyImages(readLocalList<CategoryInfo>(CATEGORIES_KEY, defaultCategories), categoryArtwork, previousImages.categories);
 }
 
 export async function syncBrandsFromApi(): Promise<BrandInfo[]> {
   try {
     const res = await request<{ data?: BrandInfo[] }>('/v1/brands', { method: 'GET' });
     if (Array.isArray(res?.data) && res.data.length > 0) {
-      const normalized = normalizeBrandLogos(res.data);
+      const normalized = resolveTaxonomyImages(res.data, brandArtwork, previousImages.brands);
       localStorage.setItem(BRANDS_KEY, JSON.stringify(normalized));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_BRANDS, { detail: normalized }));
       return normalized;
@@ -322,9 +305,10 @@ export async function syncCategoriesFromApi(): Promise<CategoryInfo[]> {
   try {
     const res = await request<{ data?: CategoryInfo[] }>('/v1/categories', { method: 'GET' });
     if (Array.isArray(res?.data) && res.data.length > 0) {
-      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(res.data));
-      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_CATEGORIES, { detail: res.data }));
-      return res.data;
+      const normalized = resolveTaxonomyImages(res.data, categoryArtwork, previousImages.categories);
+      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(normalized));
+      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_CATEGORIES, { detail: normalized }));
+      return normalized;
     }
   } catch {}
   return getLiveCategories();

@@ -1,0 +1,69 @@
+{
+  "brands": {
+    "ceat": [
+      "/images/legacy/ceat.webp"
+    ],
+    "michelin": [
+      "/images/legacy/michelin.webp"
+    ],
+    "bridgestone": [
+      "/images/legacy/bridgestode.webp"
+    ],
+    "dunlop": [
+      "/images/brands/dunlop.svg",
+      "/images/legacy/u-h-wheel.webp"
+    ],
+    "dsi": [
+      "/images/legacy/DSI-TYRE-SRI-LANKA.jpg",
+      "/images/legacy/yes-tube-sri-lanka.webp"
+    ],
+    "hankook": [
+      "/images/legacy/hankook-tyres.png",
+      "/images/legacy/jcb-tyre.webp"
+    ],
+    "petlas": [
+      "/images/legacy/petlas.webp"
+    ],
+    "westlake": [
+      "/images/legacy/westlake.webp"
+    ],
+    "gt-radial": [
+      "/images/legacy/gt-radial.webp"
+    ],
+    "mrf": [
+      "/images/legacy/mrf-1.png"
+    ],
+    "federal": [
+      "/images/legacy/federal.jpg"
+    ],
+    "yokohama": [
+      "/images/legacy/yokohama-tyres.jpg"
+    ],
+    "tyrelink-pro": [
+      "/branding/tyrelink-logo.png"
+    ]
+  },
+  "categories": {
+    "car-tyres": [
+      "/images/legacy/u-h-wheel.webp"
+    ],
+    "suv-4x4": [
+      "/images/legacy/tyrebass.webp"
+    ],
+    "motorcycle": [
+      "/images/legacy/yes-tube-sri-lanka.webp"
+    ],
+    "commercial": [
+      "/images/legacy/jcb-tyre.webp"
+    ],
+    "wheels": [
+      "/images/legacy/valves-sri-lanka.webp"
+    ],
+    "garage-tools": [
+      "/images/legacy/wrenches-sri-lanka.webp"
+    ],
+    "garage-equipment": [
+      "/images/legacy/nitrogen-machine.webp"
+    ]
+  }
+}

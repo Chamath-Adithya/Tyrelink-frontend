@@ -4,7 +4,7 @@
     "name": "Car Tyres",
     "sinhalaName": "කාර් ටයර්",
     "icon": "CircleDot",
-    "image": "/images/legacy/u-h-wheel.webp",
+    "image": "/images/categories/car-tyres.webp",
     "description": "Everyday passenger-car tyres, matched by size and vehicle.",
     "itemCount": 24
   },
@@ -13,7 +13,7 @@
     "name": "SUV & 4x4 Tyres",
     "sinhalaName": "SUV සහ 4x4 ටයර්",
     "icon": "Truck",
-    "image": "/images/legacy/tyrebass.webp",
+    "image": "/images/categories/suv-4x4.webp",
     "description": "Highway, touring and all-terrain SUV tyre options.",
     "itemCount": 18
   },
@@ -22,7 +22,7 @@
     "name": "Motorcycle Tyres",
     "sinhalaName": "මෝටර්සයිකල් ටයර්",
     "icon": "Bike",
-    "image": "/images/legacy/yes-tube-sri-lanka.webp",
+    "image": "/images/categories/motorcycle.webp",
     "description": "Tubeless and tube-type tyres for daily riding and touring.",
     "itemCount": 20
   },
@@ -31,7 +31,7 @@
     "name": "Van & Commercial",
     "sinhalaName": "වාණිජ වාහන ටයර්",
     "icon": "Package",
-    "image": "/images/legacy/jcb-tyre.webp",
+    "image": "/images/categories/commercial.webp",
     "description": "Durable load-rated tyres for vans and business fleets.",
     "itemCount": 14
   },
@@ -40,7 +40,7 @@
     "name": "Wheels & Accessories",
     "sinhalaName": "රෝද සහ උපාංග",
     "icon": "Disc3",
-    "image": "/images/legacy/valves-sri-lanka.webp",
+    "image": "/images/categories/wheels.webp",
     "description": "Wheels, valves, puncture repair and essential tyre care.",
     "itemCount": 30
   },
@@ -49,7 +49,7 @@
     "name": "Garage Tools",
     "sinhalaName": "ගරාජ් මෙවලම්",
     "icon": "Wrench",
-    "image": "/images/legacy/wrenches-sri-lanka.webp",
+    "image": "/images/categories/garage-tools.webp",
     "description": "Tyre changers, balancers, compressors and workshop tools.",
     "itemCount": 35
   },
@@ -58,7 +58,7 @@
     "name": "Workshop Equipment",
     "sinhalaName": "වර්ක්ශොප් උපකරණ",
     "icon": "Settings",
-    "image": "/images/legacy/nitrogen-machine.webp",
+    "image": "/images/categories/garage-equipment.webp",
     "description": "Complete tyre-centre equipment, installation and support.",
     "itemCount": 12
   }

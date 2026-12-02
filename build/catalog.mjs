@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises';
+import { resolveTaxonomyImages } from '../src/utils/taxonomyImages.mjs';
 
 const files = {
   products: new URL('../src/data/products.json', import.meta.url),
   categories: new URL('../src/data/categories.json', import.meta.url),
+  brands: new URL('../src/data/brands.json', import.meta.url),
+  legacyImages: new URL('../src/data/legacy-taxonomy-images.json', import.meta.url),
 };
 
 // Use a single published snapshot for prerendered routes, metadata and client hydration.
@@ -19,9 +22,16 @@ export function catalogPlugin(apiBase) {
       if (!Array.isArray(data)) throw new Error(`Expected a catalog array for ${name}`);
       return data;
     };
-    const [rows, taxonomy] = await Promise.all(['products', 'categories'].map(apiBase ? fetchList : read));
-    // Deployments that have yet to configure taxonomy use the storefront's built-in categories.
-    const categories = taxonomy.length ? taxonomy : await read('categories');
+    const [rows, defaultCategories, defaultBrands, legacyImages, remoteCategories, remoteBrands] = await Promise.all([
+      apiBase ? fetchList('products') : read('products'),
+      read('categories'),
+      read('brands'),
+      read('legacyImages'),
+      apiBase ? fetchList('categories') : [],
+      apiBase ? fetchList('brands') : [],
+    ]);
+    const categories = resolveTaxonomyImages(remoteCategories.length ? remoteCategories : defaultCategories, defaultCategories, legacyImages.categories);
+    const brands = resolveTaxonomyImages(remoteBrands.length ? remoteBrands : defaultBrands, defaultBrands, legacyImages.brands);
     const products = rows.filter(p => p.published !== false).map(p => ({ ...p, title: p.title || p.name }));
     const slugs = new Set();
     const categoryIds = new Set();
@@ -38,12 +48,12 @@ export function catalogPlugin(apiBase) {
       }
       slugs.add(product.slug);
     }
-    return { products, categories };
+    return { products, categories, brands };
   }
   return {
     name: 'tyrelink-public-catalog',
     resolveId(id) {
-      if (id === '@catalog/products' || id === '@catalog/categories') return '\0' + id;
+      if (id === '@catalog/products' || id === '@catalog/categories' || id === '@catalog/brands') return '\0' + id;
     },
     async load(id) {
       if (!id.startsWith('\0@catalog/')) return;

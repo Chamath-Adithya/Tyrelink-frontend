@@ -1513,13 +1513,13 @@ export default function MerchantWorkspace() {
                     type="text"
                     value={brandForm.image}
                     onChange={(e) => setBrandForm({ ...brandForm, image: e.target.value })}
-                    placeholder="/images/legacy/michelin.webp or upload photo"
+                    placeholder="/images/brands/michelin.webp or upload a logo"
                     className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white font-mono"
                   />
                 </div>
                 {brandForm.image && (
                   <div className="flex items-center gap-3 p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                    <img src={brandForm.image} alt="Brand preview" className="w-12 h-12 object-contain rounded bg-white p-1" />
+                    <img src={brandForm.image} alt="Brand preview" className="taxonomy-preview-logo" />
                     <span className="text-slate-400">Logo Preview</span>
                   </div>
                 )}
@@ -1537,7 +1537,7 @@ export default function MerchantWorkspace() {
                 {brandsList.map((b) => (
                   <div key={b.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img src={b.image} alt={b.name} className="w-11 h-11 object-contain rounded-lg bg-white p-1 shrink-0" />
+                      <img src={b.image} alt={b.name} className="taxonomy-preview-logo" />
                       <div className="min-w-0">
                         <p className="font-bold text-white truncate">{b.name}</p>
                         <p className="text-[11px] text-slate-500 truncate">{b.id}</p>
@@ -1640,6 +1640,7 @@ export default function MerchantWorkspace() {
                           setUploadingTaxImg('category');
                           try {
                             const res = await compressProductImageFile(file, {
+                              fit: 'cover',
                               targetWidth: 320,
                               targetHeight: 160,
                               minAspectRatio: 1.25,
@@ -1662,7 +1663,7 @@ export default function MerchantWorkspace() {
                     type="text"
                     value={catForm.image}
                     onChange={(e) => setCatForm({ ...catForm, image: e.target.value })}
-                    placeholder="/images/legacy/u-h-wheel.webp or upload photo"
+                    placeholder="/images/categories/car-tyres.webp or upload a photo"
                     className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white font-mono"
                   />
                 </div>
@@ -1678,7 +1679,7 @@ export default function MerchantWorkspace() {
                 </label>
                 {catForm.image && (
                   <div className="flex items-center gap-3 p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                    <img src={catForm.image} alt="Category preview" className="w-12 h-12 object-contain rounded bg-white p-1" />
+                    <img src={catForm.image} alt="Category preview" className="taxonomy-preview-photo" />
                     <span className="text-slate-400">Image Preview</span>
                   </div>
                 )}
@@ -1696,7 +1697,7 @@ export default function MerchantWorkspace() {
                 {categoriesList.map((c) => (
                   <div key={c.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img src={c.image || '/hero-tyre.png'} alt={c.name} className="w-11 h-11 object-contain rounded-lg bg-white p-1 shrink-0" />
+                      <img src={c.image || '/hero-tyre.png'} alt={c.name} className="taxonomy-preview-photo" />
                       <div className="min-w-0">
                         <p className="font-bold text-white truncate">{c.name}</p>
                         <p className="text-[11px] text-slate-400 truncate font-sinhala">{c.sinhalaName}</p>

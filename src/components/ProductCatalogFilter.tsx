@@ -747,7 +747,7 @@ export default function ProductCatalogFilter({
                   }`}
               >
                 {cat.image && (
-                  <img src={cat.image} alt={cat.name} className="w-10 h-5 rounded-md object-contain bg-white px-1 py-0.5 shrink-0" loading="lazy" />
+                  <img src={cat.image} alt={cat.name} className="taxonomy-chip-photo" loading="lazy" />
                 )}
                 <span>{cat.name}</span>
               </button>
@@ -768,10 +768,10 @@ export default function ProductCatalogFilter({
                   aria-pressed={selectedBrands.includes(brand)}
                   onClick={() => toggleBrand(brand)}
                   title={`${brand} (${count})`}
-                  className="inline-flex items-center justify-center gap-1.5 w-[98px] h-11 px-2 shrink-0"
+                  className="inline-flex items-center justify-center gap-1 w-[112px] h-11 shrink-0 catalog-brand-option"
                 >
                   {brandMeta?.image ? (
-                    <img src={brandMeta.image} alt={brand} className="h-6 w-14 object-contain shrink-0" loading="lazy" />
+                    <img src={brandMeta.image} alt={brand} className="w-[76px] h-8 object-contain shrink-0" loading="lazy" />
                   ) : (
                     <span className="truncate text-xs font-bold">{brand}</span>
                   )}
@@ -903,16 +903,16 @@ export default function ProductCatalogFilter({
                             const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
                             return (
                               <div className="flex items-center gap-1.5 mb-2 flex-nowrap pr-12">
-                                <span className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+                                <span className="taxonomy-product-mark taxonomy-product-logo" title={product.brand}>
                                   {brandMeta?.image ? (
-                                    <img src={brandMeta.image} alt={product.brand} className="h-5 w-full object-contain" loading="lazy" />
+                                    <img src={brandMeta.image} alt={product.brand} loading="lazy" />
                                   ) : (
                                     <span className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
                                   )}
                                 </span>
-                                <span className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+                                <span className="taxonomy-product-mark taxonomy-product-photo" title={catLabel}>
                                   {catMeta?.image ? (
-                                    <img src={catMeta.image} alt={catLabel} className="h-5 w-full object-contain" loading="lazy" />
+                                    <img src={catMeta.image} alt={catLabel} loading="lazy" />
                                   ) : (
                                     <span className="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
                                   )}

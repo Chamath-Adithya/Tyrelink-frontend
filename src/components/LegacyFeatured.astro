@@ -1,8 +1,7 @@
 ---
-import brandsData from '../data/brands.json';
+import brands from '@catalog/brands';
 import homeSections from '../data/homeSections.json';
 const { featured } = homeSections;
-const brands = brandsData;
 const isExt = (url: string) => /^https?:\/\//i.test(url || '');
 ---
 <section class="legacy-section reveal" id="home-featured-section">
@@ -29,22 +28,28 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
 <section class="brand-journey" aria-labelledby="brand-heading">
   <div class="brand-stage">
     <div class="legacy-heading"><div><span class="legacy-kicker">More choice for your journey</span><h2 id="brand-heading">We Have Tyre Brands.</h2><p>A world of choice. Find the right fit for your road.</p></div><button type="button" class="brand-pause" aria-pressed="false">Pause motion</button></div>
-    <div class="brand-field">{brands.slice(0, 8).map((brand,i)=><a class="floating-brand" href={`https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which '+brand.name+' tyres are available?')}`} aria-label={`Ask about ${brand.name} tyres`} style={`--float-delay:${-i*.7}s`}><img src={brand.image} alt={brand.name} width="140" height="70" loading="lazy"/></a>)}</div>
+    <div class="brand-field">
+      {brands.map(brand => (
+        <a class="floating-brand taxonomy-brand-card" href={`https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which ' + brand.name + ' products are available?')}`} aria-label={`Ask about ${brand.name}`}>
+          {brand.image ? <img class="taxonomy-logo" src={brand.image} alt={brand.name} width="480" height="240" loading="lazy" /> : <span>{brand.name}</span>}
+        </a>
+      ))}
+    </div>
     <span class="brand-scroll-note" aria-hidden="true">KEEP EXPLORING <span>↓</span></span>
   </div>
 </section>
 <script>
 import { safeStoreLink } from '../utils/publicUrl';
+import { getLiveBrands, subscribeBrands } from '../utils/adminStore';
 function initBrandJourney() {
  const section=document.querySelector<HTMLElement>('.brand-journey');
  const stage=section?.querySelector<HTMLElement>('.brand-stage');
  const field=section?.querySelector<HTMLElement>('.brand-field');
- const logos=Array.from(section?.querySelectorAll<HTMLElement>('.floating-brand')||[]);
+ let logos=Array.from(field?.querySelectorAll<HTMLElement>('.floating-brand')||[]);
  const button=section?.querySelector<HTMLButtonElement>('.brand-pause');
  if(!section||!stage||!field||!button||!logos.length)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let paused=false,visible=false,frame=0,clock=0,last=0;
- const targets=[[.12,.24],[.39,.12],[.69,.25],[.88,.51],[.64,.75],[.34,.65],[.12,.83],[.49,.92]];
  const clamp=(v:number)=>Math.max(0,Math.min(1,v));
  function draw(now:number){
   frame=0;
@@ -58,15 +63,20 @@ function initBrandJourney() {
   const eased=spread*spread*(3-2*spread);
   const width=field!.clientWidth,height=field!.clientHeight;
   const mobile=width<600;
-  const cardWidth=mobile?84:142,cardHeight=mobile?57:86;
+  const cardWidth=logos[0]?.offsetWidth || 0,cardHeight=logos[0]?.offsetHeight || 0;
+  const columns=Math.max(1,Math.min(5,Math.floor(width/(cardWidth+10))));
+  const rows=Math.ceil(logos.length/columns);
 
-  const band=width+cardWidth*2;
+  const band=Math.max(width+cardWidth*2,logos.length*(cardWidth+12));
   logos.forEach((logo,i)=>{
    const start=((i/logos.length*band-clock*.025)%band+band)%band-cardWidth;
-   const [tx,ty]=targets[i];
-   const x=start*(1-eased)+(cardWidth/2+tx*(width-cardWidth))*eased;
-   const y=height*.42*(1-eased)+(cardHeight/2+ty*(height-cardHeight))*eased;
-   const angle=(i%2===0?-1:1)*(mobile?5:9)*eased;
+   const row=Math.floor(i/columns);
+   const rowSize=Math.min(columns,logos.length-row*columns);
+   const targetX=((i%columns+.5)/rowSize)*width;
+   const targetY=((row+.5)/rows)*height;
+   const x=start*(1-eased)+targetX*eased;
+   const y=height*.42*(1-eased)+targetY*eased;
+   const angle=(i%2===0?-1:1)*(mobile?3:6)*eased;
    logo.style.transform=`translate3d(${x-cardWidth/2}px,${y-cardHeight/2}px,0) rotate(${angle}deg)`;
    logo.style.opacity=String(.8+eased*.2);
   });
@@ -78,43 +88,39 @@ function initBrandJourney() {
  button.onclick=()=>{paused=!paused;section.classList.toggle('motion-paused',paused);button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'Resume motion':'Pause motion';if(paused){cancelAnimationFrame(frame);frame=0;last=0;}else start();};
  const change=()=>{if(reduced.matches){cancelAnimationFrame(frame);frame=0;logos.forEach(l=>{l.style.transform='';l.style.opacity='';});}else start();};reduced.addEventListener('change',change);
  section.addEventListener('focusin',(event)=>{if(!(event.target as HTMLElement).closest('.floating-brand'))return;paused=true;section.classList.add('motion-paused');button.textContent='Resume motion';button.setAttribute('aria-pressed','true');cancelAnimationFrame(frame);frame=0;});
- document.addEventListener('astro:before-swap',()=>{observer.disconnect();cancelAnimationFrame(frame);reduced.removeEventListener('change',change);},{once:true});
+ const updateLogos = () => {
+  logos=syncDynamicBrands(field);
+ };
+ updateLogos();
+ const unsubscribe = subscribeBrands(updateLogos);
+ document.addEventListener('astro:before-swap',()=>{observer.disconnect();cancelAnimationFrame(frame);reduced.removeEventListener('change',change);unsubscribe();},{once:true});
 }
 
-function syncDynamicBrands() {
- const field = document.querySelector<HTMLElement>('.brand-journey .brand-field');
- if (!field) return;
- try {
-  const raw = localStorage.getItem('tyrelink_brands_override_v1');
-  if (!raw) return;
-  const list = JSON.parse(raw);
-  if (!Array.isArray(list) || list.length === 0) return;
-  const legacyFix: Record<string, string> = {
-   '/images/legacy/u-h-wheel.webp': '/images/brands/dunlop.svg',
-   '/images/legacy/yes-tube-sri-lanka.webp': '/images/legacy/DSI-TYRE-SRI-LANKA.jpg',
-   '/images/legacy/jcb-tyre.webp': '/images/legacy/hankook-tyres.png',
-  };
-  const anchors = Array.from(field.querySelectorAll<HTMLAnchorElement>('.floating-brand'));
-  anchors.forEach((a, idx) => {
-   const b = list[idx] as { name?: string; image?: string } | undefined;
-   if (!b || !b.name || !b.image) {
-    a.style.display = 'none';
-    return;
-   }
-   a.style.display = '';
-   a.href = `https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which ' + b.name + ' tyres are available?')}`;
-   a.setAttribute('aria-label', `Ask about ${b.name} tyres`);
-   const img = a.querySelector('img');
-   if (img) {
-    img.src = legacyFix[b.image] || b.image;
-    img.alt = b.name;
-   }
-  });
- } catch {}
+function syncDynamicBrands(field: HTMLElement) {
+ const brands = getLiveBrands();
+ const links = Array.from(field.querySelectorAll<HTMLAnchorElement>('.floating-brand'));
+ links.slice(brands.length).forEach(link => link.remove());
+ return brands.map((brand, index) => {
+  const link = links[index] ?? document.createElement('a');
+  link.className = 'floating-brand taxonomy-brand-card';
+  link.href = `https://wa.me/94712500420?text=${encodeURIComponent('Hi TyreLink, which ' + brand.name + ' products are available?')}`;
+  link.setAttribute('aria-label', `Ask about ${brand.name}`);
+  if (brand.image) {
+   const currentImage = link.querySelector('img');
+   const image = currentImage ?? document.createElement('img');
+   image.className = 'taxonomy-logo';
+   image.src = brand.image;
+   image.alt = brand.name;
+   image.loading = 'lazy';
+   if (!currentImage) link.replaceChildren(image);
+  } else {
+   link.textContent = brand.name;
+  }
+  if (!link.parentElement) field.append(link);
+  return link;
+ });
 }
 
-syncDynamicBrands();
-window.addEventListener('tyrelink:brands-updated', syncDynamicBrands);
 initBrandJourney();
 
 function applyFeaturedConfig(cfg: any) {

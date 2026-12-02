@@ -363,16 +363,16 @@ export default function ProductCarousel({
                           const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
                           return (
                             <div className="flex items-center gap-1.5 mb-2 flex-nowrap">
-                              <span className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+                              <span className="taxonomy-product-mark taxonomy-product-logo" title={product.brand}>
                                 {brandMeta?.image ? (
-                                  <img src={brandMeta.image} alt={product.brand} className="h-5 w-full object-contain" loading="lazy" />
+                                  <img src={brandMeta.image} alt={product.brand} loading="lazy" />
                                 ) : (
                                   <span className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
                                 )}
                               </span>
-                              <span className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+                              <span className="taxonomy-product-mark taxonomy-product-photo" title={catLabel}>
                                 {catMeta?.image ? (
-                                  <img src={catMeta.image} alt={catLabel} className="h-5 w-full object-contain" loading="lazy" />
+                                  <img src={catMeta.image} alt={catLabel} loading="lazy" />
                                 ) : (
                                   <span className="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
                                 )}

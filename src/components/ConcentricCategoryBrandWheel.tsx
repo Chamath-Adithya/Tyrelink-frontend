@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, RotateCcw, ArrowRight } from 'lucide-react';
 import defaultCategories from '@catalog/categories';
-import defaultBrands from '../data/brands.json';
+import defaultBrands from '@catalog/brands';
 import type { BrandInfo, CategoryInfo } from '../types';
 import {
   getLiveCategories,
@@ -15,7 +15,10 @@ import {
 export default function ConcentricCategoryBrandWheel() {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(defaultCategories as CategoryInfo[]);
-  const [brandsList, setBrandsList] = useState<BrandInfo[]>((defaultBrands as BrandInfo[]).slice(0, 9));
+  const [brandsList, setBrandsList] = useState<BrandInfo[]>(defaultBrands);
+  const wheelBrands = brandsList.slice(0, 13);
+  const compactBrandRing = wheelBrands.length > 9;
+  const brandRadius = compactBrandRing ? 202 : 185;
   const [progress, setProgress] = useState(0);
   const [marqueeDrift, setMarqueeDrift] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(1440);
@@ -24,11 +27,11 @@ export default function ConcentricCategoryBrandWheel() {
 
   useEffect(() => {
     setCategoriesList(getLiveCategories());
-    setBrandsList(getLiveBrands().slice(0, 9));
+    setBrandsList(getLiveBrands());
     syncCategoriesFromApi().then(setCategoriesList).catch(() => {});
-    syncBrandsFromApi().then((b) => setBrandsList(b.slice(0, 9))).catch(() => {});
+    syncBrandsFromApi().then(setBrandsList).catch(() => {});
     const unsubC = subscribeCategories(setCategoriesList);
-    const unsubB = subscribeBrands((b) => setBrandsList(b.slice(0, 9)));
+    const unsubB = subscribeBrands(setBrandsList);
     return () => {
       unsubC();
       unsubB();
@@ -119,7 +122,7 @@ export default function ConcentricCategoryBrandWheel() {
       ? 2 * progress * progress
       : 1 - Math.pow(-2 * progress + 2, 2) / 2;
 
-  // Inner ring (9 Brands) & Center Hub appear smoothly in the second half of the scroll
+  // Inner brand ring and center hub appear smoothly in the second half of the scroll
   const innerProgress = Math.min(1, Math.max(0, (progress - 0.3) / 0.65));
 
   // Background transitions from light (#fafaf8) to dark workshop (#0b0b0d) as user scrolls into wheel
@@ -132,6 +135,25 @@ export default function ConcentricCategoryBrandWheel() {
         backgroundColor: `rgba(11, 11, 13, ${bgDarkness.toFixed(3)})`,
       }}
     >
+      <nav className="lg:hidden overflow-x-auto no-scrollbar" aria-label="Browse categories">
+        <div className="category-marquee-track gap-3 px-4 py-4">
+          {[0, 1, 2, 3].map(copy => categoriesList.map(cat => (
+            <a
+              key={copy + '-' + cat.id}
+              href={'/category/' + cat.id + '/'}
+              className="taxonomy-category-card taxonomy-marquee-card"
+              aria-hidden={copy ? true : undefined}
+              tabIndex={copy ? -1 : undefined}
+            >
+              <img className="taxonomy-card-photo" src={cat.image || '/hero-tyre.png'} alt="" loading="lazy" />
+              <span className="taxonomy-category-caption">
+                <strong>{cat.name}</strong>
+                <small>{cat.itemCount || '10+'} Items</small>
+              </span>
+            </a>
+          )))}
+        </div>
+      </nav>
       {/* Workshop SVG Keyframe Animations */}
       <style>{`
         .ws-fb{transform-box:fill-box;transform-origin:center}
@@ -284,12 +306,14 @@ export default function ConcentricCategoryBrandWheel() {
               }}
             />
             <div
-              className={`absolute w-[370px] h-[370px] rounded-full border border-dashed pointer-events-none transition-[transform,border-color,box-shadow] duration-150 ${
+              className={`absolute rounded-full border border-dashed pointer-events-none transition-[transform,border-color,box-shadow] duration-150 ${
                 bgDarkness > 0.45
                   ? 'border-[#e11d2a]/45 shadow-[0_0_32px_rgba(225,29,42,0.16)]'
                   : 'border-slate-500/40'
               }`}
               style={{
+                width: brandRadius * 2,
+                height: brandRadius * 2,
                 opacity: innerProgress,
                 transform: `scale(${0.75 + 0.25 * innerProgress})`,
               }}
@@ -308,7 +332,7 @@ export default function ConcentricCategoryBrandWheel() {
               const startX = (idx - (totalCats - 1) / 2) * rowPitch + marqueeDrift * (1 - ease);
               const startY = -282;
 
-              // End: Outer ring (335px radius — guaranteed zero overlap with 185px inner ring)
+              // End: Outer ring (335px radius)
               const angle = (idx / totalCats) * 2 * Math.PI - Math.PI / 2;
               const radius = 335;
               const endX = Math.cos(angle) * radius;
@@ -320,97 +344,64 @@ export default function ConcentricCategoryBrandWheel() {
               const circleEndScale = totalCats > 10 ? Math.max(0.76, 10 / totalCats) : 1;
               const morphScale = rowScale + (circleEndScale - rowScale) * ease;
               const isSelected = selectedCategories.includes(cat.id);
-              const isDark = bgDarkness > 0.45;
 
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => toggleCategory(cat.id)}
+                  aria-pressed={isSelected}
                   style={{
                     transform: `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${(morphScale * (isSelected ? 1.05 : 1)).toFixed(3)})`,
                   }}
-                  className={`group absolute z-20 w-[152px] p-2.5 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 flex flex-col items-center text-center cursor-pointer will-change-transform ${
-                    isSelected
-                      ? isDark
-                        ? 'bg-gradient-to-b from-[#3d1118] to-[#1f0f13] border-[#ff3342] ring-4 ring-[#e11d2a]/40 shadow-[0_0_34px_rgba(225,29,42,0.6),inset_0_1px_0_rgba(255,255,255,0.28)] text-white'
-                        : 'bg-red-50 border-[#e31b23] ring-4 ring-[#e31b23]/20 shadow-[0_12px_30px_rgba(227,27,35,0.2)] text-slate-900'
-                      : isDark
-                        ? 'bg-[#1c1c24]/95 border-white/25 shadow-[0_0_24px_rgba(225,29,42,0.16),0_14px_30px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.22)] hover:bg-[#251a1f] hover:border-[#ff3342] hover:shadow-[0_0_30px_rgba(225,29,42,0.45),0_16px_34px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.3)] text-white'
-                        : 'bg-white border-slate-200/90 hover:border-slate-400 shadow-[0_12px_30px_rgba(0,0,0,0.22)] hover:shadow-xl text-slate-900'
-                  }`}
+                  className="taxonomy-category-card absolute z-20 w-[152px] will-change-transform"
                 >
                   {isSelected && (
-                    <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-[#e11d2a] text-white flex items-center justify-center shadow-md animate-in zoom-in-50 duration-200">
+                    <span aria-hidden="true" className="absolute z-10 top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#e11d2a] text-white flex items-center justify-center">
                       <Check className="w-3 h-3 stroke-[3]" />
                     </span>
                   )}
-                  <div className={`w-full rounded-xl p-1 mb-1.5 flex items-center justify-center transition-colors duration-200 ${isDark ? 'bg-white shadow-[0_2px_10px_rgba(255,255,255,0.14)] ring-1 ring-white/40' : 'bg-transparent'}`}>
-                    <img
-                      src={cat.image || '/hero-tyre.png'}
-                      alt={cat.name}
-                      className="w-20 h-12 object-contain"
-                      loading="lazy"
-                    />
-                  </div>
-                  <span className={`text-[11px] font-extrabold leading-tight line-clamp-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {cat.name}
-                  </span>
-                  <span className={`text-[10px] font-semibold mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-                    {cat.itemCount || '10+'} Items
+                  <img className="taxonomy-card-photo" src={cat.image || '/hero-tyre.png'} alt="" loading="lazy" />
+                  <span className="taxonomy-category-caption">
+                    <strong>{cat.name}</strong>
+                    <small>{cat.itemCount || '10+'} Items</small>
                   </span>
                 </button>
               );
             })}
 
-            {/* INNER RING: Dynamic Brands (185px radius — zero overlap with center or outer ring) */}
-            {brandsList.map((brand, idx) => {
-              const angle = (idx / Math.max(1, brandsList.length)) * 2 * Math.PI - Math.PI / 2;
-              const radius = 185;
-              const x = Math.cos(angle) * radius * (0.4 + 0.6 * innerProgress);
-              const y = Math.sin(angle) * radius * (0.4 + 0.6 * innerProgress);
+            {/* INNER RING: Dynamic Brands */}
+            {wheelBrands.map((brand, idx) => {
+              const angle = (idx / wheelBrands.length) * 2 * Math.PI - Math.PI / 2;
+              const x = Math.cos(angle) * brandRadius * (0.4 + 0.6 * innerProgress);
+              const y = Math.sin(angle) * brandRadius * (0.4 + 0.6 * innerProgress);
               const isSelected = selectedBrands.includes(brand.name);
-              const isDark = bgDarkness > 0.45;
 
               return (
                 <button
                   key={brand.id}
                   type="button"
                   onClick={() => toggleBrand(brand.name)}
+                  aria-pressed={isSelected}
+                  aria-label={brand.name}
                   style={{
                     transform: `translate(${x}px, ${y}px) scale(${0.5 + 0.5 * innerProgress})`,
                     opacity: innerProgress,
                     pointerEvents: innerProgress > 0.35 ? 'auto' : 'none',
                   }}
-                  className={`absolute z-20 w-[98px] h-[48px] p-1.5 rounded-xl border transition-[background-color,border-color,box-shadow] duration-200 flex items-center justify-center cursor-pointer will-change-transform ${
-                    isSelected
-                      ? isDark
-                        ? 'bg-gradient-to-b from-[#3d1118] to-[#1f0f13] border-[#ff3342] ring-4 ring-[#e11d2a]/40 shadow-[0_0_28px_rgba(225,29,42,0.6),inset_0_1px_0_rgba(255,255,255,0.28)] text-white'
-                        : 'bg-red-50 border-[#e31b23] ring-4 ring-[#e31b23]/20 shadow-md text-slate-900'
-                      : isDark
-                        ? 'bg-[#1f1f28]/95 border-white/30 shadow-[0_0_20px_rgba(225,29,42,0.16),0_10px_24px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.24)] hover:bg-[#2a1c21] hover:border-[#ff3342] hover:shadow-[0_0_26px_rgba(225,29,42,0.45)] text-white'
-                        : 'bg-white border-slate-200 hover:border-slate-400 shadow-md hover:shadow-lg text-slate-900'
-                  }`}
+                  tabIndex={innerProgress > 0.35 ? 0 : -1}
+                  className={`taxonomy-brand-card absolute z-20 will-change-transform ${compactBrandRing ? 'w-[88px] h-11' : 'w-[98px] h-[48px]'}`}
                   title={brand.name}
                 >
                   {isSelected && (
-                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#e11d2a] text-white flex items-center justify-center shadow-md">
+                    <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#e11d2a] text-white flex items-center justify-center shadow-md">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   )}
                   {brand.image ? (
-                    <div className={`w-full h-full rounded-lg flex items-center justify-center px-1.5 ${isDark ? 'bg-white shadow-[0_2px_8px_rgba(255,255,255,0.15)]' : ''}`}>
-                      <img
-                        src={brand.image}
-                        alt={brand.name}
-                        className="max-w-full max-h-7 object-contain"
-                        loading="lazy"
-                      />
-                    </div>
+                    <img className="taxonomy-logo" src={brand.image} alt="" loading="lazy" />
                   ) : (
-                    <span className={`text-[10.5px] font-black tracking-wider ${isDark ? 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]' : 'text-slate-900'}`}>
-                      {brand.name}
-                    </span>
+                    <span className="text-[10.5px] font-black">{brand.name}</span>
                   )}
                 </button>
               );
@@ -497,12 +488,14 @@ export default function ConcentricCategoryBrandWheel() {
                   key={cat.id}
                   type="button"
                   onClick={() => toggleCategory(cat.id)}
+                  aria-pressed={isSelected}
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 active:scale-95 cursor-pointer flex items-center gap-1.5 ${
                     isSelected
                       ? 'bg-[#e31b23] text-white border-[#e31b23] shadow-sm scale-[1.02]'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                   }`}
                 >
+                  {cat.image && <img className="taxonomy-chip-photo" src={cat.image} alt="" loading="lazy" />}
                   {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   <span>{cat.name}</span>
                 </button>
@@ -523,13 +516,11 @@ export default function ConcentricCategoryBrandWheel() {
                   key={brand.id}
                   type="button"
                   onClick={() => toggleBrand(brand.name)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#e31b23] text-white border-[#e31b23]'
-                      : 'bg-slate-50 text-slate-700 border-slate-200'
-                  }`}
+                  aria-pressed={isSelected}
+                  aria-label={brand.name}
+                  className="taxonomy-brand-card relative w-[88px] h-11"
                 >
-                  {brand.name}
+                  {brand.image ? <img className="taxonomy-logo" src={brand.image} alt="" loading="lazy" /> : brand.name}
                 </button>
               );
             })}

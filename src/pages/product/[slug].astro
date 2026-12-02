@@ -11,7 +11,7 @@ import ProductKokoBanner from '../../components/ProductKokoBanner';
 import ProductExperience from '../../components/ProductExperience';
 import ProductFaqSection from '../../components/ProductFaqSection';
 import productsData from '@catalog/products';
-import brandsData from '../../data/brands.json';
+import brandsData from '@catalog/brands';
 import categoriesData from '@catalog/categories';
 import type { BrandInfo, CategoryInfo, Product } from '../../types';
 import { resolveProductFaqs } from '../../utils/productFaq';
@@ -48,16 +48,16 @@ const breadcrumbs = [
       <div class="pd-summary" data-pd-reveal>
         <div class="pd-eyebrow flex-wrap items-center">
           <div class="flex flex-wrap items-center gap-2">
-            <a href={`/shop?brand=${encodeURIComponent(product.brand)}#catalog-products`} title={product.brand} class="inline-flex items-center justify-center h-9 min-w-[72px] max-w-[120px] px-3 rounded-xl bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-colors normal-case tracking-normal">
+            <a href={`/shop?brand=${encodeURIComponent(product.brand)}#catalog-products`} title={product.brand} class="taxonomy-product-mark taxonomy-detail-mark taxonomy-product-logo normal-case tracking-normal">
               {brandMeta?.image ? (
-                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} class="h-6 w-full object-contain" />
+                <img data-pd-brand-img={product.brand} src={brandMeta.image} alt={product.brand} />
               ) : (
                 <span class="text-xs font-extrabold text-slate-800">{product.brand}</span>
               )}
             </a>
-            <a href={`/category/${product.category}`} title={category} class="inline-flex items-center justify-center h-9 min-w-[72px] max-w-[120px] px-3 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 transition-colors normal-case tracking-normal">
+            <a href={`/category/${product.category}`} title={category} class="taxonomy-product-mark taxonomy-detail-mark taxonomy-product-photo normal-case tracking-normal">
               {catMeta?.image ? (
-                <img data-pd-cat-img={product.category} src={catMeta.image} alt={category} class="h-6 w-full object-contain" />
+                <img data-pd-cat-img={product.category} src={catMeta.image} alt={category} />
               ) : (
                 <span class="text-xs font-bold text-slate-700">{category}</span>
               )}
@@ -123,6 +123,9 @@ const breadcrumbs = [
 
   <!-- Product Detail Page Dynamic Scroll Behaviors -->
   <script>
+    import { getLiveBrands, getLiveCategories, subscribeBrands, subscribeCategories } from '../../utils/adminStore';
+    import { findBrandMeta, findCategoryMeta } from '../../utils/taxonomyHelpers';
+
     (function () {
       function initProductReveals() {
         const elements = document.querySelectorAll<HTMLElement>('[data-pd-reveal]');
@@ -177,36 +180,20 @@ const breadcrumbs = [
       document.addEventListener('astro:page-load', initProductScroll);
 
       function syncDetailTaxonomyImages() {
-        try {
-          const bRaw = localStorage.getItem('tyrelink_brands_override_v1');
-          if (bRaw) {
-            const brands = JSON.parse(bRaw);
-            if (Array.isArray(brands)) {
-              document.querySelectorAll('img[data-pd-brand-img]').forEach((el) => {
-                const img = el as HTMLImageElement;
-                const name = (img.dataset.pdBrandImg || '').trim().toLowerCase();
-                const match = brands.find((b) => (b.name || '').toLowerCase() === name || (b.id || '').toLowerCase() === name.replace(/\s+/g, '-'));
-                if (match?.image) img.src = match.image;
-              });
-            }
-          }
-          const cRaw = localStorage.getItem('tyrelink_categories_override_v1');
-          if (cRaw) {
-            const cats = JSON.parse(cRaw);
-            if (Array.isArray(cats)) {
-              document.querySelectorAll('img[data-pd-cat-img]').forEach((el) => {
-                const img = el as HTMLImageElement;
-                const cid = (img.dataset.pdCatImg || '').trim().toLowerCase();
-                const match = cats.find((c) => (c.id || '').toLowerCase() === cid || (c.name || '').toLowerCase() === cid.replace(/-/g, ' '));
-                if (match?.image) img.src = match.image;
-              });
-            }
-          }
-        } catch {}
+        const brands = getLiveBrands();
+        const categories = getLiveCategories();
+        document.querySelectorAll<HTMLImageElement>('img[data-pd-brand-img]').forEach(img => {
+          const match = findBrandMeta(brands, img.dataset.pdBrandImg || '');
+          if (match?.image) img.src = match.image;
+        });
+        document.querySelectorAll<HTMLImageElement>('img[data-pd-cat-img]').forEach(img => {
+          const match = findCategoryMeta(categories, img.dataset.pdCatImg || '');
+          if (match?.image) img.src = match.image;
+        });
       }
       syncDetailTaxonomyImages();
-      window.addEventListener('tyrelink:brands-updated', syncDetailTaxonomyImages);
-      window.addEventListener('tyrelink:categories-updated', syncDetailTaxonomyImages);
+      subscribeBrands(syncDetailTaxonomyImages);
+      subscribeCategories(syncDetailTaxonomyImages);
     })();
   </script>
 </Layout>

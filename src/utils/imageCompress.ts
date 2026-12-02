@@ -8,6 +8,7 @@ export interface ImageCompressionOptions {
   maxBytes?: number;
   targetWidth?: number;
   targetHeight?: number;
+  fit?: 'contain' | 'cover';
   minAspectRatio?: number;
   maxAspectRatio?: number;
   aspectLabel?: string;
@@ -43,7 +44,9 @@ export async function compressProductImageFile(
     if (options.targetWidth && options.targetHeight) {
       width = options.targetWidth;
       height = options.targetHeight;
-      const fitScale = Math.min(width / bitmap.width, height / bitmap.height);
+      const fitScale = options.fit === 'cover'
+        ? Math.max(width / bitmap.width, height / bitmap.height)
+        : Math.min(width / bitmap.width, height / bitmap.height);
       drawW = Math.max(1, Math.round(bitmap.width * fitScale));
       drawH = Math.max(1, Math.round(bitmap.height * fitScale));
       drawX = Math.round((width - drawW) / 2);

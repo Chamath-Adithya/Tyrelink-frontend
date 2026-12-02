@@ -16,11 +16,14 @@ import {
   getLivePaymentMethods,
   isPaymentMethodEnabled,
   subscribePaymentMethods,
+  syncPaymentMethodsFromApi,
   getLiveBrands,
   getLiveCategories,
   subscribeBrands,
   subscribeCategories,
+  ADMIN_EVENT_PRODUCTS,
 } from '../utils/adminStore';
+import { fetchProducts } from '../services/productService';
 import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
 import type { BrandInfo, CategoryInfo, PaymentMethodInfo, Product } from '../types';
 
@@ -41,15 +44,28 @@ export default function HomeExploreProducts() {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
   const [brandsList, setBrandsList] = useState<BrandInfo[]>([]);
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(categoriesData as CategoryInfo[]);
+  const [allProducts, setAllProducts] = useState<Product[]>((productsData as unknown) as Product[]);
 
   useEffect(() => {
     setPaymentMethods(getLivePaymentMethods());
+    syncPaymentMethodsFromApi().then(setPaymentMethods).catch(() => {});
     setBrandsList(getLiveBrands());
     setCategoriesList(getLiveCategories());
+    fetchProducts()
+      .then((res) => {
+        if (Array.isArray(res?.products)) setAllProducts(res.products);
+      })
+      .catch(() => {});
+    const onProductsUpdate = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (Array.isArray(detail)) setAllProducts(detail);
+    };
+    window.addEventListener(ADMIN_EVENT_PRODUCTS, onProductsUpdate);
     const unsubPm = subscribePaymentMethods(setPaymentMethods);
     const unsubBr = subscribeBrands(setBrandsList);
     const unsubCat = subscribeCategories(setCategoriesList);
     return () => {
+      window.removeEventListener(ADMIN_EVENT_PRODUCTS, onProductsUpdate);
       unsubPm();
       unsubBr();
       unsubCat();
@@ -60,8 +76,6 @@ export default function HomeExploreProducts() {
   const payzyEnabled = isPaymentMethodEnabled(paymentMethods, 'payzy');
   const [visibleCount, setVisibleCount] = useState<number>(INITIAL_BATCH);
   const [addedItemIds, setAddedItemIds] = useState<Record<string, boolean>>({});
-
-  const allProducts = (productsData as unknown) as Product[];
 
   // Filter products by selected category
   const filteredProducts = useMemo(() => {
@@ -164,7 +178,7 @@ export default function HomeExploreProducts() {
                   }`}
               >
                 {tab.image && (
-                  <img src={tab.image} alt={tab.label} className="w-10 h-5 rounded-md object-contain bg-white px-1 py-0.5 shrink-0" loading="lazy" />
+                  <img src={tab.image} alt={tab.label} className="taxonomy-chip-photo" loading="lazy" />
                 )}
                 <span>{tab.label}</span>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
@@ -238,16 +252,16 @@ export default function HomeExploreProducts() {
                       const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
                       return (
                         <div className="flex items-center gap-1.5 mb-2 flex-nowrap">
-                          <span className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-white border border-slate-200/90 shadow-2xs shrink-0" title={product.brand}>
+                          <span className="taxonomy-product-mark taxonomy-product-logo" title={product.brand}>
                             {brandMeta?.image ? (
-                              <img src={brandMeta.image} alt={product.brand} className="h-5 w-full object-contain" loading="lazy" />
+                              <img src={brandMeta.image} alt={product.brand} loading="lazy" />
                             ) : (
                               <span className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
                             )}
                           </span>
-                          <span className="inline-flex items-center justify-center h-7 min-w-[52px] max-w-[68px] px-2 rounded-lg bg-slate-50 border border-slate-200/80 shrink-0" title={catLabel}>
+                          <span className="taxonomy-product-mark taxonomy-product-photo" title={catLabel}>
                             {catMeta?.image ? (
-                              <img src={catMeta.image} alt={catLabel} className="h-5 w-full object-contain" loading="lazy" />
+                              <img src={catMeta.image} alt={catLabel} loading="lazy" />
                             ) : (
                               <span className="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
                             )}
