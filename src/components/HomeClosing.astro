@@ -60,14 +60,31 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
   </ul>
 </section>
 <section class="customer-reviews" aria-labelledby="reviews-heading">
-  <div class="reviews-heading closing-reveal"><div><p class="legacy-kicker">People & their journeys</p><h2 id="reviews-heading">Customer feedback.</h2></div><p class="sample-notice">Illustrative customer stories<br />You can share a real experience on the product page.</p></div>
-  <div class="review-grid">
-    {sampleReviews.map(([initial, name, title, body], i) => <article class="review-story" style={`--step:${i}`}>
-      <span class="review-quote" aria-hidden="true">“</span><p class="sample-label">Sample review</p><h3>{title}</h3><p>{body}</p>
-      <div class="review-author"><img class="review-avatar" src={`/images/review-placeholder-${i + 1}.svg`} alt="Customer profile illustration" width="38" height="38" loading="lazy" /><div><strong>{name}</strong><small>Illustrative profile</small></div></div>
-    </article>)}
+  <div class="reviews-heading closing-reveal">
+    <div>
+      <p class="legacy-kicker">Verified on Google Maps</p>
+      <h2 id="reviews-heading">Customer feedback.</h2>
+    </div>
+    <p class="sample-notice">Tyrelink(PVT) Ltd · Walasmulla<br />4.8 ★ average from 25 Google reviews.</p>
   </div>
-  <div class="review-footer closing-reveal"><p>Your experience matters. Explore customer feedback on Google Maps.</p><a class="legacy-link" href={business.googleReviewUrl || business.mapsUrl} target="_blank" rel="noopener noreferrer">Find TyreLink on Google Maps ↗</a></div>
+  <div class="rounded-2xl bg-white text-slate-900 p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+    <div class="space-y-2">
+      <div class="flex items-center gap-3">
+        <span class="text-4xl font-black tracking-tight text-slate-900">4.8</span>
+        <div>
+          <div class="text-amber-500 text-lg leading-none" aria-label="4.8 out of 5 stars">★★★★★</div>
+          <p class="text-xs font-semibold text-slate-600 mt-1">Based on 25 verified Google Maps reviews</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 max-w-xl">
+        Read real feedback from drivers and workshop partners who visited Tyrelink(PVT) Ltd in Walasmulla, or share your own experience on Google Maps.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3 shrink-0">
+      <a class="tl-button" href="https://maps.app.goo.gl/rZCiUzF8EMck5Q4N6" target="_blank" rel="noopener noreferrer">Read all 25 reviews ↗</a>
+    </div>
+  </div>
+  <div class="review-footer closing-reveal"><p>Your experience matters. Explore customer feedback on Google Maps.</p><a class="legacy-link" href="https://maps.app.goo.gl/rZCiUzF8EMck5Q4N6" target="_blank" rel="noopener noreferrer">Find TyreLink on Google Maps ↗</a></div>
 </section>
 <section class="home-faq" aria-labelledby="faq-heading">
   <div class="faq-intro closing-reveal"><p class="legacy-kicker">A little clarity</p><h2 id="faq-heading">Before you<br />hit the road.</h2><p>A few answers to make choosing easier.</p><a class="legacy-link" href={orderUrl} target="_blank" rel="noopener noreferrer">Ask our team ↗</a></div>
