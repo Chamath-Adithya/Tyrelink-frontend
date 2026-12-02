@@ -21,7 +21,7 @@ export function staticSecurity(site, apiBase) {
         "default-src 'self'", "base-uri 'self'", "object-src 'none'", "form-action 'self'",
         `script-src 'self' https://static.cloudflareinsights.com 'sha256-xtlOjUGBJXc02wPs1QJQXcAJj8f3Snoav02l4Ul6KvE=' 'sha256-ZtRPrTkfyRiahBJXr/bpeo6vaf5J+vzj8A3cJ/lF+Ac=' ${[...hashes].join(' ')}`, "script-src-attr 'none'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
-        "img-src 'self' https: data: blob:", "media-src 'self'", "frame-src https://www.youtube-nocookie.com",
+        "img-src 'self' https: data: blob:", "media-src 'self'", "frame-src https://www.youtube-nocookie.com https://maps.google.com https://www.google.com",
         `connect-src 'self' https://cloudflareinsights.com${apiOrigin === new URL(site).origin ? '' : ' ' + apiOrigin}`, "worker-src 'self'",
       ].join('; ');
       await writeFile(path, html.replace(/<head(\s[^>]*)?>/i, match =>
