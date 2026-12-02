@@ -11,7 +11,7 @@ const opening = heroFilmScenes[0];
   class="hero-film"
 >
   <div class="film-media" aria-hidden="true">
-    <video loop playsinline preload="none" class="film-picture"></video>
+    <video muted loop playsinline preload="none" class="film-picture"></video>
     <img src={heroFilmAssets.poster} width="1280" height="720" alt="" fetchpriority="high" class="film-picture" />
     <div class="film-shade"></div>
   </div>
@@ -25,7 +25,6 @@ const opening = heroFilmScenes[0];
       <span aria-hidden="true">→</span>
     </a>
   </div>
-  <button type="button" data-film-playback class="film-control" hidden>Play video</button>
 </div>
 
 <style>
@@ -43,6 +42,27 @@ const opening = heroFilmScenes[0];
     color: white;
     background: #101115;
     box-shadow: 0 22px 65px #0d0f1833;
+    transform-origin: top center;
+    animation: heroUnroll .85s cubic-bezier(.16, 1, .3, 1) both;
+  }
+
+  @keyframes heroUnroll {
+    from {
+      opacity: .75;
+      clip-path: inset(0 0 100% 0);
+      transform: scaleY(.92);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0% 0);
+      transform: scaleY(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-film {
+      animation: none;
+    }
   }
 
   .film-media, .film-picture, .film-shade { position: absolute; top: 0; right: 0; height: 100%; }
@@ -96,6 +116,11 @@ const opening = heroFilmScenes[0];
     box-shadow: 0 0 0 8px #101115;
   }
 
+  .film-link:focus:not(:focus-visible), .film-control:focus:not(:focus-visible) {
+    outline: none;
+    box-shadow: none;
+  }
+
   .film-control {
     position: absolute;
     top: clamp(.75rem, 1.6vw, 2.5rem);
@@ -140,9 +165,8 @@ const opening = heroFilmScenes[0];
   const lines = title?.querySelectorAll<HTMLElement>('[data-film-line]');
   const link = hero?.querySelector<HTMLAnchorElement>('[data-film-link]');
   const cta = link?.querySelector<HTMLElement>('[data-film-cta]');
-  const button = hero?.querySelector<HTMLButtonElement>('[data-film-playback]');
 
-  if (hero && video && poster && title && lines?.length === 2 && link && cta && button) {
+  if (hero && video && poster && title && lines?.length === 2 && link && cta) {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
     let inView = !('IntersectionObserver' in window);
@@ -191,21 +215,14 @@ const opening = heroFilmScenes[0];
       frameRequest = video.requestVideoFrameCallback(trackFrame);
     };
 
-    button.hidden = false;
-    button.addEventListener('click', () => {
-      playbackChoice = video.paused;
-      void updatePlayback();
-    });
     video.addEventListener('playing', () => {
       poster.hidden = true;
       showScene(video.currentTime);
-      button.textContent = 'Pause video';
       if (video.requestVideoFrameCallback && frameRequest === undefined) {
         frameRequest = video.requestVideoFrameCallback(trackFrame);
       }
     });
     video.addEventListener('pause', () => {
-      button.textContent = 'Play video';
       if (frameRequest !== undefined) {
         video.cancelVideoFrameCallback(frameRequest);
         frameRequest = undefined;
@@ -218,7 +235,6 @@ const opening = heroFilmScenes[0];
     video.addEventListener('error', () => {
       failed = true;
       poster.hidden = false;
-      button.hidden = true;
       showScene(0);
     });
     const sync = () => { void updatePlayback(); };
