@@ -1,8 +1,11 @@
 ---
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import Layout from '../layouts/Layout.astro';
 import LegacyCollections from '../components/LegacyCollections.astro';
 import LegacyFeatured from '../components/LegacyFeatured.astro';
 import HeroCarousel from '../components/HeroCarousel';
+import HeroRaceFilm from '../components/HeroRaceFilm.astro';
 import HeroTyreFinder from '../components/HeroTyreFinder';
 import HeroVortexField from '../components/HeroVortexField';
 import CategoryStrip from '../components/CategoryStrip.astro';
@@ -11,12 +14,16 @@ import ProductCarousel from '../components/ProductCarousel';
 import HomeExploreProducts from '../components/HomeExploreProducts';
 import HomeClosing from '../components/HomeClosing.astro';
 import { faqs } from '../data/home-faq';
+import { heroFilmAssets } from '../data/hero-film';
 
 import productsData from '@catalog/products';
 import campaignsData from '../data/campaigns.json';
 import type { Product } from '../types';
 
 const products = productsData as Product[];
+const hasAsset = (path: string) => existsSync(resolve('public', '.' + path));
+const hasHeroFilm = hasAsset(heroFilmAssets.desktop) && hasAsset(heroFilmAssets.poster);
+const hasMobileFilm = hasAsset(heroFilmAssets.mobile);
 
 // Map flash deals directly from campaigns.json schedule / selection
 const flashIds = new Set(campaignsData.flashSale?.productIds || []);
@@ -44,7 +51,7 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
     <!-- Hero Stage: confident, editorial, and immediately useful. -->
     <section aria-labelledby="home-hero-heading" class="relative z-20 w-full pt-0 pb-3 px-3 sm:px-6 lg:px-8 max-w-[1680px] mx-auto">
       <h1 id="home-hero-heading" class="sr-only">Find the right tyres and garage equipment in Sri Lanka</h1>
-      <HeroCarousel client:load />
+      {hasHeroFilm ? <HeroRaceFilm {hasMobileFilm} /> : <HeroCarousel client:load />}
       <HeroTyreFinder client:load />
     </section>
 

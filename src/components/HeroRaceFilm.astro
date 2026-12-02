@@ -1,0 +1,127 @@
+---
+import { heroFilmAssets, heroFilmScenes } from '../data/hero-film';
+interface Props { hasMobileFilm: boolean }
+const { hasMobileFilm } = Astro.props;
+const opening = heroFilmScenes[0];
+---
+<div
+  data-hero-film
+  data-desktop={heroFilmAssets.desktop}
+  data-mobile={hasMobileFilm ? heroFilmAssets.mobile : undefined}
+  class="hero-film relative isolate w-full h-[430px] sm:h-[510px] md:h-[590px] lg:h-[650px] overflow-hidden rounded-b-[2rem] bg-slate-950 text-white shadow-[0_28px_80px_rgba(13,15,18,0.24)]"
+>
+  <img src={heroFilmAssets.poster} alt="" fetchpriority="high" class="film-picture" />
+  <video loop playsinline preload="none" aria-hidden="true" class="film-picture" hidden></video>
+  <div class="film-shade"></div>
+  <div class="film-content">
+    <h2 data-film-title class="max-w-xl text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.02] tracking-tight">{opening.title}</h2>
+    <a data-film-link href={opening.href} class="tl-button w-fit">{opening.cta}</a>
+  </div>
+  <button type="button" data-film-playback class="film-control" hidden>Play video</button>
+</div>
+
+<style>
+  .film-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .film-shade { position: absolute; inset: 0; background: linear-gradient(90deg,#080a0ce8,#080a0c90 42%,transparent 78%); pointer-events: none; }
+  .film-content { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 1.3rem; padding-inline: clamp(1.5rem,5vw,4rem); pointer-events: none; }
+  .film-content a { pointer-events: auto; }
+  .film-control { position: absolute; right: 1rem; top: 1rem; padding: 0 .8rem; min-height: 44px; font-size: .76rem; font-weight: 750; color: white; background: #101217e0; border: 1px solid #ffffff55; border-radius: .75rem; }
+  @media(max-width:639px) {
+    .film-content { justify-content: end; padding-bottom: 4rem; gap: .8rem; }
+    .film-shade { background: linear-gradient(0deg,#080a0cf0,#080a0c85 35%,transparent 70%); }
+  }
+</style>
+
+<script>
+  import { heroFilmSceneAt } from '../data/hero-film';
+
+  const hero = document.querySelector<HTMLElement>('[data-hero-film]');
+  const video = hero?.querySelector('video');
+  const title = hero?.querySelector<HTMLElement>('[data-film-title]');
+  const link = hero?.querySelector<HTMLAnchorElement>('[data-film-link]');
+  const button = hero?.querySelector<HTMLButtonElement>('[data-film-playback]');
+
+  if (hero && video && title && link && button) {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
+    let inView = !('IntersectionObserver' in window);
+    let playbackChoice: boolean | undefined;
+    let failed = false;
+    let frameRequest: number | undefined;
+    let currentScene = heroFilmSceneAt(0);
+
+    function showScene(time: number) {
+      const scene = heroFilmSceneAt(time);
+      if (scene === currentScene) return;
+      currentScene = scene;
+      title!.textContent = scene.title;
+      link!.textContent = scene.cta;
+      link!.href = scene.href;
+    }
+
+    async function updatePlayback() {
+      const shouldPlay = playbackChoice ?? !(motion.matches || connection?.saveData);
+      if (failed || !shouldPlay || !inView || document.hidden || document.activeElement === link) {
+        video!.pause();
+        return;
+      }
+      if (!video!.getAttribute('src')) {
+        const isMobile = matchMedia('(max-width: 639px)').matches;
+        video!.src = (isMobile && hero!.dataset.mobile) || hero!.dataset.desktop!;
+      }
+      try {
+        await video!.play();
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) playbackChoice = false;
+      }
+    }
+
+    function trackFrame(_: number, frame: VideoFrameCallbackMetadata) {
+      showScene(frame.mediaTime);
+      frameRequest = video!.requestVideoFrameCallback(trackFrame);
+    }
+
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      playbackChoice = video.paused;
+      void updatePlayback();
+    });
+    video.addEventListener('playing', () => {
+      video.hidden = false;
+      button.textContent = 'Pause video';
+      if (video.requestVideoFrameCallback && frameRequest === undefined) {
+        frameRequest = video.requestVideoFrameCallback(trackFrame);
+      }
+    });
+    video.addEventListener('pause', () => {
+      button.textContent = 'Play video';
+      if (frameRequest !== undefined) {
+        video.cancelVideoFrameCallback(frameRequest);
+        frameRequest = undefined;
+      }
+    });
+    video.addEventListener('timeupdate', () => {
+      if (frameRequest === undefined) showScene(video.currentTime);
+    });
+    video.addEventListener('error', () => {
+      failed = true;
+      video.hidden = true;
+      button.hidden = true;
+      showScene(0);
+    });
+    const sync = () => { void updatePlayback(); };
+    link.addEventListener('focus', sync);
+    link.addEventListener('blur', () => requestAnimationFrame(sync));
+    document.addEventListener('visibilitychange', sync);
+    motion.addEventListener('change', sync);
+    connection?.addEventListener('change', sync);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        sync();
+      }, { threshold: 0.15 }).observe(hero);
+    } else {
+      sync();
+    }
+  }
+</script>
