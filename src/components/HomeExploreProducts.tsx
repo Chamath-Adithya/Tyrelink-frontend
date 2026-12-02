@@ -26,6 +26,7 @@ import {
 import { fetchProducts } from '../services/productService';
 import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
 import type { BrandInfo, CategoryInfo, PaymentMethodInfo, Product } from '../types';
+import '../styles/catalog-filters.css';
 
 const INITIAL_BATCH = 10;
 const LOAD_STEP = 5;
@@ -146,8 +147,20 @@ export default function HomeExploreProducts() {
             </p>
           </div>
 
-          {/* Live Counter Badge */}
-          <div className="flex items-center gap-3">
+          {/* Live Counter Badge + All Products reset */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => handleCategoryChange('all')}
+              aria-pressed={activeCategory === 'all'}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                activeCategory === 'all'
+                  ? 'bg-[#20242a] text-white border-[#20242a]'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+              }`}
+            >
+              All products
+            </button>
             <div className="px-3.5 py-1.5 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center gap-2 text-xs font-mono">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="text-slate-500">Showing</span>
@@ -159,31 +172,29 @@ export default function HomeExploreProducts() {
           </div>
         </div>
 
-        {/* Category Filter Tabs with smooth edge-to-edge mobile swipe */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 sm:mb-8 no-scrollbar scroll-smooth -mx-4 px-4 sm:mx-0 sm:px-0">
-          {[
-            { id: 'all', label: 'Shop tyres & tools', image: '' },
-            ...categoriesList.map((c) => ({ id: c.id, label: c.name, image: c.image || '' })),
-          ].map((tab) => {
-            const isActive = activeCategory === tab.id;
-            const count = categoryCounts[tab.id] ?? 0;
+        {/* Category Cards Grid (matches /shop/ category strip) */}
+        <div className="catalog-category-grid mb-8">
+          {categoriesList.map((category) => {
+            const isActive = activeCategory === category.id;
+            const count = categoryCounts[category.id] ?? 0;
+            const totalItems = categoryCounts.all ?? 0;
             return (
               <button
-                key={tab.id}
+                key={category.id}
                 type="button"
-                onClick={() => handleCategoryChange(tab.id)}
-                className={`shrink-0 flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all duration-200 cursor-pointer ${isActive
-                      ? 'bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow-md shadow-brand-500/25 scale-[1.02]'
-                      : 'bg-white text-slate-700 hover:text-brand-600 hover:bg-brand-50/50 border border-slate-200/80'
-                  }`}
+                className="taxonomy-category-card catalog-category-card"
+                aria-pressed={isActive}
+                onClick={() => handleCategoryChange(isActive ? 'all' : category.id)}
               >
-                {tab.image && (
-                  <img src={tab.image} alt={tab.label} className="taxonomy-chip-photo" loading="lazy" />
+                {category.image && (
+                  <img className="taxonomy-card-photo" src={category.image} alt="" loading="lazy" />
                 )}
-                <span>{tab.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
-                  }`}>
-                  {count}
+                {isActive && (
+                  <Check className="catalog-category-check !bg-[#c91525]" size={18} aria-hidden="true" />
+                )}
+                <span className="taxonomy-category-caption">
+                  <strong>{category.name}</strong>
+                  {totalItems > 0 && <small>{count} {count === 1 ? 'item' : 'items'}</small>}
                 </span>
               </button>
             );
