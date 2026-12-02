@@ -86,18 +86,6 @@
 .taxonomy-product-mark span { max-width: 100%; padding-inline: 3px; }
 .taxonomy-detail-mark { width: 86px; height: 39px; }
 
-.catalog-brands .catalog-brand-option {
-  padding: 3px 6px;
-  background: #eeefec;
-}
-
-.catalog-brands .catalog-brand-option[aria-pressed='true'] {
-  border-color: #e31b23;
-  background: #eeefec;
-  color: #17191d;
-  box-shadow: 0 0 0 1px #e31b23;
-}
-
 .taxonomy-brand-card:hover,
 .taxonomy-category-card:hover { border-color: #c91727; }
 
