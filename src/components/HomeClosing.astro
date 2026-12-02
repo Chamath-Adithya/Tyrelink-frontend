@@ -282,6 +282,9 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
   :global(body.home-background-red) :is(.home-trust, .home-faq) :is(p, .legacy-kicker, .history-label, .trust-word-muted, .trust-history strong, .trust-history strong span, .benefit-number, .faq-number, .faq-toggle) {
     color: #fff;
   }
+  :global(body.home-background-red) .home-faq {
+    border-top-color: transparent;
+  }
   .customer-reviews.reviews-active .reviews-heading h2,.customer-reviews.reviews-active .reviews-heading .legacy-kicker,.customer-reviews.reviews-active .sample-notice,.customer-reviews.reviews-active .review-footer p,.customer-reviews.reviews-active .review-footer a{color:#fff}
   .customer-reviews.reviews-active .sample-notice,.customer-reviews.reviews-active .review-footer a{border-color:#ffffff80}
   .review-story{transform-origin:50% 20%;will-change:transform,opacity;box-shadow:0 18px 38px #59091112}
