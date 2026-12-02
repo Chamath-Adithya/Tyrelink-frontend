@@ -107,7 +107,7 @@ const { title, description, image, product, faq, breadcrumbs, itemList } = Astro
         });
       }
       syncEditSectionButtons();
-      window.addEventListener('tyrelink:admin-session-changed', syncEditSectionButtons);
+      window.addEventListener('tyrelink:admin-auth-changed', syncEditSectionButtons);
       document.addEventListener('astro:page-load', syncEditSectionButtons);
     </script>
 

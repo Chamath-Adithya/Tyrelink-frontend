@@ -169,6 +169,33 @@
     "openingHours": "Daily · 8:00 am–5:00 pm",
     "phones": ["071 250 0420", "047 224 5600"],
     "email": "tyrelinkcin@gmail.com"
+  },
+  "faq": {
+    "kicker": "A little clarity",
+    "title": "Before you\nhit the road.",
+    "subtitle": "A few answers to make choosing easier.",
+    "items": [
+      {
+        "id": "faq-1",
+        "question": "How do I find the right tyre size?",
+        "answer": "Look for a marking such as 185/65 R15 on the sidewall of your current tyre. Send that size, your vehicle model, or a clear photo to our WhatsApp team so we can help confirm fitment."
+      },
+      {
+        "id": "faq-2",
+        "question": "Can I order without creating an account?",
+        "answer": "Yes. Browse the collection, add products to your cart or contact us on WhatsApp. Our team will help confirm your selection, current price and availability."
+      },
+      {
+        "id": "faq-3",
+        "question": "Do you deliver outside Walasmulla?",
+        "answer": "Share your town and the items you need. Our Walasmulla team will confirm delivery coverage, the charge and dispatch timing before you pay."
+      },
+      {
+        "id": "faq-4",
+        "question": "Are Koko and Payzy available?",
+        "answer": "Koko and Payzy options are shown on eligible product pages. Confirm eligibility, instalment amounts and provider terms with our team before placing your order."
+      }
+    ]
   }
 }
 

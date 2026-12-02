@@ -2,10 +2,10 @@
 import { business } from '../data/business';
 import homeSections from '../data/homeSections.json';
 import CinematicVideoShowcase from './CinematicVideoShowcase.astro';
-import { faqs } from '../data/home-faq';
 import { googleReviewsSummary, verifiedGoogleReviews } from '../data/reviews';
 const trust = homeSections.trust;
 const whatsappOrder = homeSections.whatsappOrder;
+const faqSection = homeSections.faq;
 const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink, I would like to place an order');
 ---
 <section class="home-trust" aria-labelledby="home-trust-title">
@@ -100,8 +100,16 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
   <div class="review-footer closing-reveal"><p>Your experience matters. Explore customer feedback on Google Maps.</p><a class="legacy-link" href="https://maps.app.goo.gl/rZCiUzF8EMck5Q4N6" target="_blank" rel="noopener noreferrer">Find TyreLink on Google Maps ↗</a></div>
 </section>
 <section class="home-faq" aria-labelledby="faq-heading">
-  <div class="faq-intro closing-reveal"><p class="legacy-kicker">A little clarity</p><h2 id="faq-heading">Before you<br />hit the road.</h2><p>A few answers to make choosing easier.</p><a class="legacy-link" href={orderUrl} target="_blank" rel="noopener noreferrer">Ask our team ↗</a></div>
-  <div class="faq-list">{faqs.map(([question, answer], i) => <details class="closing-reveal" style={`--step:${i}`}><summary><span class="faq-number">0{i + 1}</span><span>{question}</span><span class="faq-toggle" aria-hidden="true">+</span></summary><div class="faq-answer"><p>{answer}</p></div></details>)}</div>
+  <div class="faq-intro closing-reveal">
+    <div class="flex items-center gap-3 flex-wrap">
+      <p class="legacy-kicker !mb-0" data-faq="kicker">{faqSection.kicker}</p>
+      <button type="button" data-edit-section="faq" class="hs-admin-edit hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900 hover:bg-[#e31b23] text-white text-[11px] font-bold transition-colors cursor-pointer">✎ Edit FAQs</button>
+    </div>
+    <h2 id="faq-heading" data-faq="title">{faqSection.title.split('\n').map((line, i) => (<>{i > 0 && <br />}{line}</>))}</h2>
+    <p data-faq="subtitle">{faqSection.subtitle}</p>
+    <a class="legacy-link" href={orderUrl} target="_blank" rel="noopener noreferrer">Ask our team ↗</a>
+  </div>
+  <div class="faq-list" data-faq="list">{faqSection.items.map((item, i) => <details class="closing-reveal" style={`--step:${i}`}><summary><span class="faq-number">{String(i + 1).padStart(2, '0')}</span><span>{item.question}</span><span class="faq-toggle" aria-hidden="true">+</span></summary><div class="faq-answer"><p>{item.answer}</p></div></details>)}</div>
 </section>
 <CinematicVideoShowcase />
 <section id="ready-to-order-section" class="home-order" aria-labelledby="home-order-title">
@@ -284,12 +292,55 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
       if (wrap && Array.isArray(wo.images) && wo.images.length > 0) {
         wrap.innerHTML = '';
         wo.images.forEach((src: string, i: number) => {
+          if (!src || (!src.startsWith('/') && !/^https?:\/\//i.test(src) && !/^data:image\/(webp|jpeg|jpg|png|avif);base64,/i.test(src))) return;
           const img = document.createElement('img');
           img.src = src;
           img.alt = '';
           img.loading = 'lazy';
           img.style.setProperty('--delay', `${i * 5}s`);
           wrap.appendChild(img);
+        });
+      }
+    }
+    const fq = cfg.faq;
+    if (fq) {
+      const fk = document.querySelector<HTMLElement>('[data-faq="kicker"]');
+      if (fk && fq.kicker) fk.textContent = fq.kicker;
+      const ft = document.querySelector<HTMLElement>('[data-faq="title"]');
+      if (ft && fq.title) {
+        ft.textContent = '';
+        String(fq.title).split('\n').forEach((line: string, i: number) => {
+          if (i > 0) ft.appendChild(document.createElement('br'));
+          ft.appendChild(document.createTextNode(line));
+        });
+      }
+      const fs = document.querySelector<HTMLElement>('[data-faq="subtitle"]');
+      if (fs && fq.subtitle) fs.textContent = fq.subtitle;
+      const fl = document.querySelector<HTMLElement>('[data-faq="list"]');
+      if (fl && Array.isArray(fq.items)) {
+        fl.textContent = '';
+        fq.items.forEach((item: any, i: number) => {
+          const det = document.createElement('details');
+          det.className = 'closing-reveal is-visible';
+          det.style.setProperty('--step', String(i));
+          const sum = document.createElement('summary');
+          const num = document.createElement('span');
+          num.className = 'faq-number';
+          num.textContent = String(i + 1).padStart(2, '0');
+          const q = document.createElement('span');
+          q.textContent = item.question || '';
+          const tog = document.createElement('span');
+          tog.className = 'faq-toggle';
+          tog.setAttribute('aria-hidden', 'true');
+          tog.textContent = '+';
+          sum.append(num, q, tog);
+          const ansWrap = document.createElement('div');
+          ansWrap.className = 'faq-answer';
+          const ansP = document.createElement('p');
+          ansP.textContent = item.answer || '';
+          ansWrap.appendChild(ansP);
+          det.append(sum, ansWrap);
+          fl.appendChild(det);
         });
       }
     }

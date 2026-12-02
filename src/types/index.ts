@@ -162,6 +162,19 @@ export interface ContactPageSectionConfig {
   email: string;
 }
 
+export interface FaqItemConfig {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface HomeFaqSectionConfig {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  items: FaqItemConfig[];
+}
+
 export interface HomeSectionsConfig {
   accessories: {
     kicker: string;
@@ -191,6 +204,7 @@ export interface HomeSectionsConfig {
   whatsappOrder?: HomeWhatsappOrderConfig;
   about?: AboutPageSectionConfig;
   contact?: ContactPageSectionConfig;
+  faq?: HomeFaqSectionConfig;
 }
 
 export interface OrderLead {

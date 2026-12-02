@@ -511,6 +511,11 @@ export function mergeHomeSections(raw?: Partial<HomeSectionsConfig> | null): Hom
       ...(raw.contact || {}),
       phones: Array.isArray(raw.contact?.phones) && raw.contact.phones.length > 0 ? raw.contact.phones : fb.contact!.phones,
     },
+    faq: {
+      ...fb.faq!,
+      ...(raw.faq || {}),
+      items: Array.isArray(raw.faq?.items) && raw.faq.items.length > 0 ? raw.faq.items : fb.faq!.items,
+    },
   };
 }
 

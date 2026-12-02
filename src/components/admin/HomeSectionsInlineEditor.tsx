@@ -8,7 +8,7 @@ import {
 import { compressProductImageFile } from '../../utils/imageCompress';
 import type { HomeSectionsConfig } from '../../types';
 
-type SectionKey = 'accessories' | 'batteries' | 'featured' | 'trust' | 'whatsappOrder' | 'about' | 'contact';
+type SectionKey = 'accessories' | 'batteries' | 'featured' | 'trust' | 'whatsappOrder' | 'about' | 'contact' | 'faq';
 
 function isSafeImageRef(value: string): boolean {
   const v = (value || '').trim();
@@ -115,6 +115,17 @@ export default function HomeSectionsInlineEditor() {
         return 'Enter a valid email address.';
       }
     }
+    if (activeSection === 'faq' && draft.faq) {
+      if (!draft.faq.title.trim()) return 'FAQ heading cannot be empty.';
+      if (!Array.isArray(draft.faq.items) || draft.faq.items.length === 0) {
+        return 'Keep at least one FAQ item.';
+      }
+      for (const item of draft.faq.items) {
+        if (!item.question.trim() || !item.answer.trim()) {
+          return 'Every FAQ item must have both a question and an answer.';
+        }
+      }
+    }
     return null;
   };
 
@@ -169,6 +180,7 @@ export default function HomeSectionsInlineEditor() {
               {activeSection === 'whatsappOrder' && 'Edit WhatsApp Order Showcase'}
               {activeSection === 'about' && 'Edit About Page Images & Cards'}
               {activeSection === 'contact' && 'Edit Contact Details'}
+              {activeSection === 'faq' && 'Edit FAQs (Add, Edit & Delete)'}
             </h3>
           </div>
           <button
@@ -1126,6 +1138,131 @@ export default function HomeSectionsInlineEditor() {
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* FAQ EDITOR */}
+        {activeSection === 'faq' && draft.faq && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-slate-400 font-bold">Section Eyebrow</span>
+                <input
+                  type="text"
+                  value={draft.faq.kicker}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, faq: { ...p.faq!, kicker: e.target.value } }))
+                  }
+                  className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-slate-400 font-bold">Subtitle</span>
+                <input
+                  type="text"
+                  value={draft.faq.subtitle}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, faq: { ...p.faq!, subtitle: e.target.value } }))
+                  }
+                  className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-slate-400 font-bold">Heading (use Enter for line break)</span>
+              <textarea
+                rows={2}
+                value={draft.faq.title}
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, faq: { ...p.faq!, title: e.target.value } }))
+                }
+                className="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white"
+              />
+            </label>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 font-bold">Questions & Answers ({draft.faq.items.length})</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((p) => ({
+                      ...p,
+                      faq: {
+                        ...p.faq!,
+                        items: [
+                          ...p.faq!.items,
+                          { id: `faq-${Date.now()}`, question: '', answer: '' },
+                        ],
+                      },
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Add FAQ
+                </button>
+              </div>
+              {draft.faq.items.map((item, idx) => (
+                <div key={item.id || idx} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono text-slate-500 w-6 shrink-0">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Question"
+                      value={item.question}
+                      onChange={(e) =>
+                        setDraft((p) => ({
+                          ...p,
+                          faq: {
+                            ...p.faq!,
+                            items: p.faq!.items.map((it, i) =>
+                              i === idx ? { ...it, question: e.target.value } : it
+                            ),
+                          },
+                        }))
+                      }
+                      className="flex-1 h-8 px-2.5 rounded bg-slate-900 border border-slate-800 text-white font-bold"
+                    />
+                    {draft.faq!.items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((p) => ({
+                            ...p,
+                            faq: {
+                              ...p.faq!,
+                              items: p.faq!.items.filter((_, i) => i !== idx),
+                            },
+                          }))
+                        }
+                        className="p-1.5 rounded bg-red-950/60 hover:bg-red-900 text-red-300 cursor-pointer shrink-0"
+                        aria-label={`Delete FAQ ${idx + 1}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder="Answer"
+                    value={item.answer}
+                    onChange={(e) =>
+                      setDraft((p) => ({
+                        ...p,
+                        faq: {
+                          ...p.faq!,
+                          items: p.faq!.items.map((it, i) =>
+                            i === idx ? { ...it, answer: e.target.value } : it
+                          ),
+                        },
+                      }))
+                    }
+                    className="w-full p-2 rounded bg-slate-900 border border-slate-800 text-slate-200"
+                  />
                 </div>
               ))}
             </div>

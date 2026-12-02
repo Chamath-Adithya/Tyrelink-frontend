@@ -45,7 +45,7 @@ const isExt = (url: string) => /^https?:\/\//i.test(url || '');
 
 <script>
 import { safeStoreLink } from '../utils/publicUrl';
-import { isEditModeActive, syncHomeSectionsFromApi } from '../utils/adminStore';
+import { syncHomeSectionsFromApi } from '../utils/adminStore';
 const media=Array.from(document.querySelectorAll<HTMLElement>('.accessories-photo,.battery-feature img'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let pending=0;
@@ -104,26 +104,10 @@ function applyCollectionsConfig(cfg: any) {
   }
 }
 
-document.querySelectorAll<HTMLElement>('[data-edit-section]').forEach(button => {
-  button.addEventListener('click', () => window.dispatchEvent(new CustomEvent('tyrelink:edit-home-section',
-    { detail: { section: button.dataset.editSection } })));
-});
-function syncHomeEditButtons() {
-  try {
-    const active = isEditModeActive();
-    document.querySelectorAll<HTMLElement>('.hs-admin-edit').forEach((el) => {
-      el.classList.toggle('hidden', !active);
-      el.classList.toggle('inline-flex', active);
-    });
-  } catch {}
-}
-
 try {
   const raw = localStorage.getItem('tyrelink_home_sections_override_v1');
   if (raw) applyCollectionsConfig(JSON.parse(raw));
 } catch {}
 syncHomeSectionsFromApi().then(applyCollectionsConfig).catch(() => {});
-syncHomeEditButtons();
 window.addEventListener('tyrelink:home-sections-updated', (e: any) => applyCollectionsConfig(e.detail));
-window.addEventListener('tyrelink:admin-auth-changed', syncHomeEditButtons);
 </script>
