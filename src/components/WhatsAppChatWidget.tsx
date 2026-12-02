@@ -146,8 +146,8 @@ export default function WhatsAppChatWidget({
             <p className="text-[13px] sm:text-sm font-medium leading-snug text-slate-900">
               Hello! 😊 Need help placing an order?
             </p>
-            <p className="text-[11px] text-slate-600 font-sinhala mt-1 leading-snug">
-              ඔබට කිසියම් භාණ්ඩයක් පිළිබඳ විමසීමට හෝ ඇණවුම් කිරීමට සහාය අවශ්‍යද?
+            <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+              Ask us about tyre sizes, stock availability, or delivery details.
             </p>
 
             {/* Bubble Timestamp & WhatsApp Blue Double Ticks */}

@@ -2,7 +2,7 @@
   {
     "id": "car-tyres",
     "name": "Car Tyres",
-    "sinhalaName": "කාර් ටයර්",
+    "sinhalaName": "Car Tyres",
     "icon": "CircleDot",
     "image": "/images/categories/car-tyres.webp",
     "description": "Everyday passenger-car tyres, matched by size and vehicle.",
@@ -11,7 +11,7 @@
   {
     "id": "suv-4x4",
     "name": "SUV & 4x4 Tyres",
-    "sinhalaName": "SUV සහ 4x4 ටයර්",
+    "sinhalaName": "SUV & 4x4 Tyres",
     "icon": "Truck",
     "image": "/images/categories/suv-4x4.webp",
     "description": "Highway, touring and all-terrain SUV tyre options.",
@@ -20,7 +20,7 @@
   {
     "id": "motorcycle",
     "name": "Motorcycle Tyres",
-    "sinhalaName": "මෝටර්සයිකල් ටයර්",
+    "sinhalaName": "Motorcycle Tyres",
     "icon": "Bike",
     "image": "/images/categories/motorcycle.webp",
     "description": "Tubeless and tube-type tyres for daily riding and touring.",
@@ -29,7 +29,7 @@
   {
     "id": "commercial",
     "name": "Van & Commercial",
-    "sinhalaName": "වාණිජ වාහන ටයර්",
+    "sinhalaName": "Van & Commercial",
     "icon": "Package",
     "image": "/images/categories/commercial.webp",
     "description": "Durable load-rated tyres for vans and business fleets.",
@@ -38,7 +38,7 @@
   {
     "id": "wheels",
     "name": "Wheels & Accessories",
-    "sinhalaName": "රෝද සහ උපාංග",
+    "sinhalaName": "Wheels & Accessories",
     "icon": "Disc3",
     "image": "/images/categories/wheels.webp",
     "description": "Wheels, valves, puncture repair and essential tyre care.",
@@ -47,7 +47,7 @@
   {
     "id": "garage-tools",
     "name": "Garage Tools",
-    "sinhalaName": "ගරාජ් මෙවලම්",
+    "sinhalaName": "Garage Tools",
     "icon": "Wrench",
     "image": "/images/categories/garage-tools.webp",
     "description": "Tyre changers, balancers, compressors and workshop tools.",
@@ -56,7 +56,7 @@
   {
     "id": "garage-equipment",
     "name": "Workshop Equipment",
-    "sinhalaName": "වර්ක්ශොප් උපකරණ",
+    "sinhalaName": "Workshop Equipment",
     "icon": "Settings",
     "image": "/images/categories/garage-equipment.webp",
     "description": "Complete tyre-centre equipment, installation and support.",

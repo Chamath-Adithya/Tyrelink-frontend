@@ -73,9 +73,9 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
       if (isPriceHidden) {
         priceNote.textContent = 'Daily market pricing · Message us on WhatsApp for today’s exact price & stock';
       } else if (isIndicative) {
-        priceNote.textContent = `Indicative price as of ${lastUpdatedText} (${lastUpdatedText} දිනට පැවති මිල) · Confirm via WhatsApp`;
+        priceNote.textContent = `Indicative price as of ${lastUpdatedText} · Confirm via WhatsApp`;
       } else {
-        priceNote.textContent = `Price as of ${lastUpdatedText} (${lastUpdatedText} දිනට පැවති මිල) · Confirm current stock with our team`;
+        priceNote.textContent = `Price as of ${lastUpdatedText} · Confirm current stock with our team`;
       }
     }
   }, [isPriceHidden, isIndicative, liveProduct.price, lastUpdatedText]);
@@ -126,7 +126,7 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            <span>Price & Stock Notice · මිල සහ තොග දැනුම්දීම</span>
+            <span>Price & Stock Notice</span>
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-200 text-[10px] font-bold text-slate-700">
             <Clock className="w-3 h-3 text-amber-600" />
@@ -135,9 +135,6 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
         </div>
         <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed font-medium">
           Prices, stock availability, and discounts may change without prior notice. Please contact us via WhatsApp before ordering to confirm current details — we are not liable for price changes after ordering without prior confirmation.
-        </p>
-        <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed font-medium border-t border-amber-200/60 pt-1.5">
-          මෙම නිෂ්පාදනයේ මිල ගණන්, තොග (Stock) සහ වට්ටම් වෙනස් විය හැකි බැවින් කරුණාකර ඇණවුම් කිරීමට පෙර WhatsApp හරහා අපව සම්බන්ධ කරගෙන නවතම විස්තර දැනගන්න. පෙර විමසීමකින් තොරව ඇණවුම් කිරීමෙන් පසු මිල ගණන් වෙනස් වුවහොත් අප වගකියනු නොලැබේ.
         </p>
       </div>
 

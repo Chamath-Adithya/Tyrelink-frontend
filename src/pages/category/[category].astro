@@ -34,7 +34,7 @@ const breadcrumbs = [
   itemList={itemList}
 >
   <div class="store-page">
-    <PageIntro {breadcrumbs} title={categoryInfo.name} sinhala={categoryInfo.sinhalaName} description={categoryInfo.description}>
+    <PageIntro {breadcrumbs} title={categoryInfo.name} description={categoryInfo.description}>
       <a class="tl-button-secondary" href="/shop/">Browse all products <span aria-hidden="true">↗</span></a>
     </PageIntro>
     <ProductCatalogFilter client:load initialCategory={categoryInfo.id} />

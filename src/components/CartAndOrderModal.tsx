@@ -174,15 +174,15 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
   const handleGoToStep2 = () => {
     setErrorMessage(null);
     if (!name.trim()) {
-      setErrorMessage('Please enter your full name (කරුණාකර ඔබගේ සම්පූර්ණ නම ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter your full name.');
       return;
     }
     if (!address.trim()) {
-      setErrorMessage('Please enter your delivery address & city (භාණ්ඩය ලැබිය යුතු ලිපිනය සහ නගරය ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter your delivery address & city.');
       return;
     }
     if (!validatePhone(phone1)) {
-      setErrorMessage('Please enter a valid 10-digit primary phone number (වලංගු ප්‍රධාන දුරකථන අංකයක් ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter a valid 10-digit primary phone number.');
       return;
     }
     setStepDirection('forward');
@@ -205,17 +205,17 @@ export default function CartAndOrderModal({ intent }: { intent: { checkout?: Che
     }
 
     if (!name.trim()) {
-      setErrorMessage('Please enter your full name (කරුණාකර ඔබගේ නම ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter your full name.');
       setCheckoutStep(1);
       return;
     }
     if (!address.trim()) {
-      setErrorMessage('Please enter your delivery address & city (භාණ්ඩය ලැබිය යුතු ලිපිනය සහ නගරය ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter your delivery address & city.');
       setCheckoutStep(1);
       return;
     }
     if (!validatePhone(phone1)) {
-      setErrorMessage('Please enter a valid 10-digit primary phone number (වලංගු ප්‍රධාන දුරකථන අංකයක් ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter a valid 10-digit primary phone number.');
       setCheckoutStep(1);
       return;
     }
@@ -273,7 +273,7 @@ ${itemsFormatted}
 📞 *Primary Mobile:* ${phone1.trim()}
 ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *Order Reference:* #${orderRef}
 ━━━━━━━━━━━━━━━━━━━━━━━
-කරුණාකර මගේ මෙම ඇණවුම තහවුරු කර ඉක්මනින් dispatch කිරීමට කටයුතු කරන්න. ස්තූතියි!`;
+Please confirm and dispatch my order as soon as possible. Thank you!`;
 
     const whatsappNumber = '94712500420';
     const waUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
@@ -307,7 +307,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                   </div>
                   <div>
                     <h2 id="cart-title" className="text-base font-black text-slate-900 font-display">Your cart</h2>
-                    <p className="text-[11px] text-slate-400 font-sinhala">ඔබ තෝරාගත් භාණ්ඩ ({cartItems.length})</p>
+                    <p className="text-[11px] text-slate-400">Your selected items ({cartItems.length})</p>
                   </div>
                 </div>
 
@@ -329,7 +329,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                     </div>
                     <div className="space-y-1">
                       <h3 className="text-sm font-bold text-slate-800">Your Cart is Empty</h3>
-                      <p className="text-xs text-slate-400 font-sinhala">ඔබගේ බාස්කට් එකට තවමත් භාණ්ඩ එකතු කර නැත.</p>
+                      <p className="text-xs text-slate-400">No items added to your cart yet.</p>
                     </div>
                     <button
                       onClick={() => {
@@ -338,7 +338,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                       }}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 text-white font-bold text-xs hover:bg-brand-600 transition-colors shadow-sm"
                     >
-                      <span>Explore Store (භාණ්ඩ තෝරන්න)</span>
+                      <span>Explore Store</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -398,7 +398,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                         onClick={clearCart}
                         className="text-xs font-semibold text-slate-400 hover:text-red-500 transition-colors"
                       >
-                        Clear Cart (හිස් කරන්න)
+                        Clear Cart
                       </button>
                     </div>
                   </div>
@@ -419,7 +419,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                     <div className="flex items-center justify-between text-slate-500 font-medium">
                       <span className="flex items-center gap-1.5 text-emerald-700 font-bold">
                         <Truck className="w-4 h-4" />
-                        Islandwide Courier (දිවයින පුරා)
+                        Islandwide Courier
                       </span>
                       <span className="font-mono font-bold text-slate-800 text-sm">
                         Rs. {courierFee.toLocaleString('en-US')}
@@ -429,7 +429,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                     <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between">
                       <div>
                         <span className="font-black text-slate-900 font-display text-sm sm:text-base">Total Amount Payable</span>
-                        <p className="text-xs text-slate-400 font-sinhala">මුළු මුදල (භාණ්ඩ + කුරියර් ගාස්තු)</p>
+                        <p className="text-xs text-slate-400">Total (Items + Courier)</p>
                       </div>
                       <span className="text-xl font-black text-brand-600 font-display">
                         Rs. {cartGrandTotal.toLocaleString('en-US')}
@@ -441,7 +441,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                     onClick={handleCheckoutFromCart}
                     className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-gradient-to-r from-brand-600 to-red-600 hover:from-brand-500 hover:to-red-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-brand-500/25 transition-all hover:scale-[1.01] active:scale-98 cursor-pointer"
                   >
-                    <span>Proceed to Order (ඇණවුම් කරන්න)</span>
+                    <span>Proceed to Order</span>
                     <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
 
@@ -483,12 +483,12 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                       <span>Instant Order Confirmation</span>
                     </div>
                     <h3 id="checkout-title" className="text-xl sm:text-2xl font-black text-slate-900 font-display mt-2 tracking-tight">
-                      Complete Your Order <span className="font-sinhala font-bold text-slate-600 text-sm sm:text-base">(ඇණවුම සම්පූර්ණ කරන්න)</span>
+                      Complete Your Order
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-500 font-sinhala mt-1">
                       {checkoutStep === 1
-                        ? 'පියවර 1: ඔබගේ නම, ලිපිනය සහ දුරකථන අංකය ඇතුළත් කරන්න'
-                        : 'පියවර 2: ගෙවීම් ක්‍රමය තෝරා WhatsApp හරහා ඇණවුම තහවුරු කරන්න'}
+                        ? 'Step 1: Enter your name, delivery address, and phone number'
+                        : 'Step 2: Select a payment method and confirm via WhatsApp'}
                     </p>
                   </div>
 
@@ -588,7 +588,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                         <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-700 bg-amber-50/80 border border-amber-200/80 p-4 sm:p-4.5 rounded-2xl">
                           <Truck className="w-5 h-5 text-brand-600 shrink-0" />
                           <span className="font-medium leading-relaxed">
-                            දිවයින පුරා ආරක්ෂිත Doorstep Delivery — Cash on Delivery (COD) පහසුකම සහිතයි.
+                            Safe islandwide doorstep delivery with Cash on Delivery (COD) available.
                           </span>
                         </div>
 
@@ -598,7 +598,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                             <span className="flex items-center gap-2">
                               <User className="w-4 h-4 text-slate-400" />
                               <span>Your Full Name</span>
-                              <span className="font-sinhala font-medium text-slate-500">(ඔබගේ සම්පූර්ණ නම)</span>
+                              
                             </span>
                             <span className="text-brand-500 font-bold">*</span>
                           </label>
@@ -608,7 +608,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                               required
                               value={name}
                               onChange={(e) => { setName(e.target.value); if (errorMessage) setErrorMessage(null); }}
-                              placeholder="e.g. Kasun Chamara / කසුන් චාමර"
+                              placeholder="e.g. Kasun Chamara"
                               className="w-full rounded-2xl bg-slate-50/80 border border-slate-200 px-5 sm:px-5.5 py-3.5 sm:py-4 text-sm sm:text-base font-medium text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none transition-all placeholder:text-slate-400"
                             />
                           </div>
@@ -620,7 +620,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                             <span className="flex items-center gap-2">
                               <MapPin className="w-4 h-4 text-slate-400" />
                               <span>Delivery Address & City</span>
-                              <span className="font-sinhala font-medium text-slate-500">(භාණ්ඩය ලැබිය යුතු ලිපිනය සහ නගරය)</span>
+                              
                             </span>
                             <span className="text-brand-500 font-bold">*</span>
                           </label>
@@ -630,7 +630,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                               rows={3}
                               value={address}
                               onChange={(e) => { setAddress(e.target.value); if (errorMessage) setErrorMessage(null); }}
-                              placeholder="e.g. No 45, Temple Road, Horana / හෝමාගම"
+                              placeholder="e.g. No 45, Temple Road, Horana"
                               className="w-full rounded-2xl bg-slate-50/80 border border-slate-200 px-5 sm:px-5.5 py-3.5 sm:py-4 text-sm sm:text-base font-medium text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none transition-all resize-none placeholder:text-slate-400 leading-relaxed"
                             />
                           </div>
@@ -660,7 +660,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                             <label htmlFor="checkout-phone2" className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800">
                               <span className="flex items-center gap-2">
                                 <Phone className="w-4 h-4 text-slate-400" />
-                                <span>Phone 2 (Alternative / අමතර)</span>
+                                <span>Phone 2 (Alternative)</span>
                               </span>
                               <span className="text-xs text-slate-400 font-medium">(Optional)</span>
                             </label>
@@ -682,7 +682,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                   <span>Order Items ({totalCheckoutQuantity} {totalCheckoutQuantity === 1 ? 'item' : 'items'})</span>
                                 </span>
                                 <span className="text-[11px] text-brand-600 font-sinhala font-bold bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200/60">
-                                  ප්‍රමාණය වෙනස් කළ හැක (Set Qty)
+                                  Adjust quantity
                                 </span>
                               </div>
 
@@ -773,7 +773,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                   onClick={handleGoToStep2}
                                   className="w-full flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-600 to-red-600 hover:from-brand-500 hover:to-red-500 py-4 sm:py-4.5 px-6 text-sm sm:text-base font-bold text-white shadow-xl shadow-brand-500/25 transition-all hover:scale-[1.01] active:scale-98 cursor-pointer group"
                                 >
-                                  <span>Next: Payment & Review (ඉදිරියට යන්න)</span>
+                                  <span>Next: Payment & Review</span>
                                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                                 </button>
                               </div>
@@ -792,7 +792,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                   <label className="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 mb-3">
                                     <span className="flex items-center gap-2">
                                       <CreditCard className="w-4 h-4 text-slate-400" />
-                                      <span>Select Payment Method (ගෙවීම් ක්‍රමය තෝරන්න)</span>
+                                      <span>Select Payment Method</span>
                                     </span>
                                     <span className="text-brand-500 font-bold">*</span>
                                   </label>
@@ -838,7 +838,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                             Cash on Delivery
                                           </h4>
                                           <p className="text-[11px] sm:text-xs text-slate-500 font-sinhala">
-                                            ලැබුණු පසු මුදල් ගෙවන්න
+                                            Pay upon delivery
                                           </p>
                                         </div>
                                       </div>
@@ -902,7 +902,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                             </a>
                                           </div>
                                           <p className="text-[11px] sm:text-xs text-slate-500 font-sinhala">
-                                            පොලී රහිත මාසික වාරික 3කින්
+                                            3 interest-free monthly installments
                                           </p>
                                         </div>
                                       </div>
@@ -966,7 +966,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                             </a>
                                           </div>
                                           <p className="text-[11px] sm:text-xs text-slate-500 font-sinhala">
-                                            නම්‍යශීලී මාසික වාරික
+                                            Flexible monthly installments
                                           </p>
                                         </div>
                                       </div>
@@ -1054,7 +1054,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                             Online / Bank Transfer
                                           </h4>
                                           <p className="text-[11px] sm:text-xs text-slate-500 font-sinhala">
-                                            බැංකු තැන්පතු හෝ Online Banking
+                                            Bank deposit or Online Banking
                                           </p>
                                         </div>
                                       </div>
@@ -1148,7 +1148,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                     <div className="pt-3 border-t border-dashed border-slate-200 flex items-center justify-between">
                                       <div>
                                         <span className="text-sm sm:text-base font-black text-slate-900">Total Amount Payable:</span>
-                                        <p className="text-xs text-slate-400 font-sinhala font-normal">(මුළු මුදල - භාණ්ඩ + කුරියර් ගාස්තු)</p>
+                                        <p className="text-xs text-slate-400 font-normal">(Total - Items + Courier)</p>
                                       </div>
                                       <span className="text-xl sm:text-2xl text-brand-600 font-mono font-black">
                                         Rs. {checkoutGrandTotal.toLocaleString('en-US')}
@@ -1173,7 +1173,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                     onClick={handleBackToStep1}
                                     className="text-xs sm:text-sm font-bold text-brand-600 hover:text-brand-700 px-3 py-1.5 rounded-xl hover:bg-brand-50 transition-colors shrink-0 ml-2 cursor-pointer"
                                   >
-                                    Edit (වෙනස්)
+                                    Edit
                                   </button>
                                 </div>
 
@@ -1195,7 +1195,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                     <span className="leading-snug font-medium">
                                       I understand prices may vary rapidly. If not confirmed via WhatsApp beforehand, the final price may change after ordering—you can discuss, modify, or cancel anytime without issue.{' '}
                                       <span className="text-slate-600">
-                                        (භාණ්ඩයේ මිල සීඝ්‍රයෙන් වෙනස් විය හැක. WhatsApp හරහා කලින් තහවුරු කර නොමැති නම් ඇණවුමෙන් පසු මිල වෙනස් විය හැකි අතර, අවශ්‍ය නම් කතා කර වෙනස් කිරීමට හෝ cancel කිරීමට හැකිය.)
+                                        
                                       </span>
                                     </span>
                                   </label>
@@ -1209,7 +1209,7 @@ ${phone2.trim() ? `📱 *Alternative Mobile:* ${phone2.trim()}\n` : ''}🏷️ *
                                     className="px-5 sm:px-6 py-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs hover:border-slate-300"
                                   >
                                     <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-                                    <span>Back (ආපසු)</span>
+                                    <span>Back</span>
                                   </button>
 
                                   <button

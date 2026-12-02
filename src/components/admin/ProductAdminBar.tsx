@@ -82,7 +82,7 @@ export default function ProductAdminBar({ product: initialProduct }: ProductAdmi
       const res = await toggleProductStock(currentProduct.id, nextState);
       if (res.success) {
         setCurrentProduct((prev) => ({ ...prev, inStock: nextState }));
-        setToastMessage(nextState ? '✓ Stock: In Stock (තොග ඇත)' : '✓ Stock: Out of Stock (තොග අවසන්)');
+        setToastMessage(nextState ? '✓ Stock: In Stock' : '✓ Stock: Out of Stock');
         setTimeout(() => setToastMessage(null), 3000);
       } else {
         // Revert on failure
@@ -173,12 +173,12 @@ export default function ProductAdminBar({ product: initialProduct }: ProductAdmi
               {inStock ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>● In Stock (තොග ඇත)</span>
+                  <span>● In Stock</span>
                 </>
               ) : (
                 <>
                   <XCircle className="w-4 h-4 text-red-400" />
-                  <span>✕ Out of Stock (තොග අවසන්)</span>
+                  <span>✕ Out of Stock</span>
                 </>
               )}
             </button>

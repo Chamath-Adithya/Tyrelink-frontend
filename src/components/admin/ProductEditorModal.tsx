@@ -456,7 +456,7 @@ export default function ProductEditorModal({
                 type="text"
                 value={sinhalaTitle}
                 onChange={(e) => setSinhalaTitle(e.target.value)}
-                placeholder="e.g. මිචෙලින් කාර් ටයරය"
+                placeholder="e.g. Optional subtitle"
                 className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder:text-slate-600 focus:outline-none focus:border-brand-500"
               />
             </div>
@@ -601,7 +601,7 @@ export default function ProductEditorModal({
                   }`}
               >
                 {inStock ? <PackageCheck className="w-4 h-4 shrink-0" /> : <PackageX className="w-4 h-4 shrink-0" />}
-                <span>{inStock ? 'In Stock (තොග ඇත)' : 'Out of Stock'}</span>
+                <span>{inStock ? 'In Stock' : 'Out of Stock'}</span>
               </button>
             </div>
 
@@ -632,7 +632,7 @@ export default function ProductEditorModal({
                 <span>BNPL Installment Plans</span>
               </label>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                සක්‍රීය කර ඇති වාරික ගෙවීම් සඳහා වාරික ගණන සහ මුදල edit කළ හැක.
+                Edit installment count and amount for enabled installment payment methods.
               </p>
             </div>
 
@@ -675,7 +675,7 @@ export default function ProductEditorModal({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-slate-300">වාරික ගණන</label>
+                      <label className="text-[11px] font-bold text-slate-300">Installments</label>
                       <div className="flex items-center gap-0.5">
                         {[2, 3, 4].map((cnt) => (
                           <button
@@ -707,7 +707,7 @@ export default function ProductEditorModal({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-300">වාරිකයක මුදල (Rs.)</label>
+                    <label className="text-[11px] font-bold text-slate-300">Monthly Amount (Rs.)</label>
                     <input
                       type="number"
                       min="1"
@@ -759,7 +759,7 @@ export default function ProductEditorModal({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-slate-300">වාරික ගණන</label>
+                      <label className="text-[11px] font-bold text-slate-300">Installments</label>
                       <div className="flex items-center gap-0.5">
                         {[2, 3, 4, 6].map((cnt) => (
                           <button
@@ -791,7 +791,7 @@ export default function ProductEditorModal({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-300">වාරිකයක මුදල (Rs.)</label>
+                    <label className="text-[11px] font-bold text-slate-300">Monthly Amount (Rs.)</label>
                     <input
                       type="number"
                       min="1"
@@ -864,7 +864,7 @@ export default function ProductEditorModal({
                   <span>Hands-On Review Video URL (YouTube)</span>
                 </label>
                 <p className="text-[11px] text-slate-400">
-                  වීඩියෝවක් නැතිනම් මෙම field එක හිස්ව තබන්න. එවිට Product පිටුවේ Review Video කොටස auto-hide (disable) වේ.
+                  Leave empty if no video is available; the Review Video section on the product page will hide automatically.
                 </p>
               </div>
               {detectedVideoId && (

@@ -32,7 +32,7 @@ const INITIAL_BATCH = 10;
 const LOAD_STEP = 5;
 
 const CATEGORY_TABS = [
-  { id: 'all', label: 'Shop tyres & tools', sinhala: 'සියලුම භාණ්ඩ' },
+  { id: 'all', label: 'Shop tyres & tools', sinhala: 'All Products' },
   ...categoriesData.map(c => ({
     id: c.id,
     label: c.name,
@@ -137,13 +137,13 @@ export default function HomeExploreProducts() {
         <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200/80 text-brand-600 text-[11px] font-bold uppercase tracking-wider mb-2.5">
               <Layers className="w-3.5 h-3.5 text-brand-500" />
-              <span>All Store Gear • සම්පූර්ණ එකතුව</span>
+              <span>All Store Gear</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-display tracking-tight">
               Explore Tyres & Garage Equipment
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 font-sinhala mt-1">
-              දිවයින පුරා එකම ගාස්තුවකට Cash on Delivery (COD) සහිත අපගේ සියලුම ටයර් සහ Garage Equipment එකම තැනින්
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Explore our complete range of tyres and workshop equipment with islandwide Cash on Delivery (COD).
             </p>
           </div>
 

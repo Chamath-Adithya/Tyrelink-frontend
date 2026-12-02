@@ -1614,7 +1614,7 @@ export default function MerchantWorkspace() {
                       type="text"
                       value={catForm.sinhalaName}
                       onChange={(e) => setCatForm({ ...catForm, sinhalaName: e.target.value })}
-                      placeholder="e.g. කාර් ටයර්"
+                      placeholder="e.g. Car Tyres"
                       className="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-800 text-white"
                     />
                   </label>

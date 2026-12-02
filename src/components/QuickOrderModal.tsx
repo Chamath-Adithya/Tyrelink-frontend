@@ -72,15 +72,15 @@ export default function QuickOrderModal({
 
     // Validation
     if (!name.trim()) {
-      setErrorMessage('Please enter your full name (කරුණාකර ඔබගේ සම්පූර්ණ නම ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter your full name.');
       return;
     }
     if (!address.trim()) {
-      setErrorMessage('Please enter your delivery address & city (භාණ්ඩය ලැබිය යුතු ලිපිනය ඇතුළත් කරන්න).');
+      setErrorMessage('Please enter your delivery address & city.');
       return;
     }
     if (!validatePhone(phone1)) {
-      setErrorMessage('Please enter a valid 10-digit phone number (වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න, උදා: 0771234567).');
+      setErrorMessage('Please enter a valid 10-digit phone number (e.g. 0771234567).');
       return;
     }
 
@@ -130,7 +130,7 @@ export default function QuickOrderModal({
 *Primary Mobile:* ${phone1}
 ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentMethod}
 ----------------------------------------
-කරුණාකර මගේ මෙම ඇණවුම ඉක්මනින් dispatch කර එවන්න. ස්තූතියි!`;
+Please confirm and dispatch my order as soon as possible. Thank you!`;
 
     const waUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
@@ -200,7 +200,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
             <div>
               <label htmlFor="quick-name" className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
                 <User className="w-3.5 h-3.5 text-slate-400" />
-                <span>Full Name (සම්පූර්ණ නම)</span>
+                <span>Full Name</span>
                 <span className="text-red-500">*</span>
               </label>
               <input id="quick-name" name="name" autoComplete="name"
@@ -208,7 +208,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Kasun Chamara / කසුන් චාමර"
+                placeholder="e.g. Kasun Chamara"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
               />
             </div>
@@ -216,7 +216,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
             <div>
               <label htmlFor="quick-address" className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
                 <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                <span>Delivery Address & City (භාණ්ඩය ලැබිය යුතු ලිපිනය සහ නගරය)</span>
+                <span>Delivery Address & City</span>
                 <span className="text-red-500">*</span>
               </label>
               <textarea id="quick-address" name="address" autoComplete="street-address"
@@ -263,7 +263,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
             <div>
               <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1">
                 <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                <span>Payment Option (ගෙවීම් ක්‍රමය)</span>
+                <span>Payment Option</span>
               </label>
               <div className="grid grid-cols-2 gap-2">
                   {codEnabled && (
@@ -322,7 +322,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
                     className="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0"
                   />
                   <span className="font-medium leading-snug">
-                    I understand prices may vary rapidly. If not confirmed via WhatsApp beforehand, the final price may change after ordering—you can discuss, modify, or cancel anytime without issue. (භාණ්ඩයේ මිල සීඝ්‍රයෙන් වෙනස් විය හැක. WhatsApp හරහා කලින් තහවුරු කර නොමැති නම් ඇණවුමෙන් පසු මිල වෙනස් විය හැකි අතර, අවශ්‍ය නම් කතා කර වෙනස් කිරීමට හෝ cancel කිරීමට හැකිය.)
+                    I understand prices may vary rapidly. If not confirmed via WhatsApp beforehand, the final price may change after ordering—you can discuss, modify, or cancel anytime without issue.
                   </span>
                 </label>
               )}
@@ -340,7 +340,7 @@ ${phone2 ? `*Alternative Mobile:* ${phone2}\n` : ''}*Payment Method:* ${paymentM
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Confirm Order via WhatsApp (ඇණවුම තහවුරු කරන්න)</span>
+                    <span>Confirm Order via WhatsApp</span>
                   </>
                 )}
               </button>
