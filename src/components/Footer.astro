@@ -96,11 +96,12 @@ import paymentMethods from '../data/paymentMethods.json';
         </ul>
       </div>
 
-      <!-- Portals -->
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-200 mb-4">
-          Customer Care
-        </h3>
+      <!-- Portals & Company + Wide Map -->
+      <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-8 items-start">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-200 mb-4">
+            Customer Care
+          </h3>
         <ul class="space-y-2.5 text-xs">
           <li>
             <a href="/faq" class="hover:text-white text-neutral-400 transition-colors">
@@ -137,8 +138,10 @@ import paymentMethods from '../data/paymentMethods.json';
             </a>
           </li>
         </ul>
-        <div class="mt-5 rounded-xl overflow-hidden border border-white/10 bg-[#14161a] shadow-lg">
-          <div class="relative h-36 w-full overflow-hidden">
+      </div>
+
+        <div class="sm:col-span-2 rounded-xl overflow-hidden border border-white/10 bg-[#14161a] shadow-lg">
+          <div class="relative h-28 w-full overflow-hidden">
             <iframe
               title="Tyrelink (PVT) Ltd — Walasmulla Map"
               src="https://maps.google.com/maps?q=Tyrelink(PVT)+Ltd,+Walasmulla&ll=6.1398814,80.7029492&z=15&output=embed"
@@ -152,9 +155,9 @@ import paymentMethods from '../data/paymentMethods.json';
             href="https://maps.app.goo.gl/rZCiUzF8EMck5Q4N6"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex items-center justify-between px-3 py-2 text-[11px] font-semibold text-neutral-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border-t border-white/10 transition-colors"
+            class="flex items-center justify-between px-3.5 py-2 text-[11px] font-semibold text-neutral-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border-t border-white/10 transition-colors"
           >
-            <span>Tyrelink · Walasmulla</span>
+            <span>Tyrelink (PVT) Ltd · Walasmulla</span>
             <span class="text-red-400">Directions ↗</span>
           </a>
         </div>
