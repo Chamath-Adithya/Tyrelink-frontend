@@ -14,7 +14,9 @@ import {
   getLiveCategories,
   subscribeBrands,
   subscribeCategories,
+  ADMIN_EVENT_PRODUCTS,
 } from '../utils/adminStore';
+import { fetchProducts } from '../services/productService';
 import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
 
 interface ProductCarouselProps {
@@ -29,8 +31,9 @@ export default function ProductCarousel({
   title,
   sinhalaTitle,
   badge = 'FLASH DEALS',
-  products,
+  products: initialProducts,
 }: ProductCarouselProps) {
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -38,7 +41,7 @@ export default function ProductCarousel({
   const [isRedGlow, setIsRedGlow] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLive, setIsLive] = useState(true);
-  const [timeLeft, setTimeLeft] = useState({ h: 4, m: 35, s: 22 });
+  const [timeLeft, setTimeLeft] = useState<{ h: number; m: number; s: number } | null>({ h: 4, m: 35, s: 22 });
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
   const [brandsList, setBrandsList] = useState<BrandInfo[]>([]);
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>([]);
@@ -50,7 +53,25 @@ export default function ProductCarousel({
     const unsubPm = subscribePaymentMethods(setPaymentMethods);
     const unsubBr = subscribeBrands(setBrandsList);
     const unsubCat = subscribeCategories(setCategoriesList);
+    const applyLiveProducts = (list: Product[]) => {
+      if (badge === 'FLASH DEALS') {
+        setProducts(list.filter((p) => p.isFlashDeal));
+      } else {
+        setProducts(list);
+      }
+    };
+    fetchProducts()
+      .then((res) => {
+        if (Array.isArray(res?.products)) applyLiveProducts(res.products);
+      })
+      .catch(() => {});
+    const onProductsUpdate = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (Array.isArray(detail)) applyLiveProducts(detail);
+    };
+    window.addEventListener(ADMIN_EVENT_PRODUCTS, onProductsUpdate);
     return () => {
+      window.removeEventListener(ADMIN_EVENT_PRODUCTS, onProductsUpdate);
       unsubPm();
       unsubBr();
       unsubCat();
@@ -91,7 +112,7 @@ export default function ProductCarousel({
       if (wrapper) wrapper.style.display = '';
 
       if (Number.isNaN(end)) {
-        setTimeLeft('');
+        setTimeLeft(null);
         return;
       }
 
@@ -170,8 +191,8 @@ export default function ProductCarousel({
 
   const pad = (n: number) => String(n).padStart(2, '0');
 
-  // If Flash Deals is ended/inactive and user is NOT an admin, completely hide section
-  if (badge === 'FLASH DEALS' && !isLive && !isAdmin) {
+  // If Flash Deals is ended/inactive or has 0 products and user is NOT an admin, completely hide section
+  if (badge === 'FLASH DEALS' && (!isLive || products.length === 0) && !isAdmin) {
     return null;
   }
 
@@ -217,10 +238,14 @@ export default function ProductCarousel({
               <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-950 text-[11px] font-black uppercase tracking-wider text-white border border-white/20 shadow-[0_8px_25px_rgba(0,0,0,0.35)] backdrop-blur-md">
                 <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-400 animate-pulse shrink-0" />
                 <span className="tracking-widest">{badge}</span>
-                <span className="text-white/30 font-light">|</span>
-                <span className="font-mono text-amber-300 font-black tabular-nums tracking-wider text-xs">
-                  {pad(timeLeft.h)}:{pad(timeLeft.m)}:{pad(timeLeft.s)}
-                </span>
+                {timeLeft && (
+                  <>
+                    <span className="text-white/30 font-light">|</span>
+                    <span className="font-mono text-amber-300 font-black tabular-nums tracking-wider text-xs">
+                      {pad(timeLeft.h)}:{pad(timeLeft.m)}:{pad(timeLeft.s)}
+                    </span>
+                  </>
+                )}
               </div>
 
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white font-display tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">
