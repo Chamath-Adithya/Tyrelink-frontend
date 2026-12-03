@@ -661,6 +661,30 @@ export default function MerchantWorkspace() {
                   <Plus className="w-4 h-4" />
                   <span>Add Product</span>
                 </button>
+                {products.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const seed = productsSeed as unknown as Product[];
+                      const picks: Product[] = [];
+                      for (const cat of ['car-tyres', 'suv-4x4', 'motorcycle', 'garage-tools', 'garage-equipment']) {
+                        const match = seed.find((p) => p.category === cat);
+                        if (match) picks.push({ ...match, published: true, inStock: true });
+                      }
+                      const five = picks.length >= 5 ? picks.slice(0, 5) : seed.slice(0, 5);
+                      if (five[0]) five[0].isFlashDeal = true;
+                      if (five[1]) five[1].isBestSeller = true;
+                      if (five[2]) five[2].isBestSeller = true;
+                      await bulkSaveProducts(five);
+                      setProducts(five);
+                      showToast('Loaded 5 preview products across all sections!');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Package className="w-3.5 h-3.5" />
+                    <span>Load 5 Preview Products</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={exportDatabaseBackup}
