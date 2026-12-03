@@ -79,6 +79,7 @@ export default function ProductCatalogFilter({
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(() => getLiveCategories());
   const sentinelRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const [isDesktop3Col, setIsDesktop3Col] = useState(false);
   const [cardSquareSize, setCardSquareSize] = useState<number>(360);
 
   useEffect(() => {
@@ -269,7 +270,9 @@ export default function ProductCatalogFilter({
   };
 
   useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)');
     const syncLayout = () => {
+      setIsDesktop3Col(mq.matches);
       if (gridRef.current) {
         const w = gridRef.current.clientWidth;
         if (w > 0) {
@@ -279,9 +282,13 @@ export default function ProductCatalogFilter({
       }
     };
     syncLayout();
+    mq.addEventListener('change', syncLayout);
     const ro = new ResizeObserver(syncLayout);
     if (gridRef.current) ro.observe(gridRef.current);
-    return () => ro.disconnect();
+    return () => {
+      mq.removeEventListener('change', syncLayout);
+      ro.disconnect();
+    };
   }, [filteredProducts.length]);
 
   function toggleBrand(brand: string) {
@@ -487,11 +494,38 @@ export default function ProductCatalogFilter({
                 className="catalog-product-grid"
                 style={{ '--catalog-card-size': `${cardSquareSize}px` } as React.CSSProperties}
               >
-                {visibleProducts.map((product, idx) => {
-                  const bnpl = bnplMap[product.id];
-                  return (
-                    <div key={product.id} className="catalog-card-slot">
+                {isDesktop3Col ? (
+                  [0, 1, 2].map((colIdx) => (
+                    <div key={colIdx} className="catalog-masonry-col">
+                      {visibleProducts.map((product, idx) => {
+                        if (idx % 3 !== colIdx) return null;
+                        const bnpl = bnplMap[product.id];
+                        return (
+                          <UnifiedProductCard
+                            key={product.id}
+                            product={product}
+                            brandsList={brandsList}
+                            categoriesList={categoriesList}
+                            kokoEnabled={kokoEnabled}
+                            payzyEnabled={payzyEnabled}
+                            kokoCount={bnpl?.kokoCount}
+                            kokoAmount={bnpl?.kokoAmount}
+                            payzyCount={bnpl?.payzyCount}
+                            payzyAmount={bnpl?.payzyAmount}
+                            expandOnHover
+                            extraClassName="catalog-card animate-[fadeIn_0.45s_ease_both]"
+                            style={{ animationDelay: `${(idx % 8) * 60}ms` }}
+                          />
+                        );
+                      })}
+                    </div>
+                  ))
+                ) : (
+                  visibleProducts.map((product, idx) => {
+                    const bnpl = bnplMap[product.id];
+                    return (
                       <UnifiedProductCard
+                        key={product.id}
                         product={product}
                         brandsList={brandsList}
                         categoriesList={categoriesList}
@@ -501,13 +535,12 @@ export default function ProductCatalogFilter({
                         kokoAmount={bnpl?.kokoAmount}
                         payzyCount={bnpl?.payzyCount}
                         payzyAmount={bnpl?.payzyAmount}
-                        expandOnHover
                         extraClassName="catalog-card animate-[fadeIn_0.45s_ease_both]"
                         style={{ animationDelay: `${(idx % 8) * 60}ms` }}
                       />
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
 
                 {/* Skeletons rendered during batch loading */}
                 {isLoadingBatch && (

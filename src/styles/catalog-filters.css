@@ -339,38 +339,26 @@
   .catalog-product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.15rem;
-    overflow: visible;
+    align-items: start;
   }
 }
 
-.catalog-card-slot {
-  position: relative;
+.catalog-masonry-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
   min-width: 0;
 }
 
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
-  .catalog-card-slot {
-    height: 158px;
-    z-index: 1;
-    transition: z-index 0s linear 380ms;
-  }
-
-  .catalog-card-slot:hover {
-    z-index: 40;
-    transition-delay: 0s;
-  }
-
   .catalog-product-grid .catalog-hover-card.tyrelink-product-card {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    position: relative;
     height: 158px !important;
     min-height: 158px !important;
     padding: 12px !important;
     transition:
-      height 380ms cubic-bezier(0.22, 1, 0.36, 1),
-      min-height 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      min-height 400ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 360ms ease,
       border-color 300ms ease,
       opacity 280ms ease,
@@ -379,21 +367,22 @@
     will-change: height, transform;
   }
 
-  .catalog-product-grid:has(.catalog-card-slot:hover) .catalog-card-slot:not(:hover) .catalog-hover-card.tyrelink-product-card {
-    opacity: 0.6;
-    filter: saturate(0.82);
+  .catalog-product-grid:has(.catalog-hover-card:hover) .catalog-hover-card:not(:hover) {
+    opacity: 0.65;
+    filter: saturate(0.85);
     transform: scale(0.985) !important;
   }
 
-  .catalog-product-grid .catalog-card-slot:hover .catalog-hover-card.tyrelink-product-card {
+  .catalog-product-grid .catalog-hover-card.tyrelink-product-card:hover {
     height: var(--catalog-card-size, 360px) !important;
     min-height: var(--catalog-card-size, 360px) !important;
-    transform: translateY(-4px) scale(1.02) !important;
+    transform: translateY(-2px) !important;
+    z-index: 20;
     border-color: rgba(227, 27, 35, 0.72) !important;
     box-shadow:
-      0 28px 60px -12px rgba(15, 23, 42, 0.28),
-      0 12px 24px -8px rgba(227, 27, 35, 0.16),
-      0 0 0 1.5px rgba(227, 27, 35, 0.55) !important;
+      0 24px 52px -12px rgba(15, 23, 42, 0.22),
+      0 10px 22px -8px rgba(227, 27, 35, 0.14),
+      0 0 0 1.5px rgba(227, 27, 35, 0.45) !important;
   }
 
   .catalog-product-grid .catalog-hover-card .catalog-hover-stage.product-image-stage {
