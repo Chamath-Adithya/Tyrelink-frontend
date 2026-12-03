@@ -1,3 +1,4 @@
+import { useCompactLabels } from '../utils/useCompactLabels';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
@@ -36,6 +37,7 @@ const sizeParts = (product: Product) =>
     ?.slice(1) || [];
 
 export default function ShoppingTools() {
+  const compactLabels = useCompactLabels();
   const [products, setProducts] = useState<Product[]>([]);
   const [brandsList, setBrandsList] = useState<BrandInfo[]>(() => getLiveBrands());
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(
@@ -347,7 +349,7 @@ export default function ShoppingTools() {
                     }
                     className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-[#e31b23]"
                   >
-                    <option value="">Any {label.toLowerCase()}</option>
+                    <option value="">{compactLabels ? 'Any' : `Any ${label.toLowerCase()}`}</option>
                     {options[index].map((value) => (
                       <option key={value}>{value}</option>
                     ))}

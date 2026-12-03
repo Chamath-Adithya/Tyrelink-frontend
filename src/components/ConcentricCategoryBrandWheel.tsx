@@ -463,60 +463,29 @@ export default function ConcentricCategoryBrandWheel() {
         <div className="home-taxonomy-mobile lg:hidden">
           <h2 id="home-taxonomy-categories">Shop by category</h2>
           <div className="home-taxonomy-category-grid" role="group" aria-labelledby="home-taxonomy-categories">
-            {categoriesList.map(category => {
-              const selected = selectedCategories[0] === category.id;
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  className="taxonomy-category-card home-taxonomy-category-card"
-                  aria-pressed={selected}
-                  onClick={() => setSelectedCategories(previous => previous[0] === category.id ? [] : [category.id])}
-                >
-                  <CategoryCardContent category={category} selected={selected} />
-                </button>
-              );
-            })}
+            {categoriesList.map(category => (
+              <a key={category.id} className="taxonomy-category-card home-taxonomy-category-card"
+                href={`/shop/?category=${encodeURIComponent(category.id)}#catalog-products`}>
+                <img className="taxonomy-card-photo" src={category.image || '/hero-tyre.png'} alt="" loading="lazy" />
+                <span className="taxonomy-category-caption"><strong>{category.name}</strong></span>
+              </a>
+            ))}
+            <a className="phone-all" href="/shop/">Shop all <ArrowRight size={18} aria-hidden="true" /></a>
           </div>
-
           {brandsList.length > 0 && (
             <details className="home-taxonomy-brands">
-              <summary>
-                <span>Filter by brand</span>
-                <span className="home-taxonomy-brand-count">
-                  {selectedBrands.length ? `${selectedBrands.length} selected` : `${brandsList.length} brands`}
-                </span>
-                <ChevronDown size={18} aria-hidden="true" />
-              </summary>
+              <summary>Shop by brand <span className="home-taxonomy-brand-count">{brandsList.length} brands <ChevronDown size={16} /></span></summary>
               <div className="home-taxonomy-brand-grid">
-                {brandsList.map(brand => {
-                  const selected = selectedBrands.includes(brand.name);
-                  return (
-                    <button
-                      key={brand.id}
-                      type="button"
-                      className="taxonomy-brand-card home-taxonomy-brand"
-                      aria-pressed={selected}
-                      onClick={() => toggleBrand(brand.name)}
-                    >
-                      {brand.image && <img className="taxonomy-logo" src={brand.image} alt="" loading="lazy" />}
-                      <span>{brand.name}</span>
-                      {selected && <Check className="home-taxonomy-brand-check" size={16} aria-hidden="true" />}
-                    </button>
-                  );
-                })}
+                {brandsList.map(brand => (
+                  <a key={brand.id} className="taxonomy-brand-card home-taxonomy-brand"
+                    href={`/shop/?brand=${encodeURIComponent(brand.name)}#catalog-products`}>
+                    {brand.image && <img className="taxonomy-logo" src={brand.image} alt="" loading="lazy" />}
+                    <span>{brand.name}</span>
+                  </a>
+                ))}
               </div>
             </details>
           )}
-
-          <div className="home-taxonomy-actions">
-            {hasSelection && (
-              <button type="button" className="home-taxonomy-clear" onClick={handleClear}>Clear filters</button>
-            )}
-            <a className="home-taxonomy-submit" href={shopHref}>
-              View products <ArrowRight size={17} aria-hidden="true" />
-            </a>
-          </div>
         </div>
       </div>
     </div>

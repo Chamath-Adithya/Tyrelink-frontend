@@ -50,6 +50,12 @@
     const clamp = (n: number) => Math.max(0, Math.min(1, n));
     function update() {
       pending = 0;
+      if (window.innerWidth < 1024) {
+        video!.style.filter = 'none';
+        if (scrim) scrim.style.opacity = '0';
+        frame!.style.borderRadius = '16px';
+        return;
+      }
       const vh = window.innerHeight;
       const mobile = window.innerWidth < 768;
       const progress = clamp((vh * 0.35 - section!.getBoundingClientRect().top) / (vh * 0.75));

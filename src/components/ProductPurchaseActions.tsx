@@ -119,7 +119,7 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
   )}`;
 
   return (
-    <div className="space-y-3.5">
+    <div className="purchase-actions space-y-3.5">
       {!available && <p role="status">Currently unavailable. Ask our team about the next batch.</p>}
       {/* Bilingual Price, Stock & Last Updated Verification Notice */}
       <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/80 border border-amber-200/90 space-y-2 text-left">
@@ -174,7 +174,7 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
       ) : (
         <>
           {/* Quantity Selector Bar with Max Limit Enforcement */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 px-5 sm:px-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs gap-2">
+          <div className="quantity-row flex flex-col sm:flex-row sm:items-center justify-between p-3.5 px-5 sm:px-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs sm:text-sm font-bold text-slate-800">Quantity:</span>
           <span className="text-[11px] text-slate-500 font-mono">

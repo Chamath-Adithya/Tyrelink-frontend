@@ -229,6 +229,13 @@ export default function ProductCatalogFilter({
     if (url.href !== location.href) history.replaceState(history.state, '', url);
   }, [urlReady, initialCategory, searchQuery, selectedCategory, selectedBrands, priceRange, sortBy, flashOnly]);
 
+  useEffect(() => {
+    const rail = document.querySelector<HTMLElement>('.catalog-category-grid');
+    const active = rail?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (!rail || rail.scrollWidth <= rail.clientWidth) return;
+    rail.scrollLeft = active ? active.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft : 0;
+  }, [selectedCategory, categoriesList.length]);
+
   function chooseCategory(id: string) {
     if (initialCategory === 'all' || id === initialCategory) {
       setSelectedCategory(id);

@@ -20,7 +20,7 @@ export default function MerchantGate({ workspace = false, home = false }) {
   }, [workspace]);
   if (!allowed) {
     if (!workspace) return null;
-    return <section className="tl-container tl-section"><h1 className="text-3xl font-bold">Merchant workspace</h1>
+    return <section className="merchant-entry tl-container tl-section"><h1 className="text-3xl font-bold">Merchant workspace</h1>
       {allowed === null ? <p role="status">Checking your session…</p> : <a className="tl-button" href="/admin/">Sign in to manage the store</a>}
     </section>;
   }

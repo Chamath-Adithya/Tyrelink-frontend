@@ -16,7 +16,7 @@ const links = [
 const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? 'page' : undefined;
 ---
 
-<header id="site-header" class="store-header sticky top-0 z-50">
+<header data-route={path.split('/')[1] || 'home'} id="site-header" class="store-header sticky top-0 z-50">
   <div class="store-strip">
     <div class="store-header-width">
       <span>Walasmulla, Sri Lanka</span>
@@ -25,6 +25,17 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
   </div>
   <div id="main-navbar" class="main-navbar-container">
     <div class:list={['store-header-width store-nav', hideTopSearch && 'store-nav--no-search']}>
+      <div class="phone-title">
+        {path !== '/' && <a id="phone-back" href={path.startsWith('/product/') || path.startsWith('/category/') ? '/shop/' : '/'} aria-label="Go back">
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        </a>}
+        {path === '/' ? <a href="/"><img src="/branding/tyrelink-logo.png" width="118" height="28" alt="TyreLink home"/></a> :
+          <strong>{links.find(link=>current(link.href))?.text ?? (path.startsWith('/category/') ? categories.find(c=>path === '/category/'+c.id)?.name : path.startsWith('/product/') ? 'Product details' : path === '/faq' ? 'Buying help' : path === '/merchant' || path === '/admin' ? 'Merchant' : 'TyreLink')}</strong>}
+        <a class="phone-chat" href={business.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp support">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1-6A9 9 0 1 1 21 11ZM8 11h8M8 8h5"/></svg>
+        </a>
+        <button id="phone-search" aria-label="Search products" aria-controls="mobile-find" aria-haspopup="dialog"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search tyres or tools</span></button>
+      </div>
       <a class="store-logo" href="/" aria-label="TyreLink home">
         <img src="/branding/tyrelink-logo.png" alt="TyreLink" width="520" height="124" />
       </a>
@@ -47,6 +58,7 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
       <details class="store-mobile" data-nav-disclosure>
         <summary aria-label="Store menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12"/></svg></summary>
         <nav id="store-links" class="store-panel" aria-label="Mobile navigation">
+          <button class="close-sheet" id="close-store-menu" aria-label="Close menu">Close ×</button>
           {links.slice(0,2).map(link => <a href={link.href} aria-current={current(link.href)}>{link.text}</a>)}
           <details class="store-mobile-categories">
             <summary>Categories <span class="store-chevron" aria-hidden="true"></span></summary>
@@ -62,13 +74,27 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
     </div>
   </div>
 </header>
+<dialog id="mobile-find" aria-label="Find products">
+  <div class="find-panel">
+    <div class="find-line">
+      <SearchBar client:media="(max-width: 1023px)" mobile />
+      <button type="button" aria-label="Close search" id="find-close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <a href="/tools/" class="find-tools">Find my tyre size &amp; compare <span aria-hidden="true">→</span></a>
+  </div>
+</dialog>
 <nav class="mobile-dock" aria-label="Quick navigation">
-  {['Home','Shop','Find'].map((label,i) => (
+  {['Home','Shop'].map((label,i) => (
     <a href={links[i].href} aria-current={i === 1 && /^\/(category|product)\//.test(path) ? "location" : current(links[i].href)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={['M3 10 12 3l9 7v11h-6v-7H9v7H3Z','M4 10v11h16V10M3 10l2-7h14l2 7q-2 4-6 0-3 4-6 0-4 4-6 0M9 21v-6h6v6','M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'][i]}/></svg>{label}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={['M3 10 12 3l9 7v11h-6v-7H9v7H3Z','M4 10v11h16V10M3 10l2-7h14l2 7q-2 4-6 0-3 4-6 0-4 4-6 0M9 21v-6h6v6'][i]}/></svg>{label}
     </a>
   ))}
-  <button id="dock-menu" aria-controls="store-links" aria-expanded="false">
+  <button type="button" id="dock-find" aria-haspopup="dialog" aria-controls="mobile-find">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Find
+  </button>
+  <button aria-current={['/about','/contact','/faq'].includes(path) ? 'location' : undefined} id="dock-menu" aria-controls="store-links" aria-expanded="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12"/></svg>Menu
   </button>
   <CartNavButton client:load />
@@ -142,6 +168,58 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
       if (e.key === 'Escape') menu.open = false;
       if (e.key === 'ArrowUp' && menu.open) menu.querySelector('a')?.focus();
     });
+    const back = document.getElementById('phone-back');
+    back?.addEventListener('click',event=>{
+      if (document.referrer.startsWith(location.origin + '/') && history.length > 1 && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        history.back();
+      }
+    });
+    const search = document.getElementById('phone-search')!;
+    document.getElementById('close-store-menu')?.addEventListener('click',()=>{
+      menu.open = false;
+      trigger.focus();
+    });
+    const find = document.querySelector<HTMLDialogElement>('#mobile-find')!;
+    const panel = find.querySelector<HTMLElement>('.find-panel')!;
+    const phones = matchMedia('(max-width:1023px)');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const viewport = window.visualViewport;
+    const fitKeyboard = () => {
+      if (!find.open) return;
+      find.style.setProperty('--view-height', (viewport?.height ?? innerHeight) + 'px');
+      find.style.setProperty('--view-top', (viewport?.offsetTop ?? 0) + 'px');
+    };
+    const showFind = () => {
+      if (!phones.matches || find.open) return;
+      menu.open = false;
+      const source = search.getBoundingClientRect();
+      find.showModal();
+      fitKeyboard();
+      const field = find.querySelector('input')!;
+      field.focus({preventScroll:true});
+      const target = field.getBoundingClientRect();
+      const dx = source.left + source.width/2 - target.left - target.width/2;
+      const dy = source.top + source.height/2 - target.top - target.height/2;
+      if (!motion.matches) panel.animate([
+        {transform:'translate('+dx+'px,'+dy+'px) scale('+source.width/target.width+',.85)',opacity:.45},
+        {transform:'none',opacity:1}
+      ],{duration:310,easing:'cubic-bezier(.2,.82,.22,1)'});
+    };
+    search.addEventListener('click',showFind);
+    document.getElementById('dock-find')!.addEventListener('click',showFind);
+    document.getElementById('find-close')!.addEventListener('click',()=>find.close());
+    find.addEventListener('click',e=>{if(e.target===find) find.close()});
+    viewport?.addEventListener('resize',fitKeyboard);
+    viewport?.addEventListener('scroll',fitKeyboard);
+    phones.addEventListener('change',()=>find.close());
+    window.addEventListener('pagehide',()=>find.close());
+    document.addEventListener('keydown',e=>{
+      if (phones.matches && (e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k' && !document.querySelector('[aria-modal=true]')) {
+        e.preventDefault();
+        showFind();
+      }
+    });
     const disclosures = header.querySelectorAll<HTMLDetailsElement>('[data-nav-disclosure]');
     const closeOutside = (event: Event) => {
       if (event.target instanceof Node && trigger.contains(event.target)) return;
@@ -156,7 +234,8 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
       const item = event.target.closest<HTMLDetailsElement>('details[open]');
       if (item) {
         item.open = false;
-        item.querySelector('summary')?.focus();
+        if (item === menu) trigger.focus();
+        else item.querySelector('summary')?.focus();
       }
     });
     const sizeHeader = () => {

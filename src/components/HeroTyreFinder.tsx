@@ -1,3 +1,4 @@
+import { useCompactLabels } from '../utils/useCompactLabels';
 import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 
@@ -6,6 +7,7 @@ const PROFILES = ['65', '70', '80', '90'];
 const RIMS = ['R13', 'R15', 'R15C', 'R17', '17'];
 
 export default function HeroTyreFinder() {
+  const compactLabels = useCompactLabels();
   const [width, setWidth] = useState('');
   const [profile, setProfile] = useState('');
   const [rim, setRim] = useState('');
@@ -55,7 +57,7 @@ export default function HeroTyreFinder() {
             onChange={(e) => setProfile(e.target.value)}
             className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#e31b23] cursor-pointer"
           >
-            <option value="">Aspect Ratio</option>
+            <option value="">{compactLabels ? 'Profile' : 'Aspect Ratio'}</option>
             {PROFILES.map((p) => (
               <option key={p} value={p}>{p}</option>
             ))}
@@ -67,7 +69,7 @@ export default function HeroTyreFinder() {
             onChange={(e) => setRim(e.target.value)}
             className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#e31b23] cursor-pointer"
           >
-            <option value="">Rim Size</option>
+            <option value="">{compactLabels ? 'Rim' : 'Rim Size'}</option>
             {RIMS.map((r) => (
               <option key={r} value={r}>{r}</option>
             ))}
