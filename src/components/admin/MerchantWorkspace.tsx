@@ -612,7 +612,7 @@ export default function MerchantWorkspace() {
   ];
 
   return (
-    <section className="min-h-screen bg-[#0b0b0d] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+    <section className="mobile-manager min-h-screen bg-[#0b0b0d] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-[1440px] mx-auto space-y-6">
         {/* Top Command Header */}
         <header className="p-6 rounded-2xl bg-[#141418] border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
@@ -779,7 +779,12 @@ export default function MerchantWorkspace() {
           </div>
         )}
 
-        {/* Navigation Tabs */}
+        <label className="manager-switch">
+          Manage store
+          <select value={tab} onChange={e => loadTabDetails(e.target.value as TabKey)}>
+            {navTabs.map(t => <option key={t.id} value={t.id}>{t.label}{t.badge ? ' (' + t.badge + ')' : ''}</option>)}
+          </select>
+        </label>
         <nav
           aria-label="Merchant console sections"
           onWheel={(e) => {
@@ -1012,7 +1017,7 @@ export default function MerchantWorkspace() {
             </div>
 
             <div className="rounded-2xl bg-[#141418] border border-slate-800 overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="stock-list w-full text-left text-xs border-collapse">
                 <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
                   <tr>
                     <th className="p-3">Sel</th>

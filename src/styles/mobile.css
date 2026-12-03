@@ -1,0 +1,108 @@
+.mobile-dock {display:none}
+@media(max-width:1023px){
+ html {--dock:calc(64px + env(safe-area-inset-bottom,0px));scroll-padding-block:76px calc(var(--dock) + 16px)}
+ html:root body {padding-bottom:var(--dock)!important}
+ #site-header .store-strip,#site-header .store-cart,body #whatsapp-widget-container {display:none!important}
+ #site-header .store-nav {grid-template-columns:auto minmax(0,1fr) auto}
+ .mobile-dock {position:fixed;inset:auto 0 0;z-index:51;display:flex;background:white;border-top:1px solid #e2e8f0;box-shadow:0 -5px 22px #0f172a0d;padding:4px 4px calc(4px + env(safe-area-inset-bottom));height:var(--dock)}
+ .mobile-dock:is(nav)>:is(a,button),.mobile-dock astro-island>button {display:flex;flex:1;min-width:0;align-items:center;justify-content:center;flex-direction:column;gap:4px;line-height:1.15;font-size:11px;font-weight:700;color:#475569;border:0;background:none;padding:0;border-radius:14px}
+ .mobile-dock svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .mobile-dock astro-island button>span {display:inline;font-size:11px}
+ .mobile-dock button>span>span {display:none}
+ body .mobile-dock:is(nav)>:is([aria-current=page],[aria-expanded=true],a:active){background:#fff1f2;color:#be1525}
+ body:not(:has(aside[aria-label="Admin Control Bar"])) #manage-toggle {display:none}
+ body aside[aria-label="Admin Control Bar"] {display:none;bottom:var(--dock);z-index:52;box-shadow:0 -8px 24px #0002}
+ body.tools-open aside[aria-label="Admin Control Bar"] {display:block}
+ aside[aria-label="Admin Control Bar"]>div:first-child {display:flex}
+ aside[aria-label="Admin Control Bar"]>div:nth-child(2){display:none}
+ aside[aria-label="Admin Control Bar"]>div:first-child>div:first-child {flex-wrap:wrap}
+ aside[aria-label="Admin Control Bar"] :is(button,a){min-height:42px}
+ html:root body #sticky-buy-bar {bottom:var(--dock)!important}
+ body:has(#sticky-buy-bar.is-visible) footer {padding-bottom:90px}
+ body #trending-products-grid,body .grid:has(>.tyrelink-product-card){grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))!important}
+ body .tyrelink-product-card {min-width:0;height:auto;gap:10px;padding:10px}
+ body .tyrelink-product-card h3 {font-size:14px;overflow-wrap:anywhere}
+ body .tyrelink-product-card .product-image-stage {width:clamp(86px,26vw,116px)}
+ body .tyrelink-product-card .admin-edit-badge {min-height:32px}
+ .tyrelink-admin-edit-mode .catalog-tax-row {min-height:32px;padding-right:56px}
+ body .brand-journey,body .brand-stage,body .brand-field {position:static;height:auto;min-height:0;max-height:none;overflow:visible}
+ body .brand-journey {padding:32px 16px}
+ body .brand-stage {padding:0}
+ body .brand-field {display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin-top:20px}
+ body .brand-field .floating-brand {position:static;transform:none!important;width:100%;height:60px;animation:none}
+ body .brand-scroll-note,body .brand-pause {display:none}
+ #cinematic-showcase,#cinema-stage,#cinema-frame {height:auto!important;min-height:0!important;position:relative!important;top:auto!important;transform:none!important;width:100%!important;padding:0}
+ #cinema-stage #cinema-frame {aspect-ratio:16/9;inset:auto!important}
+ .mobile-manager {padding:16px 12px 40px}
+ .mobile-manager :is(div,form,label),body .fixed.inset-0 form {min-width:0}
+ .mobile-manager :is(button,a),body .fixed.inset-0 form button {min-height:42px}
+ body :is(input:not([type=checkbox],[type=radio],[type=range]),textarea),.mobile-manager select {font-size:16px;max-width:100%}
+ .mobile-manager .stock-list thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .mobile-manager .stock-list,.stock-list tbody {display:block;width:100%}
+ .mobile-manager .stock-list tbody tr {display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:8px}
+ .mobile-manager .stock-list td {min-width:0;padding:4px;overflow-wrap:anywhere}
+ .stock-list td:nth-child(2),.stock-list td:last-child {grid-column:1/-1}
+ .stock-list td:first-child {grid-column:2;grid-row:1;justify-self:end}
+ .stock-list td:nth-child(6){grid-column:1;grid-row:1}
+ .stock-list td:nth-child(3)::before {content:"Price (Rs.)"}
+ .stock-list td:nth-child(4)::before {content:"Stock"}
+ .stock-list td:nth-child(5)::before {content:"Batch / DOT"}
+ .stock-list td::before {display:block;color:#cbd5e1;margin-bottom:5px}
+ .stock-list td input:not([type=checkbox]) {width:100%;min-height:44px}
+}
+@media(max-width:639px){
+ #site-header .store-nav {grid-template-columns:1fr auto;grid-template-areas:"logo menu" "search search"}
+ #site-header .store-nav--no-search {grid-template-areas:"logo menu"}
+ #site-header:has(.store-search:not(.store-search--spacer)) {position:relative}
+ body .legacy-heading {flex-wrap:wrap;align-items:start}
+ body .customer-reviews .review-grid {display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:14px}
+ body .review-grid .review-story {flex:0 0 88%;scroll-snap-align:start}
+ body .fixed.inset-0>div:not(.absolute,.cart-panel) {max-width:100%;max-height:96dvh}
+ .mobile-manager .grid.grid-cols-2 {grid-template-columns:1fr}
+ .mobile-manager .flex.justify-between {flex-wrap:wrap;gap:8px}
+}
+@media(max-width:1023px){
+ body .home-order,body .home-trust {overflow-x:clip}
+ body .home-trust .trust-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.manager-switch {display:none}
+@media(max-width:1023px){
+ .mobile-manager nav[aria-label="Merchant console sections"] {display:none}
+ .manager-switch {display:grid;gap:6px;color:#cbd5e1;font-size:13px;font-weight:700}
+ .manager-switch select {width:100%;background:#18181b;color:white;border:1px solid #475569;border-radius:12px;padding:12px;min-height:48px}
+ .mobile-manager header {padding:16px}
+ .mobile-manager header>div:first-child>div {flex-wrap:wrap}
+ .mobile-manager .stock-list td:last-child>div {flex-wrap:wrap}
+ #site-header .store-mobile .store-panel {position:fixed;inset:auto 10px calc(var(--dock) + 8px);width:auto;max-height:calc(100dvh - var(--dock) - 32px);overscroll-behavior:contain;border-radius:20px;padding:12px;box-shadow:0 0 0 100vmax #0f172a55}
+ #site-header:has(.store-mobile[open]) {z-index:55}
+ #site-header .store-panel :is(a,summary) {font-size:15px;min-height:48px}
+ #site-header .store-mobile-categories[open] {background:#f1f5f9;border-radius:12px}
+ body .mobile-dock:is(nav)>a[aria-current=location] {color:#be1525;background:#fff1f2}
+ body .fixed.inset-0>.cart-panel {max-height:100dvh;padding-bottom:env(safe-area-inset-bottom);background:white}
+ .cart-panel button {min-height:42px}
+ body.tools-open #sticky-buy-bar {visibility:hidden}
+ .product-detail :is(.pd-summary,.pd-specs-col,.pd-related-grid a) {min-width:0;overflow-wrap:anywhere}
+ .product-detail .pd-specs>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;font-size:14px}
+ .pd-specs dd {text-align:right}
+ .product-detail .product-utilities {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .product-detail .product-utilities>* {display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:6px;border-radius:10px;background:#f1f5f9;font-size:13px}
+ .product-detail .pd-summary h1 {font-size:clamp(25px,6vw,34px);line-height:1.15}
+ .product-detail .pd-description {font-size:15px;line-height:1.55}
+ .product-detail .pd-faq summary {min-height:52px}
+ #sticky-buy-bar>div {gap:8px}
+ #sticky-buy-bar button {min-height:44px;flex-shrink:0}
+ body:has(#sticky-buy-bar.is-visible) {scroll-padding-bottom:150px}
+}
+@media(max-width:380px){
+ #sticky-buy-bar img,.product-detail .pd-breadcrumb li:last-child {display:none}
+ #sticky-buy-bar>div>div>div:has(>img) {display:none}
+ .product-detail .pd-related-grid {gap:8px}
+}
+@media(max-width:1023px){
+ #site-header:has(.store-mobile[open]) #main-navbar {backdrop-filter:none;transform:none}
+ #site-header .store-mobile .store-panel {z-index:60}
+ #site-header .store-mobile .store-panel a[href*="wa.me"] {color:#047857}
+ .store-tool-tabs:is(div,nav,section) {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .store-tool-tabs button {justify-content:center;min-height:46px;padding-inline:6px}
+ .mobile-dock button:active,.mobile-dock a:active {transform:scale(.96)}
+}
