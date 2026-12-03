@@ -44,11 +44,34 @@ let productsInFlight: Promise<{ products: Product[]; isBackend: boolean }> | nul
 const productByIdCache = new Map<string, { value: Product | null; expiresAt: number }>();
 const productByIdInFlight = new Map<string, Promise<Product | null>>();
 
+const BUST_KEY = 'tyrelink:products-bust';
+
+function getCacheBustParam(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const raw = sessionStorage.getItem(BUST_KEY);
+    if (!raw) return '';
+    const ts = Number(raw);
+    if (!Number.isFinite(ts) || Date.now() - ts > 300_000) {
+      sessionStorage.removeItem(BUST_KEY);
+      return '';
+    }
+    return `?_t=${ts}`;
+  } catch {
+    return '';
+  }
+}
+
 export function invalidateProductCache(): void {
   productsCache = null;
   productsInFlight = null;
   productByIdCache.clear();
   productByIdInFlight.clear();
+  if (typeof window !== 'undefined') {
+    try {
+      sessionStorage.setItem(BUST_KEY, String(Date.now()));
+    } catch {}
+  }
 }
 
 export async function fetchProducts(): Promise<{ products: Product[]; isBackend: boolean }> {
@@ -62,7 +85,7 @@ export async function fetchProducts(): Promise<{ products: Product[]; isBackend:
 
   productsInFlight = (async () => {
     try {
-      const res = await request<{ data: Product[] }>('/v1/products', { method: 'GET' });
+      const res = await request<{ data: Product[] }>(`/v1/products${getCacheBustParam()}`, { method: 'GET' });
       if (Array.isArray(res?.data)) {
         const result = { products: res.data.map(normalize), isBackend: true };
         productsCache = { value: result, expiresAt: Date.now() + CACHE_TTL_MS };
@@ -89,7 +112,7 @@ export async function fetchProductById(idOrSlug: string): Promise<Product | null
 
   const job = (async () => {
     try {
-      const p = await request<Product>(`/v1/products/${encodeURIComponent(idOrSlug)}`, { method: 'GET' });
+      const p = await request<Product>(`/v1/products/${encodeURIComponent(idOrSlug)}${getCacheBustParam()}`, { method: 'GET' });
       if (p?.id) {
         const norm = normalize(p);
         productByIdCache.set(idOrSlug, { value: norm, expiresAt: Date.now() + CACHE_TTL_MS });
