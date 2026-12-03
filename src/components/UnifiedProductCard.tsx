@@ -16,6 +16,7 @@ interface UnifiedProductCardProps {
   payzyAmount?: number;
   extraClassName?: string;
   style?: React.CSSProperties;
+  expandOnHover?: boolean;
 }
 
 export default function UnifiedProductCard({
@@ -30,6 +31,7 @@ export default function UnifiedProductCard({
   payzyAmount: payzyAmountProp,
   extraClassName = '',
   style,
+  expandOnHover = false,
 }: UnifiedProductCardProps) {
   const [added, setAdded] = useState(false);
 
@@ -56,6 +58,10 @@ export default function UnifiedProductCard({
   const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
   const isOutOfStock = product.stockCount === 0;
 
+  const specPills = Object.entries(product.specs || {})
+    .filter(([k, v]) => v && !/^(tyre size|size|rim size|vehicle)$/i.test(k))
+    .slice(0, 2);
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -79,7 +85,7 @@ export default function UnifiedProductCard({
         window.location.href = `/product/${product.slug}`;
       }}
       style={style}
-      className={`product-card tyrelink-product-card bg-white w-full flex flex-row items-stretch p-3 gap-3 group relative text-left rounded-2xl border border-slate-200 hover:border-[#e31b23]/70 transition-all duration-300 hover:-translate-y-1 overflow-hidden cursor-pointer select-none shadow-sm hover:shadow-xl ${extraClassName}`}
+      className={`product-card tyrelink-product-card bg-white w-full flex flex-row items-stretch p-3 gap-3 group relative text-left rounded-2xl border border-slate-200 hover:border-[#e31b23]/70 transition-all duration-300 hover:-translate-y-1 overflow-hidden cursor-pointer select-none shadow-sm hover:shadow-xl ${expandOnHover ? 'catalog-hover-card' : ''} ${extraClassName}`}
     >
       {/* Admin Quick Edit Button */}
       <button
@@ -98,7 +104,7 @@ export default function UnifiedProductCard({
       {/* Left Side: Product Image Stage */}
       <a
         href={`/product/${product.slug}`}
-        className="product-image-stage relative w-[104px] sm:w-[116px] rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center p-2 bg-[#f5f5f1] shrink-0"
+        className={`product-image-stage relative w-[104px] sm:w-[116px] rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center p-2 bg-[#f5f5f1] shrink-0 ${expandOnHover ? 'catalog-hover-stage' : ''}`}
       >
         <img
           src={product.featuredImage}
@@ -128,7 +134,7 @@ export default function UnifiedProductCard({
       </a>
 
       {/* Right Side: Details, Meta, Price & Cart Action */}
-      <div className="flex-1 flex flex-col justify-between min-w-0">
+      <div className={`flex-1 flex flex-col justify-between min-w-0 ${expandOnHover ? 'catalog-hover-body' : ''}`}>
         <div>
           <div className="flex items-center gap-1.5 mb-1.5 flex-nowrap pr-12">
             <span className="taxonomy-product-mark taxonomy-product-logo" title={product.brand}>
@@ -157,14 +163,24 @@ export default function UnifiedProductCard({
 
           <div className="flex items-center gap-1.5 mt-1 text-[10.5px] text-slate-500 font-medium truncate">
             <span
-              className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${
-                isOutOfStock ? 'bg-amber-500' : 'bg-emerald-500'
-              }`}
+              className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${isOutOfStock ? 'bg-amber-500' : 'bg-emerald-500'
+                }`}
             />
             <span className="truncate">
               {isOutOfStock ? 'On Request' : 'In Stock'} · {vehicleFit || catLabel}
             </span>
           </div>
+
+          {expandOnHover && (
+            <div className="catalog-hover-specs">
+              {specPills.map(([key, val]) => (
+                <span key={key} className="catalog-hover-spec-pill">
+                  {val}
+                </span>
+              ))}
+              <span className="catalog-hover-spec-pill catalog-hover-spec-cod">Islandwide COD</span>
+            </div>
+          )}
         </div>
 
         <div className="pt-2 mt-2 border-t border-slate-100 flex items-end justify-between gap-2">
@@ -222,11 +238,10 @@ export default function UnifiedProductCard({
             onClick={handleAddToCart}
             aria-label={`Add ${product.title} to cart`}
             title={added ? 'Added to cart' : 'Add to cart'}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs ${
-              added
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs ${added
                 ? 'bg-emerald-600 text-white'
                 : 'bg-[#e31b23] hover:bg-red-700 text-white active:scale-95 hover:scale-105'
-            }`}
+              }`}
           >
             {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
           </button>

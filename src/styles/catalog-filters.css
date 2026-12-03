@@ -336,5 +336,132 @@
 
 @media (min-width: 1200px) {
   .catalog-category-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .85rem; }
-  .catalog-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+  .catalog-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; align-items: start; }
+}
+
+.catalog-masonry-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.catalog-hover-specs {
+  display: none;
+}
+
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .catalog-product-grid .catalog-hover-card.tyrelink-product-card {
+    position: relative;
+    height: 140px !important;
+    min-height: 140px !important;
+    padding: 12px !important;
+    transition:
+      height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      min-height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 360ms ease,
+      border-color 300ms ease,
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    will-change: height;
+  }
+
+  .catalog-product-grid .catalog-hover-card.tyrelink-product-card:hover {
+    height: var(--catalog-card-size, 360px) !important;
+    min-height: var(--catalog-card-size, 360px) !important;
+    transform: translateY(-2px) !important;
+    z-index: 20;
+    border-color: rgba(227, 27, 35, 0.65) !important;
+    box-shadow: 0 22px 44px -14px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(227, 27, 35, 0.12) !important;
+  }
+
+  .catalog-product-grid .catalog-hover-card .catalog-hover-stage.product-image-stage {
+    position: absolute !important;
+    top: 12px;
+    left: 12px;
+    width: 112px !important;
+    min-width: 112px !important;
+    height: 116px !important;
+    min-height: 116px !important;
+    transition:
+      width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      min-height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 300ms ease !important;
+    z-index: 2;
+  }
+
+  .catalog-product-grid .catalog-hover-card:hover .catalog-hover-stage.product-image-stage {
+    width: calc(100% - 24px) !important;
+    height: calc(var(--catalog-card-size, 360px) * 0.54) !important;
+    min-height: calc(var(--catalog-card-size, 360px) * 0.54) !important;
+  }
+
+  .catalog-product-grid .catalog-hover-card .catalog-hover-stage img {
+    max-height: 100% !important;
+    transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  .catalog-product-grid .catalog-hover-card:hover .catalog-hover-stage img {
+    transform: scale(1.06);
+  }
+
+  .catalog-product-grid .catalog-hover-card .catalog-hover-body {
+    width: 100%;
+    padding-left: 124px;
+    padding-top: 0;
+    transition:
+      padding-left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      padding-top 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .catalog-product-grid .catalog-hover-card:hover .catalog-hover-body {
+    padding-left: 0;
+    padding-top: calc(var(--catalog-card-size, 360px) * 0.54 + 10px);
+  }
+
+  .catalog-product-grid .catalog-hover-card .catalog-hover-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(4px);
+    transition:
+      max-height 320ms ease,
+      opacity 320ms ease 80ms,
+      transform 320ms ease 80ms;
+  }
+
+  .catalog-product-grid .catalog-hover-card:hover .catalog-hover-specs {
+    max-height: 28px;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .catalog-hover-spec-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  .catalog-hover-spec-cod {
+    background: #ecfdf5;
+    color: #047857;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-product-grid .catalog-hover-card.tyrelink-product-card,
+  .catalog-product-grid .catalog-hover-card .catalog-hover-stage.product-image-stage,
+  .catalog-product-grid .catalog-hover-card .catalog-hover-stage img,
+  .catalog-product-grid .catalog-hover-card .catalog-hover-body,
+  .catalog-product-grid .catalog-hover-card .catalog-hover-specs {
+    transition: none !important;
+  }
 }

@@ -78,6 +78,9 @@ export default function ProductCatalogFilter({
   const [brandsList, setBrandsList] = useState<BrandInfo[]>(() => getLiveBrands());
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(() => getLiveCategories());
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [isDesktop3Col, setIsDesktop3Col] = useState(false);
+  const [cardSquareSize, setCardSquareSize] = useState<number>(360);
 
   useEffect(() => {
     let active = true;
@@ -265,6 +268,28 @@ export default function ProductCatalogFilter({
       setIsLoadingBatch(false);
     }, 250);
   };
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)');
+    const syncLayout = () => {
+      setIsDesktop3Col(mq.matches);
+      if (gridRef.current) {
+        const w = gridRef.current.clientWidth;
+        if (w > 0) {
+          const colW = Math.round((w - 37) / 3);
+          if (colW > 200) setCardSquareSize(colW);
+        }
+      }
+    };
+    syncLayout();
+    mq.addEventListener('change', syncLayout);
+    const ro = new ResizeObserver(syncLayout);
+    if (gridRef.current) ro.observe(gridRef.current);
+    return () => {
+      mq.removeEventListener('change', syncLayout);
+      ro.disconnect();
+    };
+  }, [filteredProducts.length]);
 
   function toggleBrand(brand: string) {
     const key = getBrandKey(brand);
@@ -464,26 +489,58 @@ export default function ProductCatalogFilter({
 
           {filteredProducts.length > 0 ? (
             <div className="space-y-8">
-              <div className="catalog-product-grid">
-                {visibleProducts.map((product, idx) => {
-                  const bnpl = bnplMap[product.id];
-                  return (
-                    <UnifiedProductCard
-                      key={product.id}
-                      product={product}
-                      brandsList={brandsList}
-                      categoriesList={categoriesList}
-                      kokoEnabled={kokoEnabled}
-                      payzyEnabled={payzyEnabled}
-                      kokoCount={bnpl?.kokoCount}
-                      kokoAmount={bnpl?.kokoAmount}
-                      payzyCount={bnpl?.payzyCount}
-                      payzyAmount={bnpl?.payzyAmount}
-                      extraClassName="catalog-card animate-[fadeIn_0.45s_ease_both]"
-                      style={{ animationDelay: `${(idx % 8) * 60}ms` }}
-                    />
-                  );
-                })}
+              <div
+                ref={gridRef}
+                className={`catalog-product-grid ${isDesktop3Col ? 'catalog-product-grid-masonry' : ''}`}
+                style={{ '--catalog-card-size': `${cardSquareSize}px` } as React.CSSProperties}
+              >
+                {isDesktop3Col ? (
+                  [0, 1, 2].map((colIdx) => (
+                    <div key={colIdx} className="catalog-masonry-col">
+                      {visibleProducts.map((product, idx) => {
+                        if (idx % 3 !== colIdx) return null;
+                        const bnpl = bnplMap[product.id];
+                        return (
+                          <UnifiedProductCard
+                            key={product.id}
+                            product={product}
+                            brandsList={brandsList}
+                            categoriesList={categoriesList}
+                            kokoEnabled={kokoEnabled}
+                            payzyEnabled={payzyEnabled}
+                            kokoCount={bnpl?.kokoCount}
+                            kokoAmount={bnpl?.kokoAmount}
+                            payzyCount={bnpl?.payzyCount}
+                            payzyAmount={bnpl?.payzyAmount}
+                            expandOnHover
+                            extraClassName="catalog-card animate-[fadeIn_0.45s_ease_both]"
+                            style={{ animationDelay: `${(idx % 8) * 60}ms` }}
+                          />
+                        );
+                      })}
+                    </div>
+                  ))
+                ) : (
+                  visibleProducts.map((product, idx) => {
+                    const bnpl = bnplMap[product.id];
+                    return (
+                      <UnifiedProductCard
+                        key={product.id}
+                        product={product}
+                        brandsList={brandsList}
+                        categoriesList={categoriesList}
+                        kokoEnabled={kokoEnabled}
+                        payzyEnabled={payzyEnabled}
+                        kokoCount={bnpl?.kokoCount}
+                        kokoAmount={bnpl?.kokoAmount}
+                        payzyCount={bnpl?.payzyCount}
+                        payzyAmount={bnpl?.payzyAmount}
+                        extraClassName="catalog-card animate-[fadeIn_0.45s_ease_both]"
+                        style={{ animationDelay: `${(idx % 8) * 60}ms` }}
+                      />
+                    );
+                  })
+                )}
 
                 {/* Skeletons rendered during batch loading */}
                 {isLoadingBatch && (
