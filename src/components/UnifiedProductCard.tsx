@@ -100,13 +100,13 @@ export default function UnifiedProductCard({
       {/* Left Side: Product Image Stage */}
       <a
         href={`/product/${product.slug}`}
-        className={`product-image-stage relative w-[104px] sm:w-[116px] rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center p-2 bg-[#f5f5f1] shrink-0 ${expandOnHover ? 'catalog-hover-stage' : ''}`}
+        className={`product-image-stage relative w-[126px] sm:w-[132px] rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center p-1.5 bg-[#f5f5f1] shrink-0 ${expandOnHover ? 'catalog-hover-stage' : ''}`}
       >
         <img
           src={product.featuredImage}
           alt={product.title}
           loading="lazy"
-          className="w-full h-full max-h-[108px] object-contain group-hover:scale-106 transition-transform duration-500 ease-out"
+          className="w-full h-full max-h-[120px] object-contain mix-blend-multiply group-hover:scale-106 transition-transform duration-500 ease-out"
         />
 
         <div className="absolute top-1.5 left-1.5 flex flex-col gap-1 z-10 pointer-events-none">
