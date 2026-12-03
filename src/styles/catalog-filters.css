@@ -353,8 +353,8 @@
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
   .catalog-product-grid .catalog-hover-card.tyrelink-product-card {
     position: relative;
-    height: 140px !important;
-    min-height: 140px !important;
+    height: 158px !important;
+    min-height: 158px !important;
     padding: 12px !important;
     transition:
       height 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -380,8 +380,8 @@
     left: 12px;
     width: 112px !important;
     min-width: 112px !important;
-    height: 116px !important;
-    min-height: 116px !important;
+    height: 134px !important;
+    min-height: 134px !important;
     transition:
       width 420ms cubic-bezier(0.22, 1, 0.36, 1),
       height 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -392,8 +392,8 @@
 
   .catalog-product-grid .catalog-hover-card:hover .catalog-hover-stage.product-image-stage {
     width: calc(100% - 24px) !important;
-    height: calc(var(--catalog-card-size, 360px) * 0.54) !important;
-    min-height: calc(var(--catalog-card-size, 360px) * 0.54) !important;
+    height: calc(var(--catalog-card-size, 360px) * 0.56) !important;
+    min-height: calc(var(--catalog-card-size, 360px) * 0.56) !important;
   }
 
   .catalog-product-grid .catalog-hover-card .catalog-hover-stage img {
@@ -407,6 +407,7 @@
 
   .catalog-product-grid .catalog-hover-card .catalog-hover-body {
     width: 100%;
+    height: 100%;
     padding-left: 124px;
     padding-top: 0;
     transition:
@@ -416,43 +417,23 @@
 
   .catalog-product-grid .catalog-hover-card:hover .catalog-hover-body {
     padding-left: 0;
-    padding-top: calc(var(--catalog-card-size, 360px) * 0.54 + 10px);
+    padding-top: calc(var(--catalog-card-size, 360px) * 0.56 + 12px);
   }
 
-  .catalog-product-grid .catalog-hover-card .catalog-hover-specs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 6px;
+  .catalog-product-grid .catalog-hover-card .catalog-tax-row {
+    max-height: 36px;
+    opacity: 1;
+    overflow: hidden;
+    transition:
+      max-height 260ms ease,
+      opacity 220ms ease,
+      margin-bottom 260ms ease;
+  }
+
+  .catalog-product-grid .catalog-hover-card:hover .catalog-tax-row {
     max-height: 0;
     opacity: 0;
-    overflow: hidden;
-    transform: translateY(4px);
-    transition:
-      max-height 320ms ease,
-      opacity 320ms ease 80ms,
-      transform 320ms ease 80ms;
-  }
-
-  .catalog-product-grid .catalog-hover-card:hover .catalog-hover-specs {
-    max-height: 28px;
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .catalog-hover-spec-pill {
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: #f1f5f9;
-    color: #334155;
-    white-space: nowrap;
-  }
-
-  .catalog-hover-spec-cod {
-    background: #ecfdf5;
-    color: #047857;
+    margin-bottom: 0;
   }
 }
 
@@ -461,7 +442,7 @@
   .catalog-product-grid .catalog-hover-card .catalog-hover-stage.product-image-stage,
   .catalog-product-grid .catalog-hover-card .catalog-hover-stage img,
   .catalog-product-grid .catalog-hover-card .catalog-hover-body,
-  .catalog-product-grid .catalog-hover-card .catalog-hover-specs {
+  .catalog-product-grid .catalog-hover-card .catalog-tax-row {
     transition: none !important;
   }
 }

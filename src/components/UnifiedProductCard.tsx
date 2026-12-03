@@ -58,10 +58,6 @@ export default function UnifiedProductCard({
   const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
   const isOutOfStock = product.stockCount === 0;
 
-  const specPills = Object.entries(product.specs || {})
-    .filter(([k, v]) => v && !/^(tyre size|size|rim size|vehicle)$/i.test(k))
-    .slice(0, 2);
-
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -136,7 +132,7 @@ export default function UnifiedProductCard({
       {/* Right Side: Details, Meta, Price & Cart Action */}
       <div className={`flex-1 flex flex-col justify-between min-w-0 ${expandOnHover ? 'catalog-hover-body' : ''}`}>
         <div>
-          <div className="flex items-center gap-1.5 mb-1.5 flex-nowrap pr-12">
+          <div className="catalog-tax-row flex items-center gap-1.5 mb-1.5 flex-nowrap pr-12">
             <span className="taxonomy-product-mark taxonomy-product-logo" title={product.brand}>
               {brandMeta?.image ? (
                 <img src={brandMeta.image} alt={product.brand} loading="lazy" />
@@ -170,17 +166,6 @@ export default function UnifiedProductCard({
               {isOutOfStock ? 'On Request' : 'In Stock'} · {vehicleFit || catLabel}
             </span>
           </div>
-
-          {expandOnHover && (
-            <div className="catalog-hover-specs">
-              {specPills.map(([key, val]) => (
-                <span key={key} className="catalog-hover-spec-pill">
-                  {val}
-                </span>
-              ))}
-              <span className="catalog-hover-spec-pill catalog-hover-spec-cod">Islandwide COD</span>
-            </div>
-          )}
         </div>
 
         <div className="pt-2 mt-2 border-t border-slate-100 flex items-end justify-between gap-2">
