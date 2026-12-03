@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Zap, ShoppingBag, Check, ShieldCheck, Truck, MessageCircle, Minus, Plus, Clock, AlertTriangle } from 'lucide-react';
 import { addToCart, openCheckoutModal } from '../utils/cartStore';
+import { fetchProductById } from '../services/productService';
 import {
   getLiveProducts,
   ADMIN_EVENT_PRODUCTS,
@@ -36,6 +37,18 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
       if (found) setLiveProduct(found);
     };
     sync();
+    let active = true;
+    fetchProductById(product.id || product.slug)
+      .then((fresh) => {
+        if (active && fresh) setLiveProduct(fresh);
+      })
+      .catch(() => {});
+    const onProductSaved = (e: Event) => {
+      const saved = (e as CustomEvent<{ product?: Product }>)?.detail?.product;
+      if (saved && (saved.id === product.id || saved.slug === product.slug)) {
+        setLiveProduct(saved);
+      }
+    };
     const onUpdate = (e: Event) => {
       const list = (e as CustomEvent<Product[]>)?.detail;
       if (Array.isArray(list)) {
@@ -43,9 +56,12 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
         if (found) setLiveProduct(found);
       }
     };
+    window.addEventListener('tyrelink:product-saved', onProductSaved);
     window.addEventListener(ADMIN_EVENT_PRODUCTS, onUpdate);
     return () => {
+      active = false;
       unsubPricing();
+      window.removeEventListener('tyrelink:product-saved', onProductSaved);
       window.removeEventListener(ADMIN_EVENT_PRODUCTS, onUpdate);
     };
   }, [product.id, product.slug]);
