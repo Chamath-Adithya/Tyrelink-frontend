@@ -459,6 +459,17 @@
   }
 }
 
+@media (hover: none), (pointer: coarse) {
+  .tyrelink-product-card:hover {
+    transform: none !important;
+  }
+
+  .tyrelink-product-card:active {
+    transform: scale(0.985) !important;
+    transition: transform 120ms ease !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .catalog-product-grid .catalog-hover-card.tyrelink-product-card,
   .catalog-product-grid .catalog-hover-card .catalog-hover-stage.product-image-stage,

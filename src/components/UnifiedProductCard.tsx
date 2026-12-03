@@ -223,7 +223,7 @@ export default function UnifiedProductCard({
             onClick={handleAddToCart}
             aria-label={`Add ${product.title} to cart`}
             title={added ? 'Added to cart' : 'Add to cart'}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs ${added
+            className={`w-10 h-10 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs ${added
                 ? 'bg-emerald-600 text-white'
                 : 'bg-[#e31b23] hover:bg-red-700 text-white active:scale-95 hover:scale-105'
               }`}
