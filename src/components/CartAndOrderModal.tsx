@@ -293,11 +293,11 @@ Please confirm and dispatch my order as soon as possible. Thank you!`;
           {/* Backdrop */}
           <div
             onClick={() => setIsCartOpen(false)}
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-300"
+            className="absolute inset-0 bg-slate-950/55 backdrop-blur-md transition-opacity animate-in fade-in duration-300"
           />
 
-          <div role="dialog" aria-label="Shopping cart" className="cart-panel fixed inset-y-0 right-0 flex w-[min(100%,28rem)]">
-            <div className="w-screen max-w-md bg-white/95 backdrop-blur-2xl shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-300 border-l border-white/80">
+          <div role="dialog" aria-label="Shopping cart" className="cart-panel fixed inset-y-0 right-0 flex w-[min(86vw,26rem)] sm:w-[min(100%,28rem)]">
+            <div className="w-full bg-white/95 backdrop-blur-2xl shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-300 border-l border-white/80">
 
               {/* Drawer Header */}
               <div className="p-5 sm:p-6 border-b border-slate-100/80 flex items-center justify-between bg-white/50 backdrop-blur-md">
