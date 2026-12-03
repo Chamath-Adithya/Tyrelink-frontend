@@ -24,7 +24,7 @@ import {
   ADMIN_EVENT_PRODUCTS,
 } from '../utils/adminStore';
 import { fetchProducts } from '../services/productService';
-import { findBrandMeta, findCategoryMeta } from '../utils/taxonomyHelpers';
+import UnifiedProductCard from './UnifiedProductCard';
 import type { BrandInfo, CategoryInfo, PaymentMethodInfo, Product } from '../types';
 import '../styles/catalog-filters.css';
 
@@ -203,145 +203,16 @@ export default function HomeExploreProducts() {
 
         {/* Products Grid: Horizontal Side-to-Side Cards */}
         <div className="max-w-[1520px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {displayedProducts.map((product, idx) => {
-            const kokoCount = product.kokoInstallmentCount || product.installmentCount || 3;
-            const kokoMonthly = product.kokoInstallmentAmount || product.installmentAmount || Math.round(product.price / kokoCount);
-            const isAdded = !!addedItemIds[product.id];
-            const savings = product.originalPrice ? product.originalPrice - product.price : null;
-            const tyreSize = product.specs?.['Tyre Size'] || product.specs?.['Size'] || product.specs?.['Rim Size'] || '';
-            const vehicleFit = product.specs?.['Vehicle'] || '';
-
-            return (
-              <div
-                key={product.id}
-                onClick={(e) => {
-                  const target = e.target as HTMLElement;
-                  if (target.closest('a, button')) return;
-                  window.location.href = `/product/${product.slug}`;
-                }}
-                className="product-card tyrelink-product-card bg-white w-full min-h-[168px] flex flex-row items-stretch p-3 sm:p-3.5 gap-3 sm:gap-4 rounded-2xl border border-slate-200 hover:border-[#e31b23]/70 transition-all duration-300 hover:-translate-y-1 text-left group relative overflow-hidden cursor-pointer select-none shadow-sm hover:shadow-xl"
-              >
-                {/* Left Side: Product Image Stage */}
-                <a
-                  href={`/product/${product.slug}`}
-                  className="product-image-stage relative w-[115px] sm:w-[130px] rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center p-2.5 cursor-pointer bg-[#f5f5f1] shrink-0"
-                >
-                  <img
-                    src={product.featuredImage}
-                    alt={product.title}
-                    loading="lazy"
-                    className="w-full h-full max-h-[120px] object-contain group-hover:scale-106 transition-transform duration-500 ease-out"
-                  />
-
-                  {/* Top Left Discount Badges */}
-                  <div className="absolute top-1.5 left-1.5 flex flex-col gap-1 z-10 pointer-events-none">
-                    {product.isFlashDeal && product.flashDealDiscount && (
-                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-[#e31b23] text-white shadow-sm">
-                        -{product.flashDealDiscount}%
-                      </span>
-                    )}
-                    {savings && savings > 0 && !product.isFlashDeal && (
-                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white shadow-sm">
-                        Save Rs. {savings.toLocaleString('en-US')}
-                      </span>
-                    )}
-                  </div>
-                  {tyreSize && (
-                    <span className="absolute bottom-1.5 left-1.5 z-10 pointer-events-none px-1.5 py-0.5 rounded-md bg-slate-900/85 text-white text-[9px] font-mono font-bold shadow-xs">
-                      {tyreSize}
-                    </span>
-                  )}
-                </a>
-
-                {/* Right Side: Details, Price & Add to Cart */}
-                <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
-                  <div>
-                    {/* Brand & Category Badges + Spec Strip */}
-                    {(() => {
-                      const brandMeta = findBrandMeta(brandsList, product.brand);
-                      const catMeta = findCategoryMeta(categoriesList, product.category);
-                      const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
-                      return (
-                        <div className="flex items-center gap-1.5 mb-2 flex-nowrap">
-                          <span className="taxonomy-product-mark taxonomy-product-logo" title={product.brand}>
-                            {brandMeta?.image ? (
-                              <img src={brandMeta.image} alt={product.brand} loading="lazy" />
-                            ) : (
-                              <span className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wide truncate">{product.brand}</span>
-                            )}
-                          </span>
-                          <span className="taxonomy-product-mark taxonomy-product-photo" title={catLabel}>
-                            {catMeta?.image ? (
-                              <img src={catMeta.image} alt={catLabel} loading="lazy" />
-                            ) : (
-                              <span className="text-[10px] font-bold text-slate-600 truncate">{catLabel}</span>
-                            )}
-                          </span>
-                        </div>
-                      );
-                    })()}
-
-                    {/* Title */}
-                    <a
-                      href={`/product/${product.slug}`}
-                      className="block text-sm sm:text-[15px] font-extrabold text-slate-900 line-clamp-2 hover:text-brand-600 transition-colors leading-snug font-sans"
-                    >
-                      {product.title}
-                    </a>
-                  </div>
-
-                  {/* Price & Compact Add to Cart Button */}
-                  <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-end justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-1.5 flex-wrap">
-                        <span className="text-base sm:text-lg font-black text-[#e31b23] font-display tracking-tight leading-none">
-                          Rs. {product.price.toLocaleString('en-US')}
-                        </span>
-                        {product.originalPrice && (
-                          <span className="text-[10px] text-slate-400 line-through font-mono shrink-0">
-                            Rs. {product.originalPrice.toLocaleString('en-US')}
-                          </span>
-                        )}
-                      </div>
-
-                      {(kokoEnabled || payzyEnabled) && (
-                      <div className="flex items-center gap-1 text-[9px] text-slate-500 font-medium truncate mt-1">
-                        <span className="truncate">
-                          or {kokoEnabled ? '3×' : '4×'} <b className="text-slate-800 font-mono font-bold">Rs. {(kokoEnabled ? kokoMonthly : Math.round(product.price / (product.payzyInstallmentCount || 4))).toLocaleString('en-US')}</b>
-                        </span>
-                        <div className="flex items-center gap-0.5 shrink-0">
-                          {kokoEnabled && (
-                          <a href="https://paykoko.com/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with Koko">
-                            <img src="/images/payments/koko-logo.png" alt="Koko" className="h-2.5 object-contain" />
-                          </a>
-                          )}
-                          {kokoEnabled && payzyEnabled && <span className="text-slate-300 text-[9px]">/</span>}
-                          {payzyEnabled && (
-                          <a href="https://payzy.lk/" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title="Pay with PayZy">
-                            <img src="/images/payments/payzy-logo.png" alt="PayZy" className="h-2 object-contain" />
-                          </a>
-                          )}
-                        </div>
-                      </div>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={(e) => handleQuickAddToCart(e, product)}
-                      aria-label={`Add ${product.title} to cart`}
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs ${isAdded
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-[#e31b23] hover:bg-red-700 text-white active:scale-95 hover:scale-105'
-                        }`}
-                    >
-                      {isAdded ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {displayedProducts.map((product) => (
+            <UnifiedProductCard
+              key={product.id}
+              product={product}
+              brandsList={brandsList}
+              categoriesList={categoriesList}
+              kokoEnabled={kokoEnabled}
+              payzyEnabled={payzyEnabled}
+            />
+          ))}
         </div>
 
         {/* Editorial Storefront Discovery Portal Banner */}
