@@ -50,7 +50,7 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
     };
   }, [product.id, product.slug]);
 
-  const isPriceHidden = Boolean(liveProduct.priceOnRequest) || pricingConfig.priceOnRequestMode === 'hidden';
+  const isPriceHidden = Boolean(liveProduct.priceOnRequest) || Number(liveProduct.price) <= 0 || pricingConfig.priceOnRequestMode === 'hidden';
   const isIndicative = !isPriceHidden && pricingConfig.priceOnRequestMode === 'indicative';
 
   useEffect(() => {

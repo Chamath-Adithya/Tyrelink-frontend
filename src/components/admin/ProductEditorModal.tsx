@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { invalidateProductCache } from '../../services/productService';
 import {
   X,
   Plus,
@@ -303,6 +304,7 @@ export default function ProductEditorModal({
 
         const result = await saveSingleProduct(updatedProduct, false);
         if (!result.success) throw new Error(result.error);
+        invalidateProductCache();
         window.dispatchEvent(new CustomEvent('tyrelink:product-saved', { detail: { product: result.product || updatedProduct } }));
       } else {
         const slug = generateSlug(title);
@@ -348,6 +350,7 @@ export default function ProductEditorModal({
 
         const result = await saveSingleProduct(newProduct, true);
         if (!result.success) throw new Error(result.error);
+        invalidateProductCache();
         if (result.product) {
           window.dispatchEvent(new CustomEvent('tyrelink:product-saved', { detail: { product: result.product } }));
         }
