@@ -123,7 +123,6 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
     <div class="order-media reveal-right relative">
       <button type="button" data-edit-section="whatsappOrder" class="hs-admin-edit hidden absolute top-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-[#e31b23] text-white text-[11px] font-bold shadow-lg cursor-pointer">✎ Edit Images</button>
       <div class="order-images" data-wo="images" aria-hidden="true">{whatsappOrder.images.map((image, i) => <img src={image} alt="" loading="lazy" style={`--delay:${i * 5}s`} />)}</div>
-      <button type="button" hidden class="order-pause" aria-pressed="false">Pause images</button>
     </div>
   </div>
 </section>
@@ -246,15 +245,6 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
     }, {threshold: 0.12});
     closingElements.forEach(el => { el.classList.add('motion-ready'); observer.observe(el); });
   }
-  const toggle = document.querySelector<HTMLButtonElement>('.order-pause');
-  if (toggle) {
-    toggle.hidden = false;
-    toggle.addEventListener('click', () => {
-      const paused = toggle.closest('.order-media')?.classList.toggle('is-paused') ?? false;
-      toggle.setAttribute('aria-pressed', String(paused));
-    });
-  }
-
   import { getLiveHomeSections, syncHomeSectionsFromApi } from '../utils/adminStore';
 
   function applyClosingConfig(cfg: any) {
@@ -411,8 +401,7 @@ const orderUrl = business.whatsapp + '?text=' + encodeURIComponent('Hi Tyrelink,
   .home-order{background:#edece7}.order-inner{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,80px);align-items:center}
   .order-copy a{margin-top:24px}.order-images{display:grid;background:#fbfaf7;aspect-ratio:4/3;overflow:hidden}
   .order-images :global(img){grid-area:1/1;min-height:0;width:100%;height:100%;object-fit:contain;padding:24px;mix-blend-mode:multiply;opacity:0;animation:order-image 15s infinite both;animation-delay:var(--delay)}
-  .order-pause{font-size:12px;text-decoration:underline;margin-top:8px;padding:6px;color:#424850}.is-paused :global(img){animation-play-state:paused}
   @keyframes order-image{0%{opacity:0;transform:scale(.98)} 5%,32%{opacity:1} 37%,100%{opacity:0} 37%{transform:scale(1.04)}}
   @media(max-width:700px){.benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.order-inner{grid-template-columns:1fr}}
-  @media(prefers-reduced-motion:reduce){.order-images :global(img){animation:none;opacity:0}.order-images :global(img:first-child){opacity:1}.order-pause{display:none}}
+  @media(prefers-reduced-motion:reduce){.order-images :global(img){animation:none;opacity:0}.order-images :global(img:first-child){opacity:1}}
 </style>

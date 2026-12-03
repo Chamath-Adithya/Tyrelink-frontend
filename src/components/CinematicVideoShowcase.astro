@@ -61,7 +61,6 @@
       frame!.style.height = `${startHeight + (vh - startHeight) * ease}px`;
       frame!.style.maxHeight = '100vh';
       frame!.style.borderRadius = `${24 * (1 - ease)}px`;
-      section!.style.backgroundColor = `rgba(11, 11, 13, ${(ease * 0.96).toFixed(3)})`;
       const overlap = !next ? 0 : clamp((vh - next.getBoundingClientRect().top) / vh);
       video!.style.filter = `blur(${overlap * 14}px)`;
       if (scrim) scrim.style.opacity = String(overlap * .55);
@@ -98,7 +97,6 @@
     position: relative;
     height: 210vh; /* Scroll track distance for smooth expansion */
     background: transparent;
-    transition: background-color 150ms linear;
     z-index: 15;
   }
 
