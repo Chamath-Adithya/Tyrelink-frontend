@@ -72,7 +72,7 @@ export default function ProductCatalogFilter({
   const [urlReady, setUrlReady] = useState(false);
   const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
   const [isLoadingBatch, setIsLoadingBatch] = useState(false);
-  const [products, setProducts] = useState<Product[]>(productsData as Product[]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>(() => getLivePaymentMethods());
   const [brandsList, setBrandsList] = useState<BrandInfo[]>(() => getLiveBrands());
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(() => getLiveCategories());

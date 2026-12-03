@@ -8,7 +8,6 @@ import HeroCarousel from '../components/HeroCarousel';
 import HeroRaceFilm from '../components/HeroRaceFilm.astro';
 import HeroTyreFinder from '../components/HeroTyreFinder';
 import CategoryStrip from '../components/CategoryStrip.astro';
-import ProductCard from '../components/ProductCard.astro';
 import ProductCarousel from '../components/ProductCarousel';
 import HomeExploreProducts from '../components/HomeExploreProducts';
 import HomeClosing from '../components/HomeClosing.astro';
@@ -71,11 +70,11 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
   <div id="flash-deals-sticky-wrapper" class="relative md:sticky md:top-[var(--header-height,98px)] transition-[top] duration-300 ease-out z-10 w-full overflow-hidden">
     <div id="flash-deals-blur-stage" class="w-full will-change-transform will-change-[filter,opacity] transition-all duration-75">
       <ProductCarousel 
-        client:visible 
+        client:load 
         title="Today's Flash Deals" 
         sinhalaTitle="Limited-time offers on popular tyres & tools"
         badge="FLASH DEALS"
-        products={flashDeals}
+        products={[]}
         countdownTimer="04h : 35m : 22s"
       />
     </div>
@@ -149,14 +148,9 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
           </div>
         </div>
 
-        <!-- Product grid: Horizontal Side-to-Side cards in 4-column layout (matching Mata Best Deals) -->
-        <div class="max-w-[1520px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 stagger-children">
-          {bestSellers.slice(0, 4).map((prod, i) => (
-            <div class="w-full flex reveal-scale" style={`transition-delay: ${i * 70}ms`}>
-              <ProductCard product={prod} />
-            </div>
-          ))}
-        </div>
+        <!-- Product grid: Populated dynamically from live API catalog (no dummy flash) -->
+        <div id="trending-products-grid" class="max-w-[1520px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 stagger-children"></div>
+        <p id="trending-empty-note" class="hidden text-center text-xs text-slate-400 py-8">No trending products listed yet.</p>
       </section>
 
     </div>
@@ -167,7 +161,7 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
     class="w-full relative z-10 border-t border-slate-200/80 bg-transparent"
   >
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-6">
-        <HomeExploreProducts client:visible />
+        <HomeExploreProducts client:load />
       </div>
 
       <LegacyCollections />
@@ -268,15 +262,36 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
 
   async function syncTrendingVisibility() {
     const trendingEl = document.getElementById('trending-stacking-section');
-    if (!trendingEl) return;
+    const grid = document.getElementById('trending-products-grid');
+    if (!trendingEl || !grid) return;
     try {
       const res = await fetch('/api/v1/products');
       if (!res.ok) return;
       const json = await res.json();
       const list = Array.isArray(json?.data) ? json.data : Array.isArray(json?.products) ? json.products : null;
       if (Array.isArray(list)) {
-        const featured = list.filter((p) => p?.isFeatured || p?.is_featured);
+        const featured = list.filter((p) => p?.isBestSeller || p?.is_best_seller || p?.isFeatured || p?.is_featured).slice(0, 4);
         trendingEl.style.display = list.length === 0 || featured.length === 0 ? 'none' : '';
+        grid.textContent = '';
+        featured.forEach((p) => {
+          const card = document.createElement('a');
+          card.href = `/product/${p.slug || p.id}`;
+          card.className = 'rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3 hover:border-brand-500/60 transition-colors';
+          const img = document.createElement('img');
+          img.src = p.featuredImage || (Array.isArray(p.images) && p.images[0]) || '/hero-tyre.png';
+          img.alt = p.title || p.name || '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.className = 'w-full h-44 object-contain rounded-xl bg-white p-2';
+          const title = document.createElement('h3');
+          title.className = 'text-sm font-bold text-white line-clamp-2';
+          title.textContent = p.title || p.name || '';
+          const price = document.createElement('p');
+          price.className = 'text-sm font-black text-brand-400 mt-auto';
+          price.textContent = p.price ? `Rs. ${Number(p.price).toLocaleString('en-US')}` : 'Ask for price';
+          card.append(img, title, price);
+          grid.appendChild(card);
+        });
       }
     } catch {}
   }

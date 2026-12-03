@@ -33,7 +33,7 @@ export default function ProductCarousel({
   badge = 'FLASH DEALS',
   products: initialProducts,
 }: ProductCarouselProps) {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);

@@ -45,7 +45,7 @@ export default function HomeExploreProducts() {
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodInfo[]>([]);
   const [brandsList, setBrandsList] = useState<BrandInfo[]>([]);
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(categoriesData as CategoryInfo[]);
-  const [allProducts, setAllProducts] = useState<Product[]>((productsData as unknown) as Product[]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     setPaymentMethods(getLivePaymentMethods());
