@@ -5,6 +5,7 @@ import categories from '@catalog/categories';
 import { business } from '../data/business';
 
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const hideTopSearch = path === '/shop' || path.startsWith('/category/');
 const links = [
   { href: '/', text: 'Home' },
   { href: '/shop/', text: 'Shop' },
@@ -23,11 +24,15 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
     </div>
   </div>
   <div id="main-navbar" class="main-navbar-container">
-    <div class="store-header-width store-nav">
+    <div class:list={['store-header-width store-nav', hideTopSearch && 'store-nav--no-search']}>
       <a class="store-logo" href="/" aria-label="TyreLink home">
         <img src="/branding/tyrelink-logo.png" alt="TyreLink" width="520" height="124" />
       </a>
-      <div class="store-search"><SearchBar client:load /></div>
+      {hideTopSearch ? (
+        <div class="store-search store-search--spacer" aria-hidden="true"></div>
+      ) : (
+        <div class="store-search"><SearchBar client:load /></div>
+      )}
       <nav class="store-primary" aria-label="Main navigation">
         {links.slice(0, 2).map(link => <a href={link.href} aria-current={current(link.href)}>{link.text}</a>)}
         <details class="store-categories" data-nav-disclosure>
@@ -88,6 +93,8 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
   }
   @media (max-width: 639px) {
     .store-nav { grid-template-columns: minmax(0,1fr) auto auto; grid-template-areas: 'logo cart menu' 'search search search'; }
+    .store-nav--no-search { grid-template-areas: 'logo cart menu'; }
+    .store-nav--no-search .store-search--spacer { display: none; }
     .store-logo { grid-area: logo; width: fit-content; } .store-search { grid-area: search; }
     .store-cart { grid-area: cart; } .store-mobile { grid-area: menu; }
   }
