@@ -9,6 +9,7 @@ import HeroRaceFilm from '../components/HeroRaceFilm.astro';
 import HeroTyreFinder from '../components/HeroTyreFinder';
 import CategoryStrip from '../components/CategoryStrip.astro';
 import ProductCarousel from '../components/ProductCarousel';
+import TrendingProductsGrid from '../components/TrendingProductsGrid';
 import HomeExploreProducts from '../components/HomeExploreProducts';
 import HomeClosing from '../components/HomeClosing.astro';
 import { faqs } from '../data/home-faq';
@@ -148,9 +149,8 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
           </div>
         </div>
 
-        <!-- Product grid: Populated dynamically from live API catalog (no dummy flash) -->
-        <div id="trending-products-grid" class="max-w-[1520px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 stagger-children"></div>
-        <p id="trending-empty-note" class="hidden text-center text-xs text-slate-400 py-8">No trending products listed yet.</p>
+        <!-- Product grid: Unified Tyrelink product cards populated dynamically from live API catalog -->
+        <TrendingProductsGrid client:load />
       </section>
 
     </div>
@@ -259,43 +259,6 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
     initScrollStackingAndBlur();
   }
   document.addEventListener('astro:page-load', initScrollStackingAndBlur);
-
-  import { fetchProducts } from '../services/productService';
-
-  async function syncTrendingVisibility() {
-    const trendingEl = document.getElementById('trending-stacking-section');
-    const grid = document.getElementById('trending-products-grid');
-    if (!trendingEl || !grid) return;
-    try {
-      const { products: list } = await fetchProducts();
-      if (Array.isArray(list)) {
-        const featured = list.filter((p) => p?.isBestSeller || p?.is_best_seller || p?.isFeatured || p?.is_featured).slice(0, 4);
-        trendingEl.style.display = list.length === 0 || featured.length === 0 ? 'none' : '';
-        grid.textContent = '';
-        featured.forEach((p) => {
-          const card = document.createElement('a');
-          card.href = `/product/${p.slug || p.id}`;
-          card.className = 'rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3 hover:border-brand-500/60 transition-colors';
-          const img = document.createElement('img');
-          img.src = p.featuredImage || (Array.isArray(p.images) && p.images[0]) || '/hero-tyre.png';
-          img.alt = p.title || p.name || '';
-          img.loading = 'lazy';
-          img.decoding = 'async';
-          img.className = 'w-full h-44 object-contain rounded-xl bg-white p-2';
-          const title = document.createElement('h3');
-          title.className = 'text-sm font-bold text-white line-clamp-2';
-          title.textContent = p.title || p.name || '';
-          const price = document.createElement('p');
-          price.className = 'text-sm font-black text-brand-400 mt-auto';
-          price.textContent = p.price ? `Rs. ${Number(p.price).toLocaleString('en-US')}` : 'Ask for price';
-          card.append(img, title, price);
-          grid.appendChild(card);
-        });
-      }
-    } catch {}
-  }
-  syncTrendingVisibility();
-  document.addEventListener('astro:page-load', syncTrendingVisibility);
 </script>
 <style is:global>
   .hero-finder-entrance {
