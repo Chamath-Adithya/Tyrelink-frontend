@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2, Save, X, Upload, Image as ImageIcon } from 'lucide-react';
 import type { Product } from '../../types';
 import { getAdminSession, getLiveProducts, saveSingleProduct, subscribeAdmin } from '../../utils/adminStore';
-import { fetchProductById } from '../../services/productService';
+import { fetchProductById, invalidateProductCache } from '../../services/productService';
 import { compressProductImageFile } from '../../utils/imageCompress';
 
 type ActiveField = 'title' | 'description' | 'price' | 'image' | 'specs' | null;
@@ -197,6 +197,11 @@ export default function ProductInlineEditor({
     const updated: Product = { ...liveProduct, ...patch };
     const res = await saveSingleProduct(updated, false);
     setSaving(false);
+    if (!res.success) {
+      window.alert(res.error || 'Could not save changes to server. Please check your admin login.');
+      return;
+    }
+    invalidateProductCache();
     const finalProd = res.product || updated;
     setLiveProduct(finalProd);
     if (onProductUpdated) onProductUpdated(finalProd);
