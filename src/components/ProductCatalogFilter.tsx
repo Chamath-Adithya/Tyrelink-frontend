@@ -502,7 +502,7 @@ export default function ProductCatalogFilter({
                       {/* Left Side: Product Image Stage */}
                       <a
                         href={`/product/${product.slug}`}
-                        className="product-image-stage relative w-[115px] sm:w-[130px] rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center p-2.5 bg-[#f5f5f1] shrink-0"
+                        className="product-image-stage relative w-[104px] sm:w-[122px] rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center p-2.5 bg-[#f5f5f1] shrink-0"
                       >
                         <img
                           src={product.featuredImage}
@@ -568,7 +568,7 @@ export default function ProductCatalogFilter({
                         <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-end justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline gap-1.5 flex-wrap">
-                              <span className="text-base sm:text-lg font-black text-[#e31b23] font-display tracking-tight leading-none">
+                              <span className="text-[15px] sm:text-base font-black text-[#e31b23] font-display tracking-tight leading-none whitespace-nowrap">
                                 Rs. {product.price.toLocaleString('en-US')}
                               </span>
                               {product.originalPrice && (
