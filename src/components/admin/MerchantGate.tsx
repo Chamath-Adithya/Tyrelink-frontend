@@ -24,5 +24,5 @@ export default function MerchantGate({ workspace = false, home = false }) {
       {allowed === null ? <p role="status">Checking your session…</p> : <a className="tl-button" href="/admin/">Sign in to manage the store</a>}
     </section>;
   }
-  return <Suspense fallback={null}>{workspace ? <Workspace /> : <><Toolbar />{home && <HomeEditor />}</>}</Suspense>;
+  return <Suspense fallback={null}>{workspace ? <Workspace /> : <><Toolbar /><HomeEditor /></>}</Suspense>;
 }
