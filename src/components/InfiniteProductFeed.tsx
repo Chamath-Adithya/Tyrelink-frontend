@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ArrowRight, PackagePlus, ShieldCheck, Loader2, CheckCircle2 } from 'lucide-react';
-import productsData from '@catalog/products';
+import { fetchProducts } from '../services/productService';
 import ProductCardSkeleton from './ProductCardSkeleton';
 import type { Product } from '../types';
 
@@ -11,24 +11,26 @@ interface InfiniteProductFeedProps {
 const BATCH_SIZE = 5;
 
 export default function InfiniteProductFeed({ currentProductId }: InfiniteProductFeedProps) {
-  // Initialize with non-empty list so SSR and initial client state render immediately
-  const [shuffledProducts, setShuffledProducts] = useState<Product[]>(() => {
-    return ((productsData as unknown) as Product[]).filter((p) => p.id !== currentProductId);
-  });
+  const [shuffledProducts, setShuffledProducts] = useState<Product[]>([]);
 
   const [visibleCount, setVisibleCount] = useState<number>(BATCH_SIZE);
   const [isLoadingBatch, setIsLoadingBatch] = useState<boolean>(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Randomize available products on client mount
   useEffect(() => {
-    const list = [...((productsData as unknown) as Product[])].filter((p) => p.id !== currentProductId);
-    // Fisher-Yates Fast Shuffle
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    setShuffledProducts(list);
+    let active = true;
+    fetchProducts()
+      .then(({ products }) => {
+        if (!active) return;
+        const list = products.filter((p) => p.id !== currentProductId && p.published !== false);
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        setShuffledProducts(list);
+      })
+      .catch(() => {});
+    return () => { active = false; };
   }, [currentProductId]);
 
   const visibleProducts = useMemo(() => {

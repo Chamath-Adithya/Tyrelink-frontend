@@ -36,7 +36,7 @@ const sizeParts = (product: Product) =>
     ?.slice(1) || [];
 
 export default function ShoppingTools() {
-  const [products, setProducts] = useState<Product[]>(() => getLiveProducts());
+  const [products, setProducts] = useState<Product[]>([]);
   const [brandsList, setBrandsList] = useState<BrandInfo[]>(() => getLiveBrands());
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(
     () => getLiveCategories() || (defaultCategories as CategoryInfo[])
@@ -63,7 +63,12 @@ export default function ShoppingTools() {
     setPaymentMethods(getLivePaymentMethods());
 
     fetchProducts().then(({ products: data }) => {
-      if (active) setProducts(data);
+      if (!active) return;
+      setProducts(data);
+      const liveIds = new Set(data.map((p) => p.id));
+      setSaved((prev) => prev.filter((id) => liveIds.has(id)));
+      setRecent((prev) => prev.filter((id) => liveIds.has(id)));
+      setCompare((prev) => prev.filter((id) => liveIds.has(id)));
     });
 
     const onProductsUpdate = (e: Event) => {
@@ -85,8 +90,7 @@ export default function ShoppingTools() {
     const query = new URLSearchParams(location.search);
     const requested = (query.get('compare') || '').split(',').filter(Boolean);
     const existing = readIds(COMPARE_KEY);
-    const validIds = new Set((productsData as Product[]).map((p) => p.id));
-    getLiveProducts().forEach((p) => validIds.add(p.id));
+    const validIds = new Set(getLiveProducts().map((p) => p.id));
 
     const merged = (requested.length > 1
       ? requested
