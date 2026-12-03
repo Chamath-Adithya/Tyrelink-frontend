@@ -154,12 +154,18 @@ export interface AboutPageSectionConfig {
   approaches: AboutApproachItem[];
 }
 
+export interface ContactGallerySlide {
+  image: string;
+  caption: string;
+}
+
 export interface ContactPageSectionConfig {
   locationTitle: string;
   address: string;
   openingHours: string;
   phones: string[];
   email: string;
+  gallery?: ContactGallerySlide[];
 }
 
 export interface FaqItemConfig {

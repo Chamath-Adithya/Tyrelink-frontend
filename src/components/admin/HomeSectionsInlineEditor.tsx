@@ -121,6 +121,10 @@ export default function HomeSectionsInlineEditor() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.contact.email.trim())) {
         return 'Enter a valid email address.';
       }
+      const gallery = draft.contact.gallery || [];
+      if (gallery.length === 0 || gallery.some((g) => !isSafeImageRef(g.image))) {
+        return 'Each showroom gallery slide needs a valid image URL or uploaded photo.';
+      }
     }
     if (activeSection === 'faq' && draft.faq) {
       if (!draft.faq.title.trim()) return 'FAQ heading cannot be empty.';
@@ -157,6 +161,10 @@ export default function HomeSectionsInlineEditor() {
             openingHours: draft.contact.openingHours.trim(),
             phones: draft.contact.phones.map((p) => p.trim()).filter(Boolean),
             email: draft.contact.email.trim(),
+            gallery: (draft.contact.gallery || []).map((g) => ({
+              image: g.image.trim(),
+              caption: (g.caption || '').trim(),
+            })).filter((g) => g.image),
           }
         : draft.contact,
     };
@@ -1142,6 +1150,96 @@ export default function HomeSectionsInlineEditor() {
                       }
                       className="p-2 rounded-lg bg-red-950/60 hover:bg-red-900 text-red-300 cursor-pointer"
                       aria-label="Remove phone"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 font-bold">Showroom Gallery Slides (Auto-optimized WebP)</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((p) => ({
+                      ...p,
+                      contact: {
+                        ...p.contact!,
+                        gallery: [
+                          ...(p.contact!.gallery || []),
+                          { image: '/images/contact/awards-showcase.webp', caption: '' },
+                        ],
+                      },
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> Add Slide
+                </button>
+              </div>
+              {(draft.contact.gallery || []).map((slide, idx) => (
+                <div key={idx} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-3">
+                  <img src={slide.image} alt={`Slide ${idx + 1}`} className="w-20 h-10 object-cover rounded bg-slate-900 shrink-0" />
+                  <input
+                    type="text"
+                    value={slide.image}
+                    onChange={(e) =>
+                      setDraft((p) => ({
+                        ...p,
+                        contact: {
+                          ...p.contact!,
+                          gallery: (p.contact!.gallery || []).map((g, i) =>
+                            i === idx ? { ...g, image: e.target.value } : g
+                          ),
+                        },
+                      }))
+                    }
+                    className="flex-1 h-8 px-2.5 rounded bg-slate-900 border border-slate-800 text-slate-300 font-mono text-[11px]"
+                  />
+                  <label className="inline-flex items-center gap-1 px-2.5 h-8 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer shrink-0">
+                    <Upload className="w-3 h-3" />
+                    <span>{uploadingKey === `ct-gal-${idx}` ? '...' : 'Upload'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/avif"
+                      className="hidden"
+                      onChange={(e) => {
+                        uploadImg(
+                          `ct-gal-${idx}`,
+                          e.target.files?.[0],
+                          (url) =>
+                            setDraft((p) => ({
+                              ...p,
+                              contact: {
+                                ...p.contact!,
+                                gallery: (p.contact!.gallery || []).map((g, i) =>
+                                  i === idx ? { ...g, image: url } : g
+                                ),
+                              },
+                            })),
+                          'hero'
+                        );
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {(draft.contact!.gallery || []).length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft((p) => ({
+                          ...p,
+                          contact: {
+                            ...p.contact!,
+                            gallery: (p.contact!.gallery || []).filter((_, i) => i !== idx),
+                          },
+                        }))
+                      }
+                      className="p-1.5 rounded bg-red-950/60 hover:bg-red-900 text-red-300 cursor-pointer"
+                      aria-label="Remove slide"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

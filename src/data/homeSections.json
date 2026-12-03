@@ -168,7 +168,17 @@
     "address": "No. 69A, Thalahagamwaduwa, Beliatta Road, Walasmulla 82450, Sri Lanka",
     "openingHours": "Daily · 8:00 am–5:00 pm",
     "phones": ["071 250 0420", "047 224 5600"],
-    "email": "tyrelinkcin@gmail.com"
+    "email": "tyrelinkcin@gmail.com",
+    "gallery": [
+      {
+        "image": "/images/contact/awards-showcase.webp",
+        "caption": "Awards & Recognition · TyreLink Walasmulla"
+      },
+      {
+        "image": "/images/contact/tyrelink-wall-logo.webp",
+        "caption": "TyreLink (PVT) Ltd · Walasmulla Showroom"
+      }
+    ]
   },
   "faq": {
     "kicker": "A little clarity",

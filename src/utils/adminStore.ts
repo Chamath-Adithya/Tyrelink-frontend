@@ -510,6 +510,7 @@ export function mergeHomeSections(raw?: Partial<HomeSectionsConfig> | null): Hom
       ...fb.contact!,
       ...(raw.contact || {}),
       phones: Array.isArray(raw.contact?.phones) && raw.contact.phones.length > 0 ? raw.contact.phones : fb.contact!.phones,
+      gallery: Array.isArray(raw.contact?.gallery) && raw.contact.gallery.length > 0 ? raw.contact.gallery : fb.contact!.gallery,
     },
     faq: {
       ...fb.faq!,

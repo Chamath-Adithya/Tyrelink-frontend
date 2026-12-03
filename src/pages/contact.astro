@@ -61,28 +61,22 @@ const formatTelHref = (p: string) => {
     <!-- Centered Showroom & Awards Showcase Slider -->
     <section class="mt-10 max-w-5xl mx-auto" aria-label="TyreLink Walasmulla Showroom Gallery">
       <div class="tl-panel !p-0 overflow-hidden relative group" data-contact-slider>
+        <button type="button" data-edit-section="contact" class="hs-admin-edit hidden absolute top-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-[#e31b23] text-white text-[11px] font-bold shadow-lg cursor-pointer">✎ Edit Gallery</button>
         <div class="relative w-full aspect-[1024/299] min-h-[180px] bg-slate-950 overflow-hidden">
-          <img
-            data-cs-slide="0"
-            src="/images/contact/awards-showcase.webp"
-            alt="TyreLink awards and industry recognition showcase in Walasmulla"
-            width="1024"
-            height="299"
-            loading="lazy"
-            decoding="async"
-            class="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out opacity-100 scale-100"
-          />
-          <img
-            data-cs-slide="1"
-            src="/images/contact/tyrelink-wall-logo.webp"
-            alt="TyreLink 3D showroom wall logo in Walasmulla"
-            width="1024"
-            height="299"
-            loading="lazy"
-            decoding="async"
-            class="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out opacity-0 scale-[1.03] pointer-events-none"
-          />
-          <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent pointer-events-none"></div>
+          <div data-cs-track class="absolute inset-0">
+            {(contact.gallery || []).map((slide, i) => (
+              <img
+                data-cs-slide={i}
+                src={slide.image}
+                alt="TyreLink Walasmulla Showroom"
+                width="1024"
+                height="299"
+                loading="lazy"
+                decoding="async"
+                class={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${i === 0 ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.03] pointer-events-none'}`}
+              />
+            ))}
+          </div>
 
           <button
             type="button"
@@ -101,17 +95,15 @@ const formatTelHref = (p: string) => {
             ›
           </button>
 
-          <div class="absolute inset-x-4 bottom-3 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#e31b23]"></span>
-              <span data-cs-caption class="text-[11px] sm:text-xs font-bold tracking-wide text-white drop-shadow">
-                Awards &amp; Recognition · TyreLink Walasmulla
-              </span>
-            </div>
-            <div class="flex items-center gap-1.5" role="tablist" aria-label="Showroom slide selector">
-              <button type="button" data-cs-dot="0" aria-label="Show slide 1" class="w-5 h-1.5 rounded-full bg-white transition-all cursor-pointer"></button>
-              <button type="button" data-cs-dot="1" aria-label="Show slide 2" class="w-2 h-1.5 rounded-full bg-white/45 hover:bg-white/75 transition-all cursor-pointer"></button>
-            </div>
+          <div data-cs-dots class="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5" role="tablist" aria-label="Showroom slide selector">
+            {(contact.gallery || []).map((_, i) => (
+              <button
+                type="button"
+                data-cs-dot={i}
+                aria-label={`Show slide ${i + 1}`}
+                class={`h-1.5 rounded-full transition-all cursor-pointer ${i === 0 ? 'w-5 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'}`}
+              ></button>
+            ))}
           </div>
         </div>
       </div>
@@ -162,52 +154,86 @@ const formatTelHref = (p: string) => {
       emailEl.textContent = c.email;
       emailEl.href = `mailto:${c.email}`;
     }
+    if (Array.isArray(c.gallery) && c.gallery.length > 0) {
+      renderContactGallery(c.gallery);
+    }
   }
 
-  applyContactConfig(getLiveHomeSections());
-  syncHomeSectionsFromApi().then(applyContactConfig).catch(() => {});
-  window.addEventListener('tyrelink:home-sections-updated', (e: any) => applyContactConfig(e.detail));
+  let galleryIdx = 0;
+  let gallerySlides: HTMLImageElement[] = [];
+  let galleryDots: HTMLButtonElement[] = [];
+
+  function showContactSlide(nextIdx: number) {
+    if (!gallerySlides.length) return;
+    galleryIdx = (nextIdx + gallerySlides.length) % gallerySlides.length;
+    gallerySlides.forEach((img, i) => {
+      const active = i === galleryIdx;
+      img.classList.toggle('opacity-100', active);
+      img.classList.toggle('scale-100', active);
+      img.classList.toggle('opacity-0', !active);
+      img.classList.toggle('scale-[1.03]', !active);
+      img.classList.toggle('pointer-events-none', !active);
+    });
+    galleryDots.forEach((dot, i) => {
+      const active = i === galleryIdx;
+      dot.classList.toggle('w-5', active);
+      dot.classList.toggle('bg-white', active);
+      dot.classList.toggle('w-2', !active);
+      dot.classList.toggle('bg-white/45', !active);
+    });
+  }
+
+  function renderContactGallery(items: Array<{ image: string; caption?: string }>) {
+    const track = document.querySelector<HTMLElement>('[data-cs-track]');
+    const dotsWrap = document.querySelector<HTMLElement>('[data-cs-dots]');
+    if (!track || !dotsWrap) return;
+    track.textContent = '';
+    dotsWrap.textContent = '';
+    gallerySlides = [];
+    galleryDots = [];
+    items.forEach((item, i) => {
+      if (!item?.image) return;
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = 'TyreLink Walasmulla Showroom';
+      img.width = 1024;
+      img.height = 299;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.className = `absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${i === 0 ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.03] pointer-events-none'}`;
+      track.appendChild(img);
+      gallerySlides.push(img);
+
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `Show slide ${i + 1}`);
+      dot.className = `h-1.5 rounded-full transition-all cursor-pointer ${i === 0 ? 'w-5 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'}`;
+      dot.addEventListener('click', () => showContactSlide(i));
+      dotsWrap.appendChild(dot);
+      galleryDots.push(dot);
+    });
+    galleryIdx = 0;
+  }
 
   const slider = document.querySelector<HTMLElement>('[data-contact-slider]');
   if (slider) {
-    const slides = Array.from(slider.querySelectorAll<HTMLImageElement>('[data-cs-slide]'));
-    const dots = Array.from(slider.querySelectorAll<HTMLButtonElement>('[data-cs-dot]'));
-    const caption = slider.querySelector<HTMLElement>('[data-cs-caption]');
-    const captions = [
-      'Awards & Recognition · TyreLink Walasmulla',
-      'TyreLink (PVT) Ltd · Walasmulla Showroom',
-    ];
-    let idx = 0;
-    const renderSlide = (nextIdx: number) => {
-      idx = (nextIdx + slides.length) % slides.length;
-      slides.forEach((img, i) => {
-        const active = i === idx;
-        img.classList.toggle('opacity-100', active);
-        img.classList.toggle('scale-100', active);
-        img.classList.toggle('opacity-0', !active);
-        img.classList.toggle('scale-[1.03]', !active);
-        img.classList.toggle('pointer-events-none', !active);
-      });
-      dots.forEach((dot, i) => {
-        const active = i === idx;
-        dot.classList.toggle('w-5', active);
-        dot.classList.toggle('bg-white', active);
-        dot.classList.toggle('w-2', !active);
-        dot.classList.toggle('bg-white/45', !active);
-      });
-      if (caption) caption.textContent = captions[idx] || '';
-    };
-    slider.querySelector('[data-cs-prev]')?.addEventListener('click', () => renderSlide(idx - 1));
-    slider.querySelector('[data-cs-next]')?.addEventListener('click', () => renderSlide(idx + 1));
-    dots.forEach((d, i) => d.addEventListener('click', () => renderSlide(i)));
+    gallerySlides = Array.from(slider.querySelectorAll<HTMLImageElement>('[data-cs-slide]'));
+    galleryDots = Array.from(slider.querySelectorAll<HTMLButtonElement>('[data-cs-dot]'));
+    slider.querySelector('[data-cs-prev]')?.addEventListener('click', () => showContactSlide(galleryIdx - 1));
+    slider.querySelector('[data-cs-next]')?.addEventListener('click', () => showContactSlide(galleryIdx + 1));
+    galleryDots.forEach((d, i) => d.addEventListener('click', () => showContactSlide(i)));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let paused = false;
     slider.addEventListener('mouseenter', () => { paused = true; });
     slider.addEventListener('mouseleave', () => { paused = false; });
     if (!reduced) {
       setInterval(() => {
-        if (!paused && !document.hidden) renderSlide(idx + 1);
+        if (!paused && !document.hidden) showContactSlide(galleryIdx + 1);
       }, 4500);
     }
   }
+
+  applyContactConfig(getLiveHomeSections());
+  syncHomeSectionsFromApi().then(applyContactConfig).catch(() => {});
+  window.addEventListener('tyrelink:home-sections-updated', (e: any) => applyContactConfig(e.detail));
 </script>
