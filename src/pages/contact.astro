@@ -57,6 +57,65 @@ const formatTelHref = (p: string) => {
         </div>
       </div>
     </section>
+
+    <!-- Centered Showroom & Awards Showcase Slider -->
+    <section class="mt-10 max-w-5xl mx-auto" aria-label="TyreLink Walasmulla Showroom Gallery">
+      <div class="tl-panel !p-0 overflow-hidden relative group" data-contact-slider>
+        <div class="relative w-full aspect-[1024/299] min-h-[180px] bg-slate-950 overflow-hidden">
+          <img
+            data-cs-slide="0"
+            src="/images/contact/awards-showcase.webp"
+            alt="TyreLink awards and industry recognition showcase in Walasmulla"
+            width="1024"
+            height="299"
+            loading="lazy"
+            decoding="async"
+            class="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out opacity-100 scale-100"
+          />
+          <img
+            data-cs-slide="1"
+            src="/images/contact/tyrelink-wall-logo.webp"
+            alt="TyreLink 3D showroom wall logo in Walasmulla"
+            width="1024"
+            height="299"
+            loading="lazy"
+            decoding="async"
+            class="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out opacity-0 scale-[1.03] pointer-events-none"
+          />
+          <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent pointer-events-none"></div>
+
+          <button
+            type="button"
+            data-cs-prev
+            aria-label="Previous showroom photo"
+            class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/60 hover:bg-slate-950/90 text-white grid place-items-center backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            data-cs-next
+            aria-label="Next showroom photo"
+            class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/60 hover:bg-slate-950/90 text-white grid place-items-center backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+          >
+            ›
+          </button>
+
+          <div class="absolute inset-x-4 bottom-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#e31b23]"></span>
+              <span data-cs-caption class="text-[11px] sm:text-xs font-bold tracking-wide text-white drop-shadow">
+                Awards &amp; Recognition · TyreLink Walasmulla
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5" role="tablist" aria-label="Showroom slide selector">
+              <button type="button" data-cs-dot="0" aria-label="Show slide 1" class="w-5 h-1.5 rounded-full bg-white transition-all cursor-pointer"></button>
+              <button type="button" data-cs-dot="1" aria-label="Show slide 2" class="w-2 h-1.5 rounded-full bg-white/45 hover:bg-white/75 transition-all cursor-pointer"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 </Layout>
 <style>
@@ -108,4 +167,47 @@ const formatTelHref = (p: string) => {
   applyContactConfig(getLiveHomeSections());
   syncHomeSectionsFromApi().then(applyContactConfig).catch(() => {});
   window.addEventListener('tyrelink:home-sections-updated', (e: any) => applyContactConfig(e.detail));
+
+  const slider = document.querySelector<HTMLElement>('[data-contact-slider]');
+  if (slider) {
+    const slides = Array.from(slider.querySelectorAll<HTMLImageElement>('[data-cs-slide]'));
+    const dots = Array.from(slider.querySelectorAll<HTMLButtonElement>('[data-cs-dot]'));
+    const caption = slider.querySelector<HTMLElement>('[data-cs-caption]');
+    const captions = [
+      'Awards & Recognition · TyreLink Walasmulla',
+      'TyreLink (PVT) Ltd · Walasmulla Showroom',
+    ];
+    let idx = 0;
+    const renderSlide = (nextIdx: number) => {
+      idx = (nextIdx + slides.length) % slides.length;
+      slides.forEach((img, i) => {
+        const active = i === idx;
+        img.classList.toggle('opacity-100', active);
+        img.classList.toggle('scale-100', active);
+        img.classList.toggle('opacity-0', !active);
+        img.classList.toggle('scale-[1.03]', !active);
+        img.classList.toggle('pointer-events-none', !active);
+      });
+      dots.forEach((dot, i) => {
+        const active = i === idx;
+        dot.classList.toggle('w-5', active);
+        dot.classList.toggle('bg-white', active);
+        dot.classList.toggle('w-2', !active);
+        dot.classList.toggle('bg-white/45', !active);
+      });
+      if (caption) caption.textContent = captions[idx] || '';
+    };
+    slider.querySelector('[data-cs-prev]')?.addEventListener('click', () => renderSlide(idx - 1));
+    slider.querySelector('[data-cs-next]')?.addEventListener('click', () => renderSlide(idx + 1));
+    dots.forEach((d, i) => d.addEventListener('click', () => renderSlide(i)));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let paused = false;
+    slider.addEventListener('mouseenter', () => { paused = true; });
+    slider.addEventListener('mouseleave', () => { paused = false; });
+    if (!reduced) {
+      setInterval(() => {
+        if (!paused && !document.hidden) renderSlide(idx + 1);
+      }, 4500);
+    }
+  }
 </script>
