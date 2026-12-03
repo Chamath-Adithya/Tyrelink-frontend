@@ -428,6 +428,7 @@ export default function ProductExperience({ product }: { product: Product }) {
         <a href={enquiry('Take a look at this product at TyreLink:')} target="_blank" rel="noreferrer">
           Share on WhatsApp ↗
         </a>
+        <a href="/tools?saved=1">View saved ↗</a>
         <a href="/tools#recent">Recently viewed ↗</a>
       </nav>
 
