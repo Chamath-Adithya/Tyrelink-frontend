@@ -932,7 +932,7 @@ export default function HomeSectionsInlineEditor() {
         {activeSection === 'about' && draft.about && (
           <div className="space-y-4">
             <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-              <span className="text-slate-400 font-bold block">Showroom Photo & Badge</span>
+              <span className="text-slate-400 font-bold block">Showroom Photo</span>
               <div className="flex flex-wrap items-center gap-3">
                 <img src={draft.about.heroImage} alt="Showroom" className="w-24 h-14 object-cover rounded-lg bg-slate-900" />
                 <input
@@ -960,15 +960,6 @@ export default function HomeSectionsInlineEditor() {
                   />
                 </label>
               </div>
-              <input
-                type="text"
-                placeholder="Badge text (e.g. Walasmulla · Since 1994)"
-                value={draft.about.heroBadge}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, about: { ...p.about!, heroBadge: e.target.value } }))
-                }
-                className="w-full h-8 px-2.5 rounded bg-slate-900 border border-slate-800 text-white"
-              />
             </div>
 
             <div className="space-y-2.5">
