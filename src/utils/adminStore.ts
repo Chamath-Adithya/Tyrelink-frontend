@@ -121,8 +121,16 @@ export async function saveSingleProduct(
     ...product,
     updatedAt: new Date().toISOString(),
   };
+  const cleanPrice = Math.max(0, Number(stampedProduct.price) || 0);
+  const cleanOrigPrice = stampedProduct.originalPrice && Number(stampedProduct.originalPrice) > cleanPrice
+    ? Number(stampedProduct.originalPrice)
+    : 0;
   const payload = {
     ...stampedProduct,
+    price: cleanPrice,
+    priceMinor: Math.round(cleanPrice * 100),
+    originalPrice: cleanOrigPrice || undefined,
+    originalPriceMinor: cleanOrigPrice ? Math.round(cleanOrigPrice * 100) : 0,
     size: stampedProduct.specs?.['Size'] || (stampedProduct as any).size || '',
   };
 
