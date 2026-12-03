@@ -325,11 +325,12 @@ export default function ProductInlineEditor({
               </button>
               <button
                 type="button"
-                disabled={saving || priceDraft < 100}
+                disabled={saving || priceDraft < 0}
                 onClick={() =>
                   savePatch({
                     price: priceDraft,
                     originalPrice: origPriceDraft > priceDraft ? origPriceDraft : undefined,
+                    priceOnRequest: priceDraft <= 0,
                   })
                 }
                 className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold flex items-center gap-1.5 cursor-pointer"
