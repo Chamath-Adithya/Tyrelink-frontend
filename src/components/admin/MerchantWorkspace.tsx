@@ -661,7 +661,7 @@ export default function MerchantWorkspace() {
                   <Plus className="w-4 h-4" />
                   <span>Add Product</span>
                 </button>
-                {products.length === 0 && (
+                {items.length === 0 && (
                   <button
                     type="button"
                     onClick={async () => {
@@ -676,8 +676,8 @@ export default function MerchantWorkspace() {
                       if (five[1]) five[1].isBestSeller = true;
                       if (five[2]) five[2].isBestSeller = true;
                       await bulkSaveProducts(five);
-                      setProducts(five);
-                      showToast('Loaded 5 preview products across all sections!');
+                      await loadAll(false);
+                      notify('Loaded 5 preview products across all sections!', 'ok');
                     }}
                     className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
