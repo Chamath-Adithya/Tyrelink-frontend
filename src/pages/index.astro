@@ -260,15 +260,14 @@ const faqData = faqs.map(([question, answer]) => ({question, answer}));
   }
   document.addEventListener('astro:page-load', initScrollStackingAndBlur);
 
+  import { fetchProducts } from '../services/productService';
+
   async function syncTrendingVisibility() {
     const trendingEl = document.getElementById('trending-stacking-section');
     const grid = document.getElementById('trending-products-grid');
     if (!trendingEl || !grid) return;
     try {
-      const res = await fetch('/api/v1/products');
-      if (!res.ok) return;
-      const json = await res.json();
-      const list = Array.isArray(json?.data) ? json.data : Array.isArray(json?.products) ? json.products : null;
+      const { products: list } = await fetchProducts();
       if (Array.isArray(list)) {
         const featured = list.filter((p) => p?.isBestSeller || p?.is_best_seller || p?.isFeatured || p?.is_featured).slice(0, 4);
         trendingEl.style.display = list.length === 0 || featured.length === 0 ? 'none' : '';

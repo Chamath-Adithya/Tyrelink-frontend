@@ -534,17 +534,32 @@ export function getLiveHomeSections(): HomeSectionsConfig {
   return fallback;
 }
 
+let homeSectionsInFlight: Promise<HomeSectionsConfig> | null = null;
+let homeSectionsCache: { value: HomeSectionsConfig; expiresAt: number } | null = null;
+
 export async function syncHomeSectionsFromApi(): Promise<HomeSectionsConfig> {
-  try {
-    const res = await request<{ data?: HomeSectionsConfig[] }>('/v1/home-sections', { method: 'GET' });
-    if (Array.isArray(res?.data) && res.data.length > 0 && res.data[0]?.accessories) {
-      const cfg = mergeHomeSections(res.data[0]);
-      localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify(cfg));
-      window.dispatchEvent(new CustomEvent(ADMIN_EVENT_HOME_SECTIONS, { detail: cfg }));
-      return cfg;
+  if (homeSectionsCache && Date.now() < homeSectionsCache.expiresAt) {
+    return homeSectionsCache.value;
+  }
+  if (homeSectionsInFlight) {
+    return homeSectionsInFlight;
+  }
+  homeSectionsInFlight = (async () => {
+    try {
+      const res = await request<{ data?: HomeSectionsConfig[] }>('/v1/home-sections', { method: 'GET' });
+      if (Array.isArray(res?.data) && res.data.length > 0 && res.data[0]?.accessories) {
+        const cfg = mergeHomeSections(res.data[0]);
+        homeSectionsCache = { value: cfg, expiresAt: Date.now() + 15_000 };
+        localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify(cfg));
+        window.dispatchEvent(new CustomEvent(ADMIN_EVENT_HOME_SECTIONS, { detail: cfg }));
+        return cfg;
+      }
+    } catch {} finally {
+      homeSectionsInFlight = null;
     }
-  } catch {}
-  return getLiveHomeSections();
+    return getLiveHomeSections();
+  })();
+  return homeSectionsInFlight;
 }
 
 export async function uploadOptimizedImage(dataUrl: string): Promise<string> {
@@ -568,6 +583,7 @@ export async function saveLiveHomeSections(cfg: HomeSectionsConfig): Promise<{ s
   }
   if (typeof window !== 'undefined') {
     try {
+      homeSectionsCache = { value: cfg, expiresAt: Date.now() + 15_000 };
       localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify(cfg));
       window.dispatchEvent(new CustomEvent(ADMIN_EVENT_HOME_SECTIONS, { detail: cfg }));
     } catch {}
