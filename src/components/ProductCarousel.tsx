@@ -143,37 +143,40 @@ export default function ProductCarousel({
     };
   }, [badge]);
 
-  // Trigger smooth dark-to-orange crossfade only after scrolling well into the section
+  // Trigger smooth dark-to-red crossfade when the section enters the viewport
+  // (re-run when visibility dependencies change so late-mounted sections still attach the observer)
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
     let timerId: ReturnType<typeof setTimeout> | null = null;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           // Smooth ignition into vivid racing red glow as user scrolls into Flash Deals
+          if (timerId) clearTimeout(timerId);
           timerId = setTimeout(() => {
             setIsRedGlow(true);
-          }, 150);
+          }, 120);
         } else {
           if (timerId) clearTimeout(timerId);
           setIsRedGlow(false);
         }
       },
       {
-        threshold: 0.05, // Low threshold ensures it triggers seamlessly on both mobile vertical layout and desktop
-        rootMargin: '0px 0px -40px 0px',
+        threshold: 0.01,
+        rootMargin: '0px 0px -20px 0px',
       }
     );
 
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
+    observer.observe(el);
 
     return () => {
       observer.disconnect();
       if (timerId) clearTimeout(timerId);
     };
-  }, []);
+  }, [badge, isLive, products.length, isAdmin]);
 
   const updateScrollState = () => {
     if (!scrollRef.current) return;
