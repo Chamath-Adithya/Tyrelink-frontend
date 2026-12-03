@@ -10,7 +10,7 @@ export const business = {
   phoneDisplay: '071 250 0420',
   landline: '+94472245600',
   landlineDisplay: '047 224 5600',
-  email: 'tyrelinkcin@gmail.com',
+  email: 'info@tyrelink.lk',
   whatsapp: 'https://wa.me/94712500420',
   address: 'No. 69A, Thalahagamwaduwa, Beliatta Road, Walasmulla 82450, Sri Lanka',
   streetAddress: 'No. 69A, Thalahagamwaduwa, Beliatta Road',
