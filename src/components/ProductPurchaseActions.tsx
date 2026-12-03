@@ -126,7 +126,7 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            <span>Price & Stock Notice</span>
+            <span>Price & Stock Notice · මිල සහ තොග දැනුම්දීම</span>
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-amber-200 text-[10px] font-bold text-slate-700">
             <Clock className="w-3 h-3 text-amber-600" />
@@ -135,6 +135,9 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
         </div>
         <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed font-medium">
           Prices, stock availability, and discounts may change without prior notice. Please contact us via WhatsApp before ordering to confirm current details — we are not liable for price changes after ordering without prior confirmation.
+        </p>
+        <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed font-medium">
+          මිල ගණන්, තොග පවතින බව සහ වට්ටම් පූර්ව දැනුම්දීමකින් තොරව වෙනස් විය හැක. ඇණවුම් කිරීමට පෙර WhatsApp හරහා වත්මන් විස්තර තහවුරු කරගන්න — පූර්ව තහවුරු කිරීමකින් තොරව ඇණවුම් කිරීමෙන් පසු සිදුවන මිල වෙනස්වීම් සඳහා අප වගකියනු නොලැබේ.
         </p>
       </div>
 

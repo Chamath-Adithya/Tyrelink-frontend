@@ -1193,9 +1193,9 @@ Please confirm and dispatch my order as soon as possible. Thank you!`;
                                       className="mt-1 w-4 h-4 accent-emerald-600 shrink-0"
                                     />
                                     <span className="leading-snug font-medium">
-                                      I understand prices may vary rapidly. If not confirmed via WhatsApp beforehand, the final price may change after ordering—you can discuss, modify, or cancel anytime without issue.{' '}
-                                      <span className="text-slate-600">
-                                        
+                                      I understand prices may vary rapidly. If not confirmed via WhatsApp beforehand, the final price may change after ordering—you can discuss, modify, or cancel anytime without issue.
+                                      <span className="block text-slate-600 mt-1">
+                                        මිල ගණන් ඉක්මනින් වෙනස් විය හැකි බව මම තේරුම් ගනිමි. ඇණවුම් කිරීමට පෙර WhatsApp හරහා තහවුරු නොකළහොත් අවසන් මිල වෙනස් විය හැක — ඔබට ඕනෑම වේලාවක සාකච්ඡා කිරීමට, වෙනස් කිරීමට හෝ අවලංගු කිරීමට හැකිය.
                                       </span>
                                     </span>
                                   </label>
