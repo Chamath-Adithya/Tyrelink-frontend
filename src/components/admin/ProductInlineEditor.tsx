@@ -96,9 +96,15 @@ export default function ProductInlineEditor({
     const priceWrap = document.querySelector<HTMLElement>('.pd-price');
     if (priceWrap) {
       const price = document.createElement('strong');
-      price.textContent = `Rs. ${Number(liveProduct.price).toLocaleString('en-US')}`;
+      const isAskPrice = Boolean(liveProduct.priceOnRequest) || Number(liveProduct.price) <= 0;
+      if (isAskPrice) {
+        price.textContent = "Call / WhatsApp for Today's Price";
+        price.style.fontSize = 'clamp(20px, 2.2vw, 28px)';
+      } else {
+        price.textContent = `Rs. ${Number(liveProduct.price).toLocaleString('en-US')}`;
+      }
       priceWrap.replaceChildren(price);
-      if (liveProduct.originalPrice && liveProduct.originalPrice > liveProduct.price) {
+      if (!isAskPrice && liveProduct.originalPrice && liveProduct.originalPrice > liveProduct.price) {
         const original = document.createElement('del');
         original.textContent = `Rs. ${Number(liveProduct.originalPrice).toLocaleString('en-US')}`;
         priceWrap.append(original);

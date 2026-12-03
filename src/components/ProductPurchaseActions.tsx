@@ -74,7 +74,7 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
     const priceStrong = document.querySelector<HTMLElement>('.pd-price strong');
     if (priceStrong) {
       if (isPriceHidden) {
-        priceStrong.textContent = "WhatsApp for Today's Price";
+        priceStrong.textContent = "Call / WhatsApp for Today's Price";
         priceStrong.style.fontSize = 'clamp(20px, 2.2vw, 28px)';
       } else if (isIndicative) {
         priceStrong.textContent = `~Rs. ${liveProduct.price.toLocaleString('en-US')}`;
