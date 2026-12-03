@@ -6,12 +6,13 @@ import { business } from '../data/business';
 
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const links = [
+  { href: '/', text: 'Home' },
   { href: '/shop/', text: 'Shop' },
   { href: '/tools/', text: 'Find & compare' },
   { href: '/about/', text: 'About' },
   { href: '/contact/', text: 'Contact' },
 ];
-const current = (href: string) => path === href.replace(/\/+$/, '') ? 'page' : undefined;
+const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? 'page' : undefined;
 ---
 
 <header id="site-header" class="store-header sticky top-0 z-50">
@@ -28,14 +29,14 @@ const current = (href: string) => path === href.replace(/\/+$/, '') ? 'page' : u
       </a>
       <div class="store-search"><SearchBar client:load /></div>
       <nav class="store-primary" aria-label="Main navigation">
-        {links.slice(0, 1).map(link => <a href={link.href} aria-current={current(link.href)}>{link.text}</a>)}
+        {links.slice(0, 2).map(link => <a href={link.href} aria-current={current(link.href)}>{link.text}</a>)}
         <details class="store-categories" data-nav-disclosure>
           <summary>Categories <span class="store-chevron" aria-hidden="true"></span></summary>
           <div class="store-panel">
             {categories.map(cat => <a href={`/category/${cat.id}/`} aria-current={current(`/category/${cat.id}/`)}>{cat.name}</a>)}
           </div>
         </details>
-        {links.slice(1).map(link => <a href={link.href} aria-current={current(link.href)}>{link.text}</a>)}
+        {links.slice(2).map(link => <a href={link.href} aria-current={current(link.href)}>{link.text}</a>)}
       </nav>
       <div class="store-cart"><CartNavButton client:load /></div>
       <details class="store-mobile" data-nav-disclosure>
