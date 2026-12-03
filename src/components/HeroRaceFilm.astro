@@ -11,7 +11,7 @@ const opening = heroFilmScenes[0];
   class="hero-film"
 >
   <div class="film-media" aria-hidden="true">
-    <video muted loop playsinline preload="none" class="film-picture"></video>
+    <video autoplay muted loop playsinline preload="auto" class="film-picture"></video>
     <img src={heroFilmAssets.poster} width="1280" height="720" alt="" fetchpriority="high" class="film-picture" />
     <div class="film-shade"></div>
   </div>
@@ -179,8 +179,7 @@ const opening = heroFilmScenes[0];
   if (hero && video && poster && title && lines?.length === 2 && link && cta) {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
-    let inView = !('IntersectionObserver' in window);
-    let playbackChoice: boolean | undefined;
+    let inView = true;
     let failed = false;
     let frameRequest: number | undefined;
     let titleMotion: Animation | undefined;
@@ -204,7 +203,7 @@ const opening = heroFilmScenes[0];
     };
 
     const updatePlayback = async () => {
-      const shouldPlay = playbackChoice ?? !(motion.matches || connection?.saveData);
+      const shouldPlay = !(motion.matches || connection?.saveData);
       if (failed || !shouldPlay || !inView || document.hidden || document.activeElement === link) {
         video.pause();
         return;
@@ -212,11 +211,13 @@ const opening = heroFilmScenes[0];
       if (!video.getAttribute('src')) {
         const useSmallFilm = matchMedia('(max-width: 767px)').matches;
         video.src = (useSmallFilm && hero.dataset.mobile) || hero.dataset.desktop!;
+        video.load();
       }
+      video.muted = true;
       try {
         await video.play();
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) playbackChoice = false;
+      } catch {
+        // Retry once media buffers or user interacts if autoplay was momentarily deferred
       }
     };
 
@@ -248,19 +249,19 @@ const opening = heroFilmScenes[0];
       showScene(0);
     });
     const sync = () => { void updatePlayback(); };
+    video.addEventListener('canplay', sync);
     link.addEventListener('focus', sync);
     link.addEventListener('blur', () => requestAnimationFrame(sync));
     document.addEventListener('visibilitychange', sync);
     if (motion.addEventListener) motion.addEventListener('change', sync);
     else motion.addListener(sync);
     connection?.addEventListener?.('change', sync);
+    sync();
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry]) => {
         inView = entry.intersectionRatio >= 0.15;
         sync();
       }, { threshold: 0.15 }).observe(hero);
-    } else {
-      sync();
     }
   }
 </script>
