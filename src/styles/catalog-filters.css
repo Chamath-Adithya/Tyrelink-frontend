@@ -336,42 +336,64 @@
 
 @media (min-width: 1200px) {
   .catalog-category-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .85rem; }
-  .catalog-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; align-items: start; }
+  .catalog-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+    overflow: visible;
+  }
 }
 
-.catalog-masonry-col {
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
+.catalog-card-slot {
+  position: relative;
   min-width: 0;
 }
 
-.catalog-hover-specs {
-  display: none;
-}
-
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .catalog-card-slot {
+    height: 158px;
+    z-index: 1;
+    transition: z-index 0s linear 380ms;
+  }
+
+  .catalog-card-slot:hover {
+    z-index: 40;
+    transition-delay: 0s;
+  }
+
   .catalog-product-grid .catalog-hover-card.tyrelink-product-card {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
     height: 158px !important;
     min-height: 158px !important;
     padding: 12px !important;
     transition:
-      height 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      min-height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      min-height 380ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 360ms ease,
       border-color 300ms ease,
-      transform 360ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-    will-change: height;
+      opacity 280ms ease,
+      filter 280ms ease,
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    will-change: height, transform;
   }
 
-  .catalog-product-grid .catalog-hover-card.tyrelink-product-card:hover {
+  .catalog-product-grid:has(.catalog-card-slot:hover) .catalog-card-slot:not(:hover) .catalog-hover-card.tyrelink-product-card {
+    opacity: 0.6;
+    filter: saturate(0.82);
+    transform: scale(0.985) !important;
+  }
+
+  .catalog-product-grid .catalog-card-slot:hover .catalog-hover-card.tyrelink-product-card {
     height: var(--catalog-card-size, 360px) !important;
     min-height: var(--catalog-card-size, 360px) !important;
-    transform: translateY(-2px) !important;
-    z-index: 20;
-    border-color: rgba(227, 27, 35, 0.65) !important;
-    box-shadow: 0 22px 44px -14px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(227, 27, 35, 0.12) !important;
+    transform: translateY(-4px) scale(1.02) !important;
+    border-color: rgba(227, 27, 35, 0.72) !important;
+    box-shadow:
+      0 28px 60px -12px rgba(15, 23, 42, 0.28),
+      0 12px 24px -8px rgba(227, 27, 35, 0.16),
+      0 0 0 1.5px rgba(227, 27, 35, 0.55) !important;
   }
 
   .catalog-product-grid .catalog-hover-card .catalog-hover-stage.product-image-stage {
