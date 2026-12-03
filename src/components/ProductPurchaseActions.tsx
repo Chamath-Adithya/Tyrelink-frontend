@@ -134,10 +134,10 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
           </span>
         </div>
         <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed font-medium">
-          Prices, stock availability, and discounts may change without prior notice. Please contact us via WhatsApp before ordering to confirm current details — we are not liable for price changes after ordering without prior confirmation.
+          Prices and stock for this item move fast! Confirm via WhatsApp right now to lock in today’s rate and reserve yours before stock runs out.
         </p>
         <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed font-medium">
-          මිල ගණන්, තොග පවතින බව සහ වට්ටම් පූර්ව දැනුම්දීමකින් තොරව වෙනස් විය හැක. ඇණවුම් කිරීමට පෙර WhatsApp හරහා වත්මන් විස්තර තහවුරු කරගන්න — පූර්ව තහවුරු කිරීමකින් තොරව ඇණවුම් කිරීමෙන් පසු සිදුවන මිල වෙනස්වීම් සඳහා අප වගකියනු නොලැබේ.
+          මෙම භාණ්ඩයේ මිල ගණන් සහ තොග විස්තර ශීඝ්‍රයෙන් වෙනස් වන බැවින්, අදම WhatsApp හරහා තහවුරු කර ඔබේ ඇණවුම ඉක්මනින් වෙන්කරවා ගන්න — තොග අවසන් වීමට පෙර දැන්ම අමතන්න!
         </p>
       </div>
 
