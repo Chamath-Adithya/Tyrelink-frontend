@@ -135,10 +135,7 @@ export default function HomeExploreProducts() {
       {/* Section Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200/80 text-brand-600 text-[11px] font-bold uppercase tracking-wider mb-2.5">
-              <Layers className="w-3.5 h-3.5 text-brand-500" />
-              <span>All Store Gear</span>
-            </div>
+            <p className="legacy-kicker mb-2">All Store Gear</p>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-display tracking-tight">
               Explore Tyres & Garage Equipment
             </h2>

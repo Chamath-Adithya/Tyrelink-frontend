@@ -237,19 +237,14 @@ export default function ProductCarousel({
           {/* Header inside Safe Layout Container */}
           <div className="relative z-10 max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-left">
             <div className="space-y-2">
-              {/* Flash badge with live countdown - Obsidian Dark Glass on Orange */}
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-950 text-[11px] font-black uppercase tracking-wider text-white border border-white/20 shadow-[0_8px_25px_rgba(0,0,0,0.35)] backdrop-blur-md">
-                <Zap className="w-3.5 h-3.5 fill-amber-400 text-amber-400 animate-pulse shrink-0" />
-                <span className="tracking-widest">{badge}</span>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/90">
+                {badge}
                 {timeLeft && (
-                  <>
-                    <span className="text-white/30 font-light">|</span>
-                    <span className="font-mono text-amber-300 font-black tabular-nums tracking-wider text-xs">
-                      {pad(timeLeft.h)}:{pad(timeLeft.m)}:{pad(timeLeft.s)}
-                    </span>
-                  </>
+                  <span className="ml-2 font-mono font-bold tabular-nums text-white/80">
+                    · {pad(timeLeft.h)}:{pad(timeLeft.m)}:{pad(timeLeft.s)}
+                  </span>
                 )}
-              </div>
+              </p>
 
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white font-display tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">
                 {title}
