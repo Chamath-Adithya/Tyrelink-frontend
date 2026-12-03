@@ -12,6 +12,7 @@ import {
   fetchAdminStats,
   fetchCampaignsFromApi,
   deleteAdminReview,
+  invalidateProductCache,
   type AdminStatsSummary,
 } from '../../services/productService';
 import {
@@ -314,6 +315,8 @@ export default function MerchantWorkspace() {
         }),
       });
       setSelectedIds([]);
+      invalidateProductCache();
+      await loadAll(false);
       notify(`Saved ${changed.length} product update(s).`, 'ok');
       const s = await fetchAdminStats().catch(() => null);
       if (s) setStats(s);
@@ -661,28 +664,60 @@ export default function MerchantWorkspace() {
                   <Plus className="w-4 h-4" />
                   <span>Add Product</span>
                 </button>
-                {items.length === 0 && (
+                {items.filter((p) => p.published !== false).length === 0 && (
                   <button
                     type="button"
                     onClick={async () => {
-                      const seed = productsSeed as unknown as Product[];
-                      const picks: Product[] = [];
-                      for (const cat of ['car-tyres', 'suv-4x4', 'motorcycle', 'garage-tools', 'garage-equipment']) {
-                        const match = seed.find((p) => p.category === cat);
-                        if (match) picks.push({ ...match, published: true, inStock: true });
+                      setBusy(true);
+                      try {
+                        if (items.length === 0) {
+                          const seed = productsSeed as unknown as Product[];
+                          const picks: Product[] = [];
+                          for (const cat of ['car-tyres', 'suv-4x4', 'motorcycle', 'garage-tools', 'garage-equipment']) {
+                            const match = seed.find((p) => p.category === cat);
+                            if (match) picks.push({ ...match, published: true, inStock: true });
+                          }
+                          const five = picks.length >= 5 ? picks.slice(0, 5) : seed.slice(0, 5);
+                          if (five[0]) five[0].isFlashDeal = true;
+                          if (five[1]) five[1].isBestSeller = true;
+                          if (five[2]) five[2].isBestSeller = true;
+                          await bulkSaveProducts(five);
+                        } else {
+                          const picks: AdminProductItem[] = [];
+                          for (const cat of ['car-tyres', 'suv-4x4', 'motorcycle', 'garage-tools', 'garage-equipment']) {
+                            const match = items.find((p) => p.category === cat);
+                            if (match && !picks.some((x) => x.id === match.id)) picks.push(match);
+                          }
+                          for (const p of items) {
+                            if (picks.length >= 5) break;
+                            if (!picks.some((x) => x.id === p.id)) picks.push(p);
+                          }
+                          await request('/v1/admin/catalog', {
+                            method: 'PUT',
+                            body: JSON.stringify({
+                              items: picks.map((p) => ({
+                                id: p.id,
+                                price: Number(p.price),
+                                stockCount: Math.max(1, Number(p.stockCount ?? (p.inStock ? 5 : 3))),
+                                published: true,
+                                manufactureDate: p.specs?.['Manufacture date'] || '',
+                              })),
+                            }),
+                          });
+                        }
+                        invalidateProductCache();
+                        await loadAll(false);
+                        notify('5 preview products are now LIVE on the storefront!', 'ok');
+                      } catch (e: any) {
+                        notify(e?.message || 'Could not publish preview products', 'err');
+                      } finally {
+                        setBusy(false);
                       }
-                      const five = picks.length >= 5 ? picks.slice(0, 5) : seed.slice(0, 5);
-                      if (five[0]) five[0].isFlashDeal = true;
-                      if (five[1]) five[1].isBestSeller = true;
-                      if (five[2]) five[2].isBestSeller = true;
-                      await bulkSaveProducts(five);
-                      await loadAll(false);
-                      notify('Loaded 5 preview products across all sections!', 'ok');
                     }}
                     className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Package className="w-3.5 h-3.5" />
-                    <span>Load 5 Preview Products</span>
+                    <span>{items.length === 0 ? 'Load 5 Preview Products' : 'Publish 5 Preview Products'}</span>
                   </button>
                 )}
                 <button
@@ -1064,11 +1099,40 @@ export default function MerchantWorkspace() {
                         />
                       </td>
                       <td className="p-3">
-                        <input
-                          type="checkbox"
-                          checked={p.published !== false}
-                          onChange={(e) => editCatalogCell(p.id, 'published', e.target.checked)}
-                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextPub = p.published === false;
+                            editCatalogCell(p.id, 'published', nextPub);
+                            try {
+                              await request('/v1/admin/catalog', {
+                                method: 'PUT',
+                                body: JSON.stringify({
+                                  items: [{
+                                    id: p.id,
+                                    price: Number(p.price),
+                                    stockCount: Number(p.stockCount ?? (p.inStock ? 5 : 0)),
+                                    published: nextPub,
+                                    manufactureDate: p.specs?.['Manufacture date'] || '',
+                                  }],
+                                }),
+                              });
+                              setSelectedIds((prev) => prev.filter((id) => id !== p.id));
+                              invalidateProductCache();
+                              notify(`${p.title}: ${nextPub ? 'Now LIVE' : 'Hidden from store'}`, 'ok');
+                            } catch (e: any) {
+                              editCatalogCell(p.id, 'published', !nextPub);
+                              notify(e?.message || 'Failed updating live status', 'err');
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider cursor-pointer transition-colors ${
+                            p.published !== false
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
+                              : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 hover:text-white'
+                          }`}
+                        >
+                          {p.published !== false ? 'LIVE' : 'HIDDEN'}
+                        </button>
                       </td>
                       <td className="p-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
