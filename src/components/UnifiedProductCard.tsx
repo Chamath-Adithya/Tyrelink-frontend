@@ -58,7 +58,6 @@ export default function UnifiedProductCard({
   const catLabel = catMeta?.name || product.category.replace(/-/g, ' ');
   const isOutOfStock = product.stockCount === 0;
   const isPriceOnRequest = Boolean(product.priceOnRequest) || !product.price || Number(product.price) <= 0;
-  const whatsappInquiryUrl = `https://wa.me/94712500420?text=${encodeURIComponent(`Hi TyreLink, please share the price and availability for ${product.title}`)}`;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -228,34 +227,18 @@ export default function UnifiedProductCard({
             )}
           </div>
 
-          {isPriceOnRequest ? (
-            <a
-              href={whatsappInquiryUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              aria-label={`Ask price on WhatsApp for ${product.title}`}
-              title="Ask price on WhatsApp"
-              className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs active:scale-95 hover:scale-105"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12.04 2C6.51 2 2.02 6.49 2.02 12.02c0 1.77.46 3.5 1.34 5.02L2 22l5.09-1.33a9.98 9.98 0 0 0 4.95 1.31h.01c5.53 0 10.02-4.49 10.02-10.02C22.07 6.49 17.57 2 12.04 2Zm5.82 14.21c-.25.7-1.45 1.34-2 1.42-.51.08-1.16.11-1.87-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.38.79-.38.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.6.84 2.06.91 2.21.08.15.13.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.31.31-.13.61.18.3.79 1.3 1.7 2.11 1.17 1.04 2.16 1.37 2.46 1.52.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.13.08.73-.17 1.43Z" />
-              </svg>
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              aria-label={`Add ${product.title} to cart`}
-              title={added ? 'Added to cart' : 'Add to cart'}
-              className={`w-10 h-10 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs ${added
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[#e31b23] hover:bg-red-700 text-white active:scale-95 hover:scale-105'
-                }`}
-            >
-              {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            aria-label={`Add ${product.title} to cart`}
+            title={added ? 'Added to cart' : 'Add to cart'}
+            className={`w-10 h-10 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-xs ${added
+                ? 'bg-emerald-600 text-white'
+                : 'bg-[#e31b23] hover:bg-red-700 text-white active:scale-95 hover:scale-105'
+              }`}
+          >
+            {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
+          </button>
         </div>
       </div>
     </div>
