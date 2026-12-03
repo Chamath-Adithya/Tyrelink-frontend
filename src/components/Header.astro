@@ -31,7 +31,7 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
       {hideTopSearch ? (
         <div class="store-search store-search--spacer" aria-hidden="true"></div>
       ) : (
-        <div class="store-search"><SearchBar client:load /></div>
+        <div class="store-search" data-nav-search><SearchBar client:load /></div>
       )}
       <nav class="store-primary" aria-label="Main navigation">
         {links.slice(0, 2).map(link => <a href={link.href} aria-current={current(link.href)}>{link.text}</a>)}
@@ -126,5 +126,86 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
     };
     sizeHeader();
     if ('ResizeObserver' in window) new ResizeObserver(sizeHeader).observe(header);
+
+    const MORPH_KEY = 'tyrelink:search-morph';
+    const isShopPath = (p: string) => p === '/shop' || p.startsWith('/category/');
+
+    // Capture search bar bounds when navigating between non-shop pages and /shop/
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+      let dest: URL;
+      try {
+        dest = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (dest.origin !== window.location.origin) return;
+      const destPath = dest.pathname.replace(/\/+$/, '') || '/';
+      const currPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (destPath === currPath) return;
+
+      const currShop = isShopPath(currPath);
+      const destShop = isShopPath(destPath);
+      if (!currShop && destShop) {
+        const navSearch = header.querySelector<HTMLElement>('[data-nav-search]');
+        const rect = navSearch?.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.height > 0) {
+          sessionStorage.setItem(
+            MORPH_KEY,
+            JSON.stringify({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, dir: 'to-shop', ts: Date.now() })
+          );
+        }
+      } else if (currShop && !destShop) {
+        const shopSearch = document.querySelector<HTMLElement>('.catalog-search');
+        const rect = shopSearch?.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.height > 0) {
+          sessionStorage.setItem(
+            MORPH_KEY,
+            JSON.stringify({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, dir: 'to-nav', ts: Date.now() })
+          );
+        }
+      }
+    });
+
+    // Reverse FLIP morph when returning from /shop/ to a page with navbar search
+    try {
+      const raw = sessionStorage.getItem(MORPH_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (
+          data?.dir === 'to-nav' &&
+          Date.now() - Number(data.ts || 0) < 3000 &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          sessionStorage.removeItem(MORPH_KEY);
+          const navSearch = header.querySelector<HTMLElement>('[data-nav-search]');
+          if (navSearch) {
+            requestAnimationFrame(() => {
+              const to = navSearch.getBoundingClientRect();
+              if (to.width <= 0 || to.height <= 0) return;
+              const dx = data.left - to.left;
+              const dy = data.top - to.top;
+              const sx = data.width / to.width;
+              const sy = data.height / to.height;
+              navSearch.style.transformOrigin = 'top left';
+              navSearch.style.zIndex = '60';
+              const anim = navSearch.animate(
+                [
+                  { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+                  { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+                ],
+                { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+              );
+              anim.onfinish = () => {
+                navSearch.style.transformOrigin = '';
+                navSearch.style.zIndex = '';
+              };
+            });
+          }
+        }
+      }
+    } catch {}
   }
 </script>

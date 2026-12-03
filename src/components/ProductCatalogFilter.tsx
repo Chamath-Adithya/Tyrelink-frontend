@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { buildProductSearchIndex } from '../utils/productSearch';
 import '../styles/catalog-filters.css';
 import {
@@ -79,8 +79,80 @@ export default function ProductCatalogFilter({
   const [categoriesList, setCategoriesList] = useState<CategoryInfo[]>(() => getLiveCategories());
   const sentinelRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
   const [isDesktop3Col, setIsDesktop3Col] = useState(false);
   const [cardSquareSize, setCardSquareSize] = useState<number>(360);
+
+  useLayoutEffect(() => {
+    const el = searchWrapRef.current;
+    if (!el || typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const raw = sessionStorage.getItem('tyrelink:search-morph');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data?.dir !== 'to-shop' || Date.now() - Number(data.ts || 0) > 3000) return;
+      sessionStorage.removeItem('tyrelink:search-morph');
+
+      const to = el.getBoundingClientRect();
+      if (to.width <= 0 || to.height <= 0) return;
+
+      const dx = data.left - to.left;
+      const dy = data.top - to.top;
+      const sx = data.width / to.width;
+      const sy = data.height / to.height;
+
+      el.style.position = 'relative';
+      el.style.zIndex = '60';
+      el.style.transformOrigin = 'top left';
+
+      const anim = el.animate(
+        [
+          {
+            transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
+            borderColor: 'rgba(201, 21, 37, 0.45)',
+          },
+          {
+            transform: 'translate3d(0, 0, 0) scale(1, 1)',
+            boxShadow: '0 16px 36px rgba(201, 21, 37, 0.14)',
+            borderColor: 'rgba(201, 21, 37, 0.65)',
+            offset: 0.72,
+          },
+          {
+            transform: 'translate3d(0, 0, 0) scale(1, 1)',
+            boxShadow: '0 5px 18px rgba(24, 35, 51, 0.035)',
+            borderColor: '#dfe2e7',
+          },
+        ],
+        {
+          duration: 580,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        }
+      );
+      anim.onfinish = () => {
+        el.style.zIndex = '';
+        el.style.transformOrigin = '';
+        el.style.position = '';
+      };
+
+      const below = el.parentElement?.querySelectorAll<HTMLElement>('.catalog-categories, .catalog-workspace');
+      below?.forEach((section, idx) => {
+        section.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, 14px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          ],
+          {
+            duration: 480,
+            delay: 90 + idx * 70,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'backwards',
+          }
+        );
+      });
+    } catch {}
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -347,7 +419,7 @@ export default function ProductCatalogFilter({
 
   return (
     <div className="catalog-browser" id="catalog-filter-start">
-      <div className="catalog-search">
+      <div ref={searchWrapRef} className="catalog-search">
         <Search size={20} aria-hidden="true" />
         <input
           type="search"
