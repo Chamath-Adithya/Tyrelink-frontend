@@ -509,6 +509,10 @@ export function mergeHomeSections(raw?: Partial<HomeSectionsConfig> | null): Hom
     contact: {
       ...fb.contact!,
       ...(raw.contact || {}),
+      email:
+        !raw.contact?.email || raw.contact.email === 'tyrelinkcin@gmail.com'
+          ? fb.contact!.email
+          : raw.contact.email,
       phones: Array.isArray(raw.contact?.phones) && raw.contact.phones.length > 0 ? raw.contact.phones : fb.contact!.phones,
       gallery: Array.isArray(raw.contact?.gallery) && raw.contact.gallery.length > 0 ? raw.contact.gallery : fb.contact!.gallery,
     },
