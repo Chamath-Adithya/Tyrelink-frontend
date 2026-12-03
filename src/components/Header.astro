@@ -193,7 +193,9 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
     const showFind = () => {
       if (!phones.matches || find.open) return;
       menu.open = false;
-      const source = search.getBoundingClientRect();
+      const catalogBar = document.querySelector('.catalog-search')?.getBoundingClientRect();
+      const source = catalogBar && catalogBar.top >= header.offsetHeight && catalogBar.bottom <= innerHeight
+        ? catalogBar : search.getBoundingClientRect();
       find.showModal();
       fitKeyboard();
       const field = find.querySelector('input')!;
@@ -209,6 +211,12 @@ const current = (href: string) => path === (href.replace(/\/+$/, '') || '/') ? '
     search.addEventListener('click',showFind);
     document.getElementById('dock-find')!.addEventListener('click',showFind);
     document.getElementById('find-close')!.addEventListener('click',()=>find.close());
+    find.addEventListener('keydown',e=>{
+      if(e.key==='Escape') {
+        e.preventDefault();
+        find.close();
+      }
+    });
     find.addEventListener('click',e=>{if(e.target===find) find.close()});
     viewport?.addEventListener('resize',fitKeyboard);
     viewport?.addEventListener('scroll',fitKeyboard);

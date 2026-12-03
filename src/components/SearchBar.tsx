@@ -16,10 +16,15 @@ export default function SearchBar({ mobile = false }: { mobile?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const index = useMemo(() => buildProductSearchIndex(catalog), [catalog]);
   const term = query.trim();
-  const results = useMemo(() => index.search(term, 5), [index, term]);
+  const brand = useMemo(() => mobile && term.length >= 2
+    ? catalog.find(p => p.brand?.toLowerCase() === term.toLowerCase())?.brand
+    : undefined, [catalog, mobile, term]);
+  const results = useMemo(() => brand
+    ? catalog.filter(p => p.brand?.toLowerCase() === brand.toLowerCase()).slice(0, 5)
+    : index.search(term, 5), [catalog, brand, index, term]);
   const expanded = open && term.length >= 2;
   const selected = expanded && active >= 0 ? results[active] : undefined;
-  const shopUrl = '/shop/?' + new URLSearchParams({ q: term });
+  const shopUrl = '/shop/?' + new URLSearchParams(brand ? { brand } : { q: term });
 
   // Load current stock once someone uses search. The built catalogue is available immediately.
   const [used, setUsed] = useState(false);
@@ -60,6 +65,7 @@ export default function SearchBar({ mobile = false }: { mobile?: boolean }) {
       <form role="search" action="/shop/" method="get" className="relative flex items-center"
         onSubmit={(event) => {
           if (selected) { event.preventDefault(); window.location.assign(`/product/${selected.slug}/`); }
+          else if (brand) { event.preventDefault(); window.location.assign(shopUrl); }
         }}>
         <button type="submit" aria-label="Search the shop" className="absolute left-0 grid h-11 w-11 place-items-center text-slate-600">
           <Search size={17} aria-hidden="true" />
