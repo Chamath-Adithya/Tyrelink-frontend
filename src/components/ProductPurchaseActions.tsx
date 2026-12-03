@@ -150,10 +150,10 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
           </span>
         </div>
         <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed font-medium">
-          Prices and stock for this item move fast! Confirm via WhatsApp right now to lock in today’s rate and reserve yours before stock runs out.
+          Website prices and stock are updated at the end of each day, so live rates or availability may change during the day. Message us on WhatsApp before ordering to confirm the exact current price with zero surprises.
         </p>
         <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed font-medium">
-          මෙම භාණ්ඩයේ මිල ගණන් සහ තොග විස්තර ශීඝ්‍රයෙන් වෙනස් වන බැවින්, අදම WhatsApp හරහා තහවුරු කර ඔබේ ඇණවුම ඉක්මනින් වෙන්කරවා ගන්න — තොග අවසන් වීමට පෙර දැන්ම අමතන්න!
+          වෙබ් අඩවියේ මිල ගණන් සහ තොග විස්තර දිනපතා දිනය අවසානයේදී යාවත්කාලීන කෙරෙන බැවින්, දවස තුළ මිල හෝ තොග වෙනස් විය හැක. නිවැරදිම වත්මන් මිල සහ තොග තත්ත්වය දැනගෙන විශ්වාසයෙන් ඇණවුම් කිරීමට WhatsApp හරහා අපව සම්බන්ධ කරගන්න.
         </p>
       </div>
 
