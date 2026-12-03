@@ -981,11 +981,45 @@ export default function ProductEditorModal({
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label className="font-bold text-slate-300 flex items-center gap-1.5">
-                <Images className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <span>Gallery Image URLs (1 per line)</span>
-              </label>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="font-bold text-slate-300 flex items-center gap-1.5">
+                  <Images className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                  <span>Gallery Image URLs (1 per line)</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[11px] font-bold cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{compressingImg ? 'Compressing...' : '+ Add Gallery Photos'}</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      e.target.value = '';
+                      if (files.length === 0) return;
+                      setCompressingImg(true);
+                      setError(null);
+                      try {
+                        const uploaded: string[] = [];
+                        for (const f of files) {
+                          const res = await compressProductImageFile(f);
+                          uploaded.push(res.dataUrl);
+                        }
+                        setGalleryImages((prev) => {
+                          const existing = prev.split('\n').map((s) => s.trim()).filter(Boolean);
+                          return [...existing, ...uploaded].join('\n');
+                        });
+                      } catch {
+                        setError('Could not process one or more gallery photos.');
+                      } finally {
+                        setCompressingImg(false);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
               <textarea
                 rows={2}
                 value={galleryImages}
@@ -993,6 +1027,34 @@ export default function ProductEditorModal({
                 placeholder="https://...&#10;https://..."
                 className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs placeholder:text-slate-600 focus:outline-none focus:border-brand-500"
               />
+              {galleryImages.split('\n').map((s) => s.trim()).filter(Boolean).length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {galleryImages
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .map((url, idx) => (
+                      <div key={`${url}-${idx}`} className="relative group w-14 h-14 rounded-xl overflow-hidden border border-slate-700 bg-white">
+                        <img src={url} alt={`Gallery ${idx + 1}`} className="w-full h-full object-contain p-1" />
+                        <button
+                          type="button"
+                          aria-label={`Remove gallery image ${idx + 1}`}
+                          onClick={() => {
+                            const next = galleryImages
+                              .split('\n')
+                              .map((s) => s.trim())
+                              .filter(Boolean)
+                              .filter((_, i) => i !== idx);
+                            setGalleryImages(next.join('\n'));
+                          }}
+                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-900/90 text-white text-[10px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           </div>
 
