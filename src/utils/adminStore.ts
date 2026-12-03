@@ -547,6 +547,19 @@ export async function syncHomeSectionsFromApi(): Promise<HomeSectionsConfig> {
   return getLiveHomeSections();
 }
 
+export async function uploadOptimizedImage(dataUrl: string): Promise<string> {
+  try {
+    const res = await request<{ url?: string }>('/v1/admin/upload-image', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl }),
+    });
+    if (res?.url && res.url.startsWith('/')) {
+      return res.url;
+    }
+  } catch {}
+  return dataUrl;
+}
+
 export async function saveLiveHomeSections(cfg: HomeSectionsConfig): Promise<{ success: boolean; error?: string }> {
   try {
     await request('/v1/admin/home-sections', { method: 'PUT', body: JSON.stringify({ data: [cfg] }) });

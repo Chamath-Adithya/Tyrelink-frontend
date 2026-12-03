@@ -4,6 +4,7 @@ import {
   getLiveHomeSections,
   saveLiveHomeSections,
   syncHomeSectionsFromApi,
+  uploadOptimizedImage,
 } from '../../utils/adminStore';
 import { compressProductImageFile } from '../../utils/imageCompress';
 import type { HomeSectionsConfig } from '../../types';
@@ -46,7 +47,8 @@ export default function HomeSectionsInlineEditor() {
   const uploadImg = async (
     key: string,
     file: File | undefined,
-    onDone: (dataUrl: string) => void
+    onDone: (url: string) => void,
+    preset: 'hero' | 'tile' = 'tile'
   ) => {
     if (!file) return;
     setErrorMsg(null);
@@ -60,8 +62,13 @@ export default function HomeSectionsInlineEditor() {
     }
     setUploadingKey(key);
     try {
-      const res = await compressProductImageFile(file, { maxDimension: 960, maxBytes: 75 * 1024 });
-      onDone(res.dataUrl);
+      const opts =
+        preset === 'hero'
+          ? { maxDimension: 960, maxBytes: 75 * 1024 }
+          : { maxDimension: 520, maxBytes: 42 * 1024 };
+      const res = await compressProductImageFile(file, opts);
+      const storedUrl = await uploadOptimizedImage(res.dataUrl);
+      onDone(storedUrl);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Could not optimize this image. Please try another file.');
     } finally {
@@ -937,7 +944,8 @@ export default function HomeSectionsInlineEditor() {
                     className="hidden"
                     onChange={(e) => {
                       uploadImg('about-hero', e.target.files?.[0], (url) =>
-                        setDraft((p) => ({ ...p, about: { ...p.about!, heroImage: url } }))
+                        setDraft((p) => ({ ...p, about: { ...p.about!, heroImage: url } })),
+                        'hero'
                       );
                       e.target.value = '';
                     }}
