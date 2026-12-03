@@ -22,7 +22,7 @@ export default function HeroTyreFinder() {
   };
 
   return (
-    <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 -mt-8 sm:-mt-10 mb-2">
+    <div className="hero-finder-entrance relative z-20 max-w-4xl mx-auto px-4 sm:px-6 -mt-8 sm:-mt-10 mb-2">
       <form
         onSubmit={handleSearch}
         className="bg-white rounded-2xl shadow-[0_16px_40px_-10px_rgba(15,23,42,0.18)] border border-slate-200/90 p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3"

@@ -44,19 +44,19 @@ const opening = heroFilmScenes[0];
     background: #101115;
     box-shadow: 0 22px 65px #0d0f1833;
     transform-origin: top center;
-    animation: heroUnroll .85s cubic-bezier(.16, 1, .3, 1) both;
+    animation: heroDropDown .95s cubic-bezier(.16, 1, .3, 1) both;
   }
 
-  @keyframes heroUnroll {
-    from {
-      opacity: .75;
+  @keyframes heroDropDown {
+    0% {
+      opacity: 0;
       clip-path: inset(0 0 100% 0);
-      transform: scaleY(.92);
+      transform: translate3d(0, -64px, 0) scaleY(.94);
     }
-    to {
+    100% {
       opacity: 1;
-      clip-path: none;
-      transform: scaleY(1);
+      clip-path: inset(0 0 0% 0);
+      transform: translate3d(0, 0, 0) scaleY(1);
     }
   }
 
