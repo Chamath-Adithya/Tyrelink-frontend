@@ -180,24 +180,12 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
         </a>
       </div>
 
-      {isPriceHidden ? (
-        <a
-          href={whatsappInquiryUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full py-4 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.01] active:scale-95"
-        >
-          <MessageCircle className="w-5 h-5" />
-          <span>Confirm Today&apos;s Best Price via WhatsApp</span>
-        </a>
-      ) : (
-        <>
           {/* Quantity Selector Bar with Max Limit Enforcement */}
           <div className="quantity-row flex flex-col sm:flex-row sm:items-center justify-between p-3.5 px-5 sm:px-6 rounded-2xl bg-white border border-slate-200/90 shadow-2xs gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs sm:text-sm font-bold text-slate-800">Quantity:</span>
           <span className="text-[11px] text-slate-500 font-mono">
-            Rs. {(product.price * quantity).toLocaleString('en-US')}
+            {isPriceHidden ? 'Ask for Price' : `Rs. ${(liveProduct.price * quantity).toLocaleString('en-US')}`}
           </span>
           {quantity >= maxLimit && (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
@@ -262,8 +250,6 @@ export default function ProductPurchaseActions({ product }: ProductPurchaseActio
           )}
         </button>
       </div>
-        </>
-      )}
 
       {/* Trust & Guarantee Strip */}
       <div className="flex items-center justify-center gap-6 text-xs text-slate-500 pt-1 font-semibold">
